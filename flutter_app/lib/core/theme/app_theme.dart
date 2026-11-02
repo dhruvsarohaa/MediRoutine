@@ -35,16 +35,49 @@ class AppColors {
   static Color fromHex(String hex) => Color(int.parse('FF${hex.replaceAll('#', '')}', radix: 16));
 }
 
-/// Light-mode approximation of `.liquidGlass(...)` (AppTheme.swift:98-133): white 86% card,
+/// Light/dark colours the Swift views pick with `store.isDarkMode` / `colorScheme == .dark`.
+/// Follows the app theme's brightness, which is driven by `AppStore.isDarkMode`.
+class Palette {
+  const Palette._(this.isDark);
+
+  static const light = Palette._(false);
+  static const dark = Palette._(true);
+
+  static Palette of(BuildContext context) => Theme.of(context).brightness == Brightness.dark ? dark : light;
+
+  final bool isDark;
+
+  Color get screen => isDark ? AppColors.screenBackgroundDark : AppColors.screenBackgroundLight;
+
+  /// `Color.white` / `Color(red: 22/255, green: 30/255, blue: 48/255)` (MedicineScheduleView:117, :142).
+  Color get card => isDark ? const Color(0xFF161E30) : Colors.white;
+
+  /// `AppTheme.cardBackgroundDark` / white (AddMedicineView fields and tiles).
+  Color get field => isDark ? AppColors.cardBackgroundDark : Colors.white;
+
+  /// SwiftUI `.primary` label.
+  Color get text => isDark ? Colors.white : Colors.black;
+
+  /// SwiftUI `.secondary` label: #3C3C43 @60% (light), #EBEBF5 @60% (dark).
+  Color get secondary => isDark ? const Color(0x99EBEBF5) : AppColors.secondaryLight;
+
+  /// Reminder promo card (MedicineScheduleView:260).
+  Color get promo => isDark ? const Color(0xFF231E14) : const Color(0xFFFFFBEB);
+}
+
+/// `.liquidGlass(...)` without iOS 26 (AppTheme.swift:98-133): 86% white / 82% navy card,
 /// a hairline highlight border and a soft shadow tinted by [accent].
-BoxDecoration liquidGlassDecoration({double radius = 20, Color? accent, double elevation = 6}) {
+BoxDecoration liquidGlassDecoration({double radius = 20, Color? accent, double elevation = 6, bool dark = false}) {
   return BoxDecoration(
-    color: Colors.white.withValues(alpha: 0.86),
+    color: dark ? const Color(0xFF121828).withValues(alpha: 0.82) : Colors.white.withValues(alpha: 0.86),
     borderRadius: BorderRadius.circular(radius),
-    border: Border.all(color: (accent ?? Colors.white).withValues(alpha: accent == null ? 0.85 : 0.4), width: 1.1),
+    border: Border.all(
+      color: (accent ?? Colors.white).withValues(alpha: accent != null ? 0.4 : (dark ? 0.12 : 0.85)),
+      width: 1.1,
+    ),
     boxShadow: [
       BoxShadow(
-        color: (accent ?? Colors.black).withValues(alpha: 0.07),
+        color: (accent ?? Colors.black).withValues(alpha: dark ? 0.28 : 0.07),
         blurRadius: elevation * 2,
         offset: Offset(0, elevation / 2 < 2 ? 2 : elevation / 2),
       ),

@@ -5,8 +5,10 @@ import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/i18n/language_manager.dart';
 import '../core/platform/haptics.dart';
 import '../core/util/dates.dart';
+import '../models/app_language.dart';
 import '../models/app_notification.dart';
 import '../models/family_member.dart';
 import '../models/medicine.dart';
@@ -37,12 +39,94 @@ class AppStore extends ChangeNotifier {
 
   DateTime get now => _clock();
 
+  // MARK: - Navigation (DataStore.swift:8). Not persisted, as in Swift.
+
+  int _selectedTab = 0;
+  int get selectedTab => _selectedTab;
+  set selectedTab(int value) {
+    if (_selectedTab == value) return;
+    _selectedTab = value;
+    notifyListeners();
+  }
+
+  // MARK: - Preferences (DataStore.swift:9-31, persisted by savePreferences :594-602)
+
+  static const kDarkMode = 'mr_isDarkMode';
+  static const kLanguage = 'mr_language';
+  static const kUserName = 'mr_userName';
+  static const kUserEmail = 'mr_userEmail';
+  static const kBloodGroup = 'mr_userBloodGroup';
+  static const kAllergies = 'mr_userAllergies';
+  static const kEmergencyNotes = 'mr_emergencyNotes';
+
+  bool _isDarkMode = false;
+  AppLanguage _currentLanguage = AppLanguage.english;
+  String _userName = 'Ayush';
+  String _userEmail = 'ayush@mediroutine.com';
+  String _userBloodGroup = 'O+';
+  String _userAllergies = 'Penicillin, Peanuts, Dust';
+  String _emergencyNotes = 'Asthmatic: carry inhaler during seasonal change';
+
+  bool get isDarkMode => _isDarkMode;
+  set isDarkMode(bool v) => _setPref(() => _isDarkMode = v);
+  AppLanguage get currentLanguage => _currentLanguage;
+  set currentLanguage(AppLanguage v) => _setPref(() => _currentLanguage = v);
+  String get userName => _userName;
+  set userName(String v) => _setPref(() => _userName = v);
+  String get userEmail => _userEmail;
+  set userEmail(String v) => _setPref(() => _userEmail = v);
+  String get userBloodGroup => _userBloodGroup;
+  set userBloodGroup(String v) => _setPref(() => _userBloodGroup = v);
+  String get userAllergies => _userAllergies;
+  set userAllergies(String v) => _setPref(() => _userAllergies = v);
+  String get emergencyNotes => _emergencyNotes;
+  set emergencyNotes(String v) => _setPref(() => _emergencyNotes = v);
+
+  void _setPref(void Function() change) {
+    change();
+    _savePreferences();
+    notifyListeners();
+  }
+
+  void _savePreferences() {
+    _prefs.setBool(kDarkMode, _isDarkMode);
+    _prefs.setString(kUserName, _userName);
+    _prefs.setString(kUserEmail, _userEmail);
+    _prefs.setString(kBloodGroup, _userBloodGroup);
+    _prefs.setString(kAllergies, _userAllergies);
+    _prefs.setString(kEmergencyNotes, _emergencyNotes);
+    _prefs.setString(kLanguage, _currentLanguage.value);
+  }
+
+  void _loadPreferences() {
+    if (_prefs.containsKey(kDarkMode)) _isDarkMode = _prefs.getBool(kDarkMode) ?? false;
+    final lang = AppLanguage.fromValue(_prefs.getString(kLanguage));
+    if (lang != null) _currentLanguage = lang;
+    _userName = _prefs.getString(kUserName) ?? _userName;
+    _userEmail = _prefs.getString(kUserEmail) ?? _userEmail;
+    _userBloodGroup = _prefs.getString(kBloodGroup) ?? _userBloodGroup;
+    _userAllergies = _prefs.getString(kAllergies) ?? _userAllergies;
+    _emergencyNotes = _prefs.getString(kEmergencyNotes) ?? _emergencyNotes;
+  }
+
+  /// `tr(_:)` (DataStore.swift:202-204).
+  String tr(String key) => LanguageManager.translate(key, _currentLanguage);
+
+  /// `greeting()` (DataStore.swift:206-215).
+  String greeting() {
+    final hour = now.hour;
+    if (hour < 12) return tr('Good Morning');
+    if (hour < 17) return tr('Good Afternoon');
+    return tr('Good Evening');
+  }
+
   // MARK: - Load / seed
 
   /// `loadData()` (DataStore.swift:670-766), with fix Q5 (c): only collections that were
   /// **never saved** are seeded. A list the user emptied stays empty. (Swift reseeded every
   /// collection whenever any one was missing or empty.)
   void load() {
+    _loadPreferences();
     final seed = SeedData(now);
     medicines = _read(kMedicines, Medicine.fromJson) ?? seed.medicines;
     todaySchedule = _read(kSchedule, ScheduledDose.fromJson) ?? seed.todaySchedule;

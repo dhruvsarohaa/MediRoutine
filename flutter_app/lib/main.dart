@@ -4,23 +4,31 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/api/api_client.dart';
 import 'core/config/app_config.dart';
+import 'core/config/launch_options.dart';
 import 'core/theme/app_theme.dart';
-import 'features/schedule/schedule_screen.dart';
+import 'features/schedule/add_medicine_sheet.dart';
+import 'features/shell/main_shell.dart';
+import 'features/shell/splash_screen.dart';
 import 'store/app_store.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  const launch = LaunchOptions.fromEnvironment();
   final store = AppStore(await SharedPreferences.getInstance())..load();
-  runApp(MediRoutineApp(store: store, api: ApiClient(baseUrl: AppConfig.apiBaseUrl)));
+  launch.applyTo(store);
+  runApp(MediRoutineApp(store: store, api: ApiClient(baseUrl: AppConfig.apiBaseUrl), launch: launch));
 }
 
+/// `MediRoutineApp` (MediRoutineApp.swift): splash, then `MainTabView`; colour scheme forced by
+/// `store.isDarkMode` (`.preferredColorScheme`, :19).
 class MediRoutineApp extends StatefulWidget {
-  const MediRoutineApp({super.key, required this.store, required this.api});
+  const MediRoutineApp({super.key, required this.store, required this.api, this.launch = const LaunchOptions()});
 
   final AppStore store;
 
   /// Backend client; used by the backend-check screen and, later, the AI slice (S11).
   final ApiClient api;
+  final LaunchOptions launch;
 
   @override
   State<MediRoutineApp> createState() => _MediRoutineAppState();
@@ -28,18 +36,46 @@ class MediRoutineApp extends StatefulWidget {
 
 class _MediRoutineAppState extends State<MediRoutineApp> {
   late final AppLifecycleListener _lifecycle;
+  late bool _splashFinished = widget.launch.noSplash; // -noSplash (MediRoutineApp.swift:6)
+  final _navigatorKey = GlobalKey<NavigatorState>();
 
   @override
   void initState() {
     super.initState();
     // Day-rollover fix (Q5 b): also check when the app comes back to the foreground.
     _lifecycle = AppLifecycleListener(onResume: widget.store.checkDayRollover);
+    if (_splashFinished) _openLaunchSheets();
   }
 
   @override
   void dispose() {
     _lifecycle.dispose();
     super.dispose();
+  }
+
+  void _finishSplash() {
+    setState(() => _splashFinished = true);
+    _openLaunchSheets();
+  }
+
+  /// -addMed opens the Add Medicine sheet (DataStore.swift:139-141).
+  void _openLaunchSheets() {
+    if (!widget.launch.addMedicine) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final ctx = _navigatorKey.currentContext;
+      if (ctx != null) showAddMedicineSheet(ctx);
+    });
+  }
+
+  static ThemeData _theme(Brightness brightness) {
+    final dark = brightness == Brightness.dark;
+    return ThemeData(
+      brightness: brightness,
+      // SwiftUI `.design(.rounded)` throughout the iOS app -> bundled Nunito (pubspec.yaml).
+      fontFamily: AppFonts.rounded,
+      colorScheme: ColorScheme.fromSeed(seedColor: AppColors.primaryRed, brightness: brightness),
+      scaffoldBackgroundColor: dark ? AppColors.screenBackgroundDark : AppColors.screenBackgroundLight,
+    );
   }
 
   @override
@@ -49,16 +85,26 @@ class _MediRoutineAppState extends State<MediRoutineApp> {
         ChangeNotifierProvider<AppStore>.value(value: widget.store),
         Provider<ApiClient>.value(value: widget.api),
       ],
-      child: MaterialApp(
-        title: 'MediRoutine',
-        debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          // SwiftUI `.design(.rounded)` throughout the iOS app -> bundled Nunito (pubspec.yaml).
-          fontFamily: AppFonts.rounded,
-          colorScheme: ColorScheme.fromSeed(seedColor: AppColors.primaryRed),
-          scaffoldBackgroundColor: AppColors.screenBackgroundLight,
+      child: Selector<AppStore, bool>(
+        selector: (_, s) => s.isDarkMode,
+        builder: (context, isDark, _) => MaterialApp(
+          navigatorKey: _navigatorKey,
+          title: 'MediRoutine',
+          debugShowCheckedModeBanner: false,
+          theme: _theme(Brightness.light),
+          darkTheme: _theme(Brightness.dark),
+          themeMode: isDark ? ThemeMode.dark : ThemeMode.light,
+          home: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 500), // .easeInOut(duration: 0.5) (SplashScreenView:88)
+            transitionBuilder: (child, anim) => FadeTransition(
+              opacity: anim,
+              child: ScaleTransition(scale: Tween(begin: 0.98, end: 1.0).animate(anim), child: child),
+            ),
+            child: _splashFinished
+                ? const MainShell(key: ValueKey('main'))
+                : SplashScreen(key: const ValueKey('splash'), onFinished: _finishSplash),
+          ),
         ),
-        home: const ScheduleScreen(),
       ),
     );
   }

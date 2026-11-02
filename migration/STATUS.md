@@ -1,6 +1,6 @@
 # Migration STATUS
 
-**Current phase:** 5, slice S2 (Add Medicine) is built and verified (37 tests, renders, web). It's installed on your phone but not launched. S1 was approved. Waiting for your S2 parity check, then S3 (app shell: dock, tabs, splash, language, dark mode).
+**Current phase:** 5, slice S3 (app shell) is committed; your review is pending (`05_slice_s3_shell.md`). S1 and S2 were approved. Next: S4 Home.
 **Project root:** `C:\Users\dsaro\Downloads\xcoderzzz-perf-smoothness\xcoderzzz-perf-smoothness\`
 **Branch:** `flutter-port`. `main` = `efa663b` (unmodified original). No remote.
 
@@ -13,7 +13,8 @@
 | Setup | `setup_prereqs.md` | VS Code-only workflow, no Android Studio. Toolchain ready |
 | 3 Skeleton | `04_flutter_skeleton.md`, `flutter_app/`, `.vscode/` | Analyze clean, 7/7 tests, web ✓ and phone ✓ against the backend (screenshots in `screenshots/flutter/`) |
 | 4 Slice S1 | `05_slice_s1_schedule.md`, `flutter_app/lib/{models,store,features/schedule}` | Analyze clean, 31/31 tests, phone ✓ + web ✓. Fixes Q5 a/b/c in place. **Approved by you** |
-| 5 Slice S2 | `05_slice_s2_add_medicine.md`, `features/schedule/add_medicine_sheet.dart`, `core/widgets/sheet_scaffold.dart` | Analyze clean, 37/37 tests, parity renders. **Waiting for your check** |
+| 5 Slice S2 | `05_slice_s2_add_medicine.md`, `features/schedule/add_medicine_sheet.dart`, `core/widgets/sheet_scaffold.dart` | Analyze clean, 37/37 tests, parity renders. Approved |
+| 5 Slice S3 | `05_slice_s3_shell.md`, `features/{shell,language,profile}`, `core/i18n` | 51 tests, renders, web Hindi ✓. Phone install unconfirmed. **Waiting for your check** |
 
 ## Phase 3 decisions
 - **UI imports:** `package:material_ui/material_ui.dart` everywhere. This is the standalone package from the official 3.47 opt-in guidance. There are no `package:flutter/material.dart` imports.

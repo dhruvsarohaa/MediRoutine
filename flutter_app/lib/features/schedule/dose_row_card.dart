@@ -26,6 +26,7 @@ class DoseRowCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final taken = dose.isTaken;
+    final p = Palette.of(context);
     final tint = medicine != null ? AppColors.fromHex(medicine!.colorHex) : AppColors.primaryRed;
     final med = medicine;
     final showDot = med != null && (med.isLowStock || med.isExpiringSoon());
@@ -37,7 +38,7 @@ class DoseRowCard extends StatelessWidget {
         duration: const Duration(milliseconds: 250),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         // iOS 26 path of `.liquidGlass` (AppTheme.swift:89-97): glass + neutral shadow, no accent border.
-        decoration: liquidGlassDecoration(radius: 16, elevation: 3),
+        decoration: liquidGlassDecoration(radius: 16, elevation: 3, dark: p.isDark),
         child: Row(
           children: [
             // Medicine form icon in a tinted circle
@@ -70,9 +71,9 @@ class DoseRowCard extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.bold,
-                            color: taken ? AppColors.secondaryLight : Colors.black,
+                            color: taken ? p.secondary : p.text,
                             decoration: taken ? TextDecoration.lineThrough : null,
-                            decorationColor: AppColors.secondaryLight.withValues(alpha: 0.5),
+                            decorationColor: p.secondary.withValues(alpha: 0.5),
                           ),
                         ),
                       ),
@@ -97,15 +98,15 @@ class DoseRowCard extends StatelessWidget {
                     children: [
                       Flexible(
                         child: Text(dose.doseDescription,
-                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: AppColors.secondaryLight)),
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: p.secondary)),
                       ),
                       const SizedBox(width: 6),
-                      Text('•', style: TextStyle(color: AppColors.secondaryLight.withValues(alpha: 0.5))),
+                      Text('•', style: TextStyle(color: p.secondary.withValues(alpha: 0.5))),
                       const SizedBox(width: 6),
-                      Icon(Icons.schedule, size: 11, color: taken ? AppColors.secondaryLight : AppColors.primaryRed),
+                      Icon(Icons.schedule, size: 11, color: taken ? p.secondary : AppColors.primaryRed),
                       const SizedBox(width: 3),
                       Text(dose.timeString,
-                          style: mono(11, FontWeight.bold, taken ? AppColors.secondaryLight : AppColors.primaryRed)),
+                          style: mono(11, FontWeight.bold, taken ? p.secondary : AppColors.primaryRed)),
                       if (dose.assignedMemberName != 'Ayush') ...[
                         const SizedBox(width: 6),
                         Text('(${dose.assignedMemberName})',
@@ -134,7 +135,7 @@ class DoseRowCard extends StatelessWidget {
                     shape: BoxShape.circle,
                     color: taken ? AppColors.neonGreen : Colors.transparent,
                     border: Border.all(
-                      color: taken ? AppColors.neonGreen : AppColors.secondaryLight.withValues(alpha: 0.35),
+                      color: taken ? AppColors.neonGreen : p.secondary.withValues(alpha: 0.35),
                       width: 2,
                     ),
                     boxShadow: taken

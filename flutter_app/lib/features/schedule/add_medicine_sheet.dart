@@ -5,9 +5,9 @@ import 'package:provider/provider.dart';
 import '../../core/platform/haptics.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/medicine_form_icon.dart';
+import '../../core/widgets/sheet_scaffold.dart';
 import '../../models/medicine.dart';
 import '../../store/app_store.dart';
-import '../../core/widgets/sheet_scaffold.dart';
 
 /// Opens the Add Medicine sheet (`store.showingAddMedicineSheet = true` in Swift).
 Future<void> showAddMedicineSheet(BuildContext context) {
@@ -42,6 +42,8 @@ class _AddMedicineSheetState extends State<AddMedicineSheet> {
 
   bool get _canSave => _name.text.trim().isNotEmpty; // :318-319
 
+  Palette get _p => Palette.of(context);
+
   @override
   void dispose() {
     _name.dispose();
@@ -72,25 +74,26 @@ class _AddMedicineSheetState extends State<AddMedicineSheet> {
   @override
   Widget build(BuildContext context) {
     final store = context.watch<AppStore>();
+    final p = _p;
     return IosSheetScaffold(
-      title: 'Add Medicine',
+      title: store.tr('Add Medicine'),
       leading: SheetPillButton(label: 'Cancel', onTap: () => Navigator.of(context).pop()),
       child: ListView(
         padding: const EdgeInsets.only(top: 12, bottom: 30),
         children: [
           // Header pill (:32-42)
-          const _Padded(
+          _Padded(
             child: Row(
               children: [
-                CircleAvatar(
+                const CircleAvatar(
                   radius: 10,
                   backgroundColor: AppColors.primaryRed,
                   child: MedicineFormIcon(form: MedicineForm.tablet, color: Colors.white, size: 12),
                 ),
-                SizedBox(width: 8),
+                const SizedBox(width: 8),
                 Expanded(
                   child: Text('Quick & Easy Medicine Setup',
-                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: AppColors.secondaryLight)),
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: p.secondary)),
                 ),
               ],
             ),
@@ -109,17 +112,17 @@ class _AddMedicineSheetState extends State<AddMedicineSheet> {
                         key: const Key('add-med-name'),
                         controller: _name,
                         onChanged: (_) => setState(() {}),
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
-                        decoration: const InputDecoration(
+                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: p.text),
+                        decoration: InputDecoration(
                           hintText: 'e.g. Paracetamol',
-                          hintStyle: TextStyle(color: Color(0x4D3C3C43)),
+                          hintStyle: TextStyle(color: p.secondary.withValues(alpha: 0.5)),
                           border: InputBorder.none,
                           isDense: true,
                           contentPadding: EdgeInsets.zero,
                         ),
                       ),
                     ),
-                    const Icon(Icons.search, color: AppColors.secondaryLight),
+                    Icon(Icons.search, color: p.secondary),
                   ],
                 ),
               ),
@@ -175,7 +178,7 @@ class _AddMedicineSheetState extends State<AddMedicineSheet> {
                                 key: const Key('add-med-quantity'),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 17)),
+                                style: TextStyle(fontSize: 17, color: p.text)),
                           ),
                           const SizedBox(width: 8),
                           _Stepper(
@@ -242,7 +245,7 @@ class _AddMedicineSheetState extends State<AddMedicineSheet> {
                           color: const Color(0x1F767680),
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        child: Text(DateFormat('h:mm a').format(_time), style: const TextStyle(fontSize: 17)),
+                        child: Text(DateFormat('h:mm a').format(_time), style: TextStyle(fontSize: 17, color: p.text)),
                       ),
                     ),
                     const Spacer(),
@@ -322,8 +325,9 @@ class _AddMedicineSheetState extends State<AddMedicineSheet> {
   }
 
   Widget _formTile(MedicineForm form) {
+    final p = _p;
     final selected = _form == form;
-    final fg = selected ? Colors.white : Colors.black;
+    final fg = selected ? Colors.white : p.text;
     final label = form.value[0].toUpperCase() + form.value.substring(1); // rawValue.capitalized
     return GestureDetector(
       key: Key('form-${form.value}'),
@@ -334,9 +338,9 @@ class _AddMedicineSheetState extends State<AddMedicineSheet> {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 12),
         decoration: BoxDecoration(
-          color: selected ? AppColors.primaryRed : Colors.white,
+          color: selected ? AppColors.primaryRed : p.field,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: selected ? Colors.transparent : AppColors.secondaryLight.withValues(alpha: 0.2)),
+          border: Border.all(color: selected ? Colors.transparent : p.secondary.withValues(alpha: 0.2)),
         ),
         child: Column(
           children: [
@@ -353,8 +357,9 @@ class _AddMedicineSheetState extends State<AddMedicineSheet> {
   }
 
   Widget _memberChip(String name) {
+    final p = _p;
     final selected = _member == name;
-    final fg = selected ? Colors.white : Colors.black;
+    final fg = selected ? Colors.white : p.text;
     return GestureDetector(
       key: Key('assign-$name'),
       onTap: () {
@@ -364,9 +369,9 @@ class _AddMedicineSheetState extends State<AddMedicineSheet> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: selected ? AppColors.primaryRed : Colors.white,
+          color: selected ? AppColors.primaryRed : p.field,
           borderRadius: BorderRadius.circular(100),
-          border: Border.all(color: selected ? Colors.transparent : AppColors.secondaryLight.withValues(alpha: 0.2)),
+          border: Border.all(color: selected ? Colors.transparent : p.secondary.withValues(alpha: 0.2)),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -399,11 +404,12 @@ class _Section extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = Palette.of(context);
     return _Padded(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(label, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.secondaryLight)),
+          Text(label, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: p.secondary)),
           for (final c in children) ...[const SizedBox(height: 8), c],
         ],
       ),
@@ -411,7 +417,7 @@ class _Section extends StatelessWidget {
   }
 }
 
-/// White rounded-14 box with a hairline border and default 16 padding.
+/// Rounded-14 field box with a hairline border and default 16 padding.
 class _FieldBox extends StatelessWidget {
   const _FieldBox({required this.child});
 
@@ -419,14 +425,15 @@ class _FieldBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = Palette.of(context);
     return Container(
       constraints: const BoxConstraints(minHeight: 56),
       alignment: Alignment.centerLeft,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: p.field,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.secondaryLight.withValues(alpha: 0.2)),
+        border: Border.all(color: p.secondary.withValues(alpha: 0.2)),
       ),
       child: child,
     );
@@ -456,6 +463,7 @@ class _MenuField<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = Palette.of(context);
     return PopupMenuButton<T>(
       onSelected: onSelected,
       position: PopupMenuPosition.under,
@@ -475,8 +483,10 @@ class _MenuField<T> extends StatelessWidget {
       child: _FieldBox(
         child: Row(
           children: [
-            Expanded(child: Text(labelOf(value), style: TextStyle(fontSize: fontSize, fontWeight: fontWeight))),
-            Icon(Icons.keyboard_arrow_down_rounded, size: chevronSize + 6, color: AppColors.secondaryLight),
+            Expanded(
+              child: Text(labelOf(value), style: TextStyle(fontSize: fontSize, fontWeight: fontWeight, color: p.text)),
+            ),
+            Icon(Icons.keyboard_arrow_down_rounded, size: chevronSize + 6, color: p.secondary),
           ],
         ),
       ),
@@ -500,6 +510,7 @@ class _Stepper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = Palette.of(context);
     Widget half(IconData icon, bool enabled, VoidCallback onTap, Key key) => GestureDetector(
           key: key,
           onTap: enabled ? onTap : null,
@@ -507,7 +518,7 @@ class _Stepper extends StatelessWidget {
           child: SizedBox(
             width: 38,
             height: 32,
-            child: Icon(icon, size: 20, color: enabled ? Colors.black : AppColors.secondaryLight.withValues(alpha: 0.4)),
+            child: Icon(icon, size: 20, color: enabled ? p.text : p.secondary.withValues(alpha: 0.4)),
           ),
         );
     return Container(
@@ -516,7 +527,7 @@ class _Stepper extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           half(Icons.remove, canDecrement, onDecrement, const Key('stepper-minus')),
-          Container(width: 1, height: 18, color: AppColors.secondaryLight.withValues(alpha: 0.3)),
+          Container(width: 1, height: 18, color: p.secondary.withValues(alpha: 0.3)),
           half(Icons.add, canIncrement, onIncrement, const Key('stepper-plus')),
         ],
       ),
@@ -533,16 +544,19 @@ class _Chip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = Palette.of(context);
     return GestureDetector(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
-          color: selected ? AppColors.primaryRed.withValues(alpha: 0.15) : Colors.black.withValues(alpha: 0.05),
+          color: selected
+              ? AppColors.primaryRed.withValues(alpha: 0.15)
+              : (p.isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.05)),
           borderRadius: BorderRadius.circular(100),
         ),
         child: Text(label,
-            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: selected ? AppColors.primaryRed : Colors.black)),
+            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: selected ? AppColors.primaryRed : p.text)),
       ),
     );
   }

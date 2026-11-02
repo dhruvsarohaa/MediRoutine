@@ -7,11 +7,13 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mediroutine/core/theme/app_theme.dart';
+import 'package:mediroutine/core/api/api_client.dart';
+import 'package:mediroutine/core/config/launch_options.dart';
+import 'package:mediroutine/features/language/language_sheet.dart';
 import 'package:mediroutine/features/schedule/add_medicine_sheet.dart';
-import 'package:mediroutine/features/schedule/schedule_screen.dart';
+import 'package:mediroutine/features/shell/main_shell.dart';
+import 'package:mediroutine/main.dart';
 import 'package:mediroutine/store/app_store.dart';
-import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// High-resolution renders for side-by-side comparison with `migration/screenshots/ios/`.
@@ -43,36 +45,64 @@ void main() {
 
   setUpAll(loadAppFonts);
 
-  Future<void> pumpApp(WidgetTester tester, Widget home) async {
+  /// The real app widget at iPhone size (390×844 @2x), Tue 27 Oct 2026 14:07 like the iOS screenshots.
+  Future<void> pumpApp(WidgetTester tester, LaunchOptions launch) async {
     SharedPreferences.setMockInitialValues({});
     store = AppStore(await SharedPreferences.getInstance(), clock: () => DateTime(2026, 10, 27, 14, 7))..load();
+    launch.applyTo(store);
     tester.view.physicalSize = const Size(390 * 2, 844 * 2);
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(ChangeNotifierProvider.value(
-      value: store,
-      child: MaterialApp(
-        debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          fontFamily: AppFonts.rounded,
-          colorScheme: ColorScheme.fromSeed(seedColor: AppColors.primaryRed),
-          scaffoldBackgroundColor: AppColors.screenBackgroundLight,
-        ),
-        home: home,
-      ),
-    ));
-    await tester.pumpAndSettle();
+    await tester.pumpWidget(MediRoutineApp(store: store, api: ApiClient(baseUrl: 'http://localhost:8000'), launch: launch));
   }
 
-  testWidgets('S1 Schedule (compare 04_schedule.jpg)', (tester) async {
-    await pumpApp(tester, const ScheduleScreen());
-    await expectLater(find.byType(MaterialApp), matchesGoldenFile('renders/s1_schedule.png'));
+  Future<void> snap(String name) => expectLater(find.byType(MaterialApp), matchesGoldenFile('renders/$name.png'));
+
+  testWidgets('S3 splash', (tester) async {
+    await pumpApp(tester, const LaunchOptions());
+    await tester.pump(const Duration(milliseconds: 1000)); // intro animations done; rings keep pulsing
+    await snap('s3_splash');
+  });
+
+  testWidgets('S1 Schedule in the shell (compare 04_schedule.jpg)', (tester) async {
+    await pumpApp(tester, const LaunchOptions(noSplash: true, tab: 1));
+    await tester.pumpAndSettle();
+    await snap('s1_schedule');
+  });
+
+  testWidgets('S3 Schedule dark', (tester) async {
+    await pumpApp(tester, const LaunchOptions(noSplash: true, tab: 1, dark: true));
+    await tester.pumpAndSettle();
+    await snap('s3_schedule_dark');
+  });
+
+  testWidgets('S3 Profile placeholder with Preferences (compare 07_profile_account.jpg card)', (tester) async {
+    await pumpApp(tester, const LaunchOptions(noSplash: true, tab: 6));
+    await tester.pumpAndSettle();
+    await snap('s3_profile_preferences');
   });
 
   testWidgets('S2 Add Medicine (compare 10_add_medicine.jpg)', (tester) async {
-    await pumpApp(tester, const Scaffold(body: SizedBox.expand()));
-    showAddMedicineSheet(tester.element(find.byType(Scaffold)));
+    await pumpApp(tester, const LaunchOptions(noSplash: true, tab: 1));
     await tester.pumpAndSettle();
-    await expectLater(find.byType(MaterialApp), matchesGoldenFile('renders/s2_add_medicine.png'));
+    showAddMedicineSheet(tester.element(find.byType(MainShell)));
+    await tester.pumpAndSettle();
+    await snap('s2_add_medicine');
+  });
+
+  testWidgets('S3 Add Medicine dark', (tester) async {
+    await pumpApp(tester, const LaunchOptions(noSplash: true, tab: 1, dark: true));
+    await tester.pumpAndSettle();
+    showAddMedicineSheet(tester.element(find.byType(MainShell)));
+    await tester.pumpAndSettle();
+    await snap('s3_add_medicine_dark');
+  });
+
+  testWidgets('S3 Language sheet', (tester) async {
+    await pumpApp(tester, const LaunchOptions(noSplash: true, tab: 1));
+    await tester.pumpAndSettle();
+    showLanguageSheet(tester.element(find.byType(MainShell)));
+    await tester.pumpAndSettle();
+    await snap('s3_language');
   });
 }

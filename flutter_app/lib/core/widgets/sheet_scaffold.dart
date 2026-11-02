@@ -9,15 +9,15 @@ Future<T?> showIosSheet<T>(BuildContext context, WidgetBuilder builder) {
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    backgroundColor: AppColors.screenBackgroundLight,
+    backgroundColor: Palette.of(context).screen,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(38))),
     clipBehavior: Clip.antiAlias,
     builder: builder,
   );
 }
 
-/// `NavigationView` + inline `.navigationTitle` + leading toolbar button, as the iOS 26 sheets
-/// in the screenshots show it (glass pill buttons, centred bold title).
+/// `NavigationView` + inline `.navigationTitle` + toolbar buttons, as the iOS 26 sheets in the
+/// screenshots show it (glass pill buttons, centred bold title).
 class IosSheetScaffold extends StatelessWidget {
   const IosSheetScaffold({super.key, required this.title, required this.child, this.leading, this.trailing});
 
@@ -28,6 +28,7 @@ class IosSheetScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = Palette.of(context);
     return Column(
       children: [
         SizedBox(
@@ -36,7 +37,7 @@ class IosSheetScaffold extends StatelessWidget {
           child: Stack(
             alignment: Alignment.center,
             children: [
-              Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: Colors.black)),
+              Text(title, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: p.text)),
               if (leading != null) Positioned(left: 16, child: leading!),
               if (trailing != null) Positioned(right: 16, child: trailing!),
             ],
@@ -48,26 +49,31 @@ class IosSheetScaffold extends StatelessWidget {
   }
 }
 
-/// iOS 26 toolbar button: white glass pill with a soft shadow.
+/// iOS 26 toolbar button: glass pill with a soft shadow.
 class SheetPillButton extends StatelessWidget {
-  const SheetPillButton({super.key, required this.label, required this.onTap, this.color = Colors.black});
+  const SheetPillButton({super.key, required this.label, required this.onTap, this.color, this.bold = false});
 
   final String label;
   final VoidCallback onTap;
-  final Color color;
+
+  /// Text colour; defaults to the primary label colour.
+  final Color? color;
+  final bool bold;
 
   @override
   Widget build(BuildContext context) {
+    final p = Palette.of(context);
     return GestureDetector(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: p.card,
           borderRadius: BorderRadius.circular(100),
           boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 12, offset: const Offset(0, 3))],
         ),
-        child: Text(label, style: TextStyle(fontSize: 17, color: color)),
+        child: Text(label,
+            style: TextStyle(fontSize: 17, color: color ?? p.text, fontWeight: bold ? FontWeight.bold : FontWeight.normal)),
       ),
     );
   }
