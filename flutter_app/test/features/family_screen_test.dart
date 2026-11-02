@@ -105,11 +105,8 @@ void main() {
     await setup(tester);
     await tester.tap(find.text('Add'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.widgetWithText(TextField, 'Age'), 'abc');
-    await tester.enterText(
-      find.widgetWithText(TextField, 'Phone Number'),
-      'bad',
-    );
+    await tester.enterText(find.byKey(const Key('member-age')), 'abc');
+    await tester.enterText(find.byKey(const Key('member-phone')), 'bad');
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     expect(find.text('Enter a name'), findsOneWidget);
@@ -123,5 +120,52 @@ void main() {
     await setup(tester);
     await tester.scrollUntilVisible(find.text('Saved on this device'), 300);
     expect(find.text('Saved on this device'), findsOneWidget);
+  });
+
+  void expectPlainInputs(WidgetTester tester) {
+    for (final field in tester.widgetList<TextField>(find.byType(TextField))) {
+      expect(field.decoration!.border, InputBorder.none);
+      expect(field.decoration!.enabledBorder, InputBorder.none);
+      expect(field.decoration!.focusedBorder, InputBorder.none);
+      expect(field.decoration!.labelText, isNull);
+      expect(field.decoration!.isDense, isTrue);
+      expect(field.decoration!.contentPadding, EdgeInsets.zero);
+    }
+    expect(find.byType(DropdownButton<String>), findsNothing);
+  }
+
+  testWidgets('Add and Edit use borderless fields and popup pickers', (
+    tester,
+  ) async {
+    await setup(tester);
+    await tester.tap(find.text('Add'));
+    await tester.pumpAndSettle();
+    expectPlainInputs(tester);
+    await tester.tap(find.text('Mother'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Father').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Father'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.text(store.familyMembers.first.displayNameWithRelation),
+    );
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Edit Profile'), 200);
+    await tester.tap(find.text('Edit Profile'));
+    await tester.pumpAndSettle();
+    expectPlainInputs(tester);
+  });
+
+  testWidgets('OTP uses borderless fields and popup relationship picker', (
+    tester,
+  ) async {
+    await setup(tester);
+    await tester.tap(find.text('OTP Link'));
+    await tester.pumpAndSettle();
+    expectPlainInputs(tester);
+    expect(find.text('FAMILY MEMBER NAME'), findsOneWidget);
+    expect(find.text('RELATIONSHIP'), findsOneWidget);
   });
 }

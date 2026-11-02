@@ -9,6 +9,52 @@ import '../../core/widgets/pill_button.dart';
 import '../../models/family_member.dart';
 import '../../store/app_store.dart';
 
+InputDecoration _plainInput(String hint) => InputDecoration(
+  hintText: hint,
+  border: InputBorder.none,
+  enabledBorder: InputBorder.none,
+  focusedBorder: InputBorder.none,
+  disabledBorder: InputBorder.none,
+  errorBorder: InputBorder.none,
+  focusedErrorBorder: InputBorder.none,
+  isDense: true,
+  contentPadding: EdgeInsets.zero,
+);
+
+class _RelationPicker extends StatelessWidget {
+  const _RelationPicker({required this.value, required this.onChanged});
+  final String value;
+  final ValueChanged<String> onChanged;
+  @override
+  Widget build(BuildContext context) => PopupMenuButton<String>(
+    onSelected: onChanged,
+    itemBuilder: (_) => [
+      for (final r in [
+        'Mother',
+        'Father',
+        'Spouse',
+        'Child',
+        'Grandparent',
+        'Brother',
+        'Sister',
+        'Guardian',
+      ])
+        PopupMenuItem(value: r, child: Text(r)),
+    ],
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          value,
+          style: TextStyle(fontSize: 17, color: Palette.of(context).secondary),
+        ),
+        const SizedBox(width: 4),
+        Icon(Icons.unfold_more, size: 18, color: Palette.of(context).secondary),
+      ],
+    ),
+  );
+}
+
 /// Family list (Views/FamilySyncView.swift:3-204).
 class FamilyScreen extends StatelessWidget {
   const FamilyScreen({super.key, this.launcher});
@@ -463,6 +509,22 @@ class _MemberSheetState extends State<_MemberSheet> {
     super.dispose();
   }
 
+  Widget _validation(String text) => Text(
+    text,
+    style: const TextStyle(color: AppColors.primaryRed, fontSize: 13),
+  );
+  Widget _memberInput(
+    TextEditingController controller,
+    String hint,
+    String fieldKey, {
+    TextInputType? keyboard,
+  }) => TextField(
+    key: Key(fieldKey),
+    controller: controller,
+    keyboardType: keyboard,
+    style: TextStyle(fontSize: 17, color: Palette.of(context).text),
+    decoration: _plainInput(hint),
+  );
   @override
   Widget build(BuildContext context) => SizedBox(
     height: MediaQuery.sizeOf(context).height * .9,
@@ -511,94 +573,71 @@ class _MemberSheetState extends State<_MemberSheet> {
         children: [
           FormSection(
             header: 'Personal Details',
+            preserveHeaderCase: true,
+            radius: 24,
+            headerStyle: mono(
+              12,
+              FontWeight.bold,
+              Palette.of(context).secondary,
+            ),
             children: [
-              TextField(
-                controller: name,
-                decoration: InputDecoration(
-                  labelText: 'Full Name',
-                  border: InputBorder.none,
-                  errorText: submitted && name.text.trim().isEmpty
-                      ? 'Enter a name'
-                      : null,
-                ),
-              ),
+              _memberInput(name, 'Full Name', 'member-name'),
               if (widget.member == null) ...[
                 Row(
                   children: [
                     const Expanded(child: Text('Relationship')),
-                    DropdownButton<String>(
+                    _RelationPicker(
                       value: relation,
-                      items:
-                          [
-                                'Father',
-                                'Mother',
-                                'Spouse',
-                                'Child',
-                                'Brother',
-                                'Sister',
-                                'Grandparent',
-                              ]
-                              .map(
-                                (e) =>
-                                    DropdownMenuItem(value: e, child: Text(e)),
-                              )
-                              .toList(),
-                      onChanged: (v) => setState(() => relation = v!),
+                      onChanged: (v) => setState(() => relation = v),
                     ),
                   ],
                 ),
-                TextField(
-                  controller: age,
-                  keyboardType: TextInputType.number,
-                  decoration: InputDecoration(
-                    labelText: 'Age',
-                    border: InputBorder.none,
-                    errorText:
-                        submitted &&
-                            (int.tryParse(age.text) == null ||
-                                int.parse(age.text) < 0 ||
-                                int.parse(age.text) > 120)
-                        ? 'Enter an age from 0 to 120'
-                        : null,
-                  ),
+                _memberInput(
+                  age,
+                  'Age',
+                  'member-age',
+                  keyboard: TextInputType.number,
                 ),
               ],
-              TextField(
-                controller: phone,
-                keyboardType: TextInputType.phone,
-                decoration: InputDecoration(
-                  labelText: 'Phone Number',
-                  border: InputBorder.none,
-                  errorText:
-                      submitted &&
-                          (!RegExp(r'^\+?[0-9 ()-]{7,20}$')
-                                  .hasMatch(phone.text.trim()) ||
-                              phone.text.replaceAll(RegExp(r'\D'), '').length <
-                                  7)
-                      ? 'Enter a valid phone number'
-                      : null,
-                ),
+              _memberInput(
+                phone,
+                'Phone Number',
+                'member-phone',
+                keyboard: TextInputType.phone,
               ),
             ],
           ),
+          if (submitted)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(32, 0, 32, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (name.text.trim().isEmpty) _validation('Enter a name'),
+                  if (int.tryParse(age.text) == null ||
+                      (int.tryParse(age.text) ?? -1) < 0 ||
+                      (int.tryParse(age.text) ?? 121) > 120)
+                    _validation('Enter an age from 0 to 120'),
+                  if (!RegExp(r'^\+?[0-9 ()-]{7,20}$')
+                          .hasMatch(phone.text.trim()) ||
+                      phone.text.replaceAll(RegExp(r'\D'), '').length < 7)
+                    _validation('Enter a valid phone number'),
+                ],
+              ),
+            ),
           FormSection(
             header: 'Medical Conditions & Profile',
+            preserveHeaderCase: true,
+            radius: 24,
+            headerStyle: mono(
+              12,
+              FontWeight.bold,
+              Palette.of(context).secondary,
+            ),
             children: [
-              TextField(
-                controller: condition,
-                decoration: const InputDecoration(
-                  labelText: 'Primary Condition',
-                  border: InputBorder.none,
-                ),
-              ),
+              _memberInput(condition, 'Primary Condition', 'member-condition'),
               if (widget.member != null)
-                TextField(
-                  controller: notes,
-                  decoration: const InputDecoration(
-                    labelText: 'Medical Notes',
-                    border: InputBorder.none,
-                  ),
-                ),
+                _memberInput(notes, 'Medical Notes', 'member-notes'),
             ],
           ),
         ],
@@ -629,169 +668,248 @@ class _OtpSheetState extends State<_OtpSheet> {
     super.dispose();
   }
 
+  Widget _label(String text) => Text(
+    text,
+    style: mono(10, FontWeight.bold, Palette.of(context).secondary),
+  );
+  Widget _greyBox(Widget child) => Container(
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: Palette.of(context).secondary.withValues(alpha: .08),
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: child,
+  );
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: MediaQuery.sizeOf(context).height * .9,
-    child: IosSheetScaffold(
-      title: 'Family Sync OTP Link',
-      titleIcon: const Icon(Icons.key, color: AppColors.cyberCyan, size: 20),
-      leading: SheetPillButton(
-        label: 'Close',
-        color: AppColors.cyberCyan,
-        onTap: () => Navigator.pop(context),
-      ),
-      child: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          const Text('DEMO: codes do not link devices or send data.'),
-          Container(
-            decoration: BoxDecoration(
-              color: Palette.of(context).secondary.withValues(alpha: .1),
-              borderRadius: BorderRadius.circular(30),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: PillButton(
-                    label: 'Pair with OTP',
-                    foreground: Palette.of(context).text,
-                    background: sharing
-                        ? Palette.of(context).screen
-                        : Palette.of(context).card,
-                    onTap: () => setState(() => sharing = false),
-                  ),
-                ),
-                Expanded(
-                  child: PillButton(
-                    label: 'Share My OTP',
-                    foreground: Palette.of(context).text,
-                    background: sharing
-                        ? Palette.of(context).card
-                        : Palette.of(context).screen,
-                    onTap: () => setState(() => sharing = true),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 22),
-          Text(
-            sharing ? 'Demo code' : 'Enter 6-Digit Family Link Code',
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 20),
-          if (sharing)
-            const Text(
-              '841-209',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
-            )
-          else
-            Row(
-              children: [
-                for (var i = 0; i < 6; i++)
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: TextField(
-                        key: Key('otp-digit-$i'),
-                        controller: digits[i],
-                        keyboardType: TextInputType.number,
-                        maxLength: 1,
-                        textAlign: TextAlign.center,
-                        decoration: InputDecoration(
-                          counterText: '',
-                          filled: true,
-                          fillColor: Palette.of(context).field,
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide(color: AppColors.cyberCyan),
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    return SizedBox(
+      height: MediaQuery.sizeOf(context).height * .9,
+      child: IosSheetScaffold(
+        title: 'Family Sync OTP Link',
+        titleIcon: const Icon(Icons.key, color: AppColors.cyberCyan, size: 20),
+        leading: SheetPillButton(
+          label: 'Close',
+          color: AppColors.cyberCyan,
+          onTap: () => Navigator.pop(context),
+        ),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+          children: [
+            Container(
+              height: 32,
+              padding: const EdgeInsets.all(2),
+              decoration: BoxDecoration(
+                color: p.secondary.withValues(alpha: .12),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Row(
+                children: [
+                  for (final item in [
+                    (false, 'Pair with OTP'),
+                    (true, 'Share My OTP'),
+                  ])
+                    Expanded(
+                      child: Semantics(
+                        button: true,
+                        selected: sharing == item.$1,
+                        child: GestureDetector(
+                          onTap: () => setState(() => sharing = item.$1),
+                          child: Container(
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: sharing == item.$1 ? p.card : null,
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(
+                              item.$2,
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: sharing == item.$1
+                                    ? FontWeight.bold
+                                    : FontWeight.w500,
+                                color: p.text,
+                              ),
+                            ),
                           ),
-                        ),
-                        style: const TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.bold,
                         ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
-          const SizedBox(height: 24),
-          if (!sharing) ...[
+            const SizedBox(height: 14),
+            Text(
+              'DEMO: no codes are verified, nothing is linked or sent',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12, color: p.secondary),
+            ),
+            const SizedBox(height: 18),
+            Text(
+              sharing ? 'Demo code' : 'Enter 6-Digit Family Link Code',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w900,
+                color: p.text,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              sharing ? 'Static example code for this demonstration.' : 'Enter the 6-digit sync code displayed on your family member\'s MediRoutine app.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 13, color: p.secondary),
+            ),
+            const SizedBox(height: 18),
+            if (sharing)
+              const Text(
+                '841-209',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+              )
+            else
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  for (var i = 0; i < 6; i++)
+                    Flexible(
+                      child: Container(
+                        width: 44,
+                        height: 52,
+                        margin: const EdgeInsets.symmetric(horizontal: 4),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: p.field,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: AppColors.cyberCyan.withValues(alpha: .4),
+                            width: 1.5,
+                          ),
+                        ),
+                        child: TextField(
+                          key: Key('otp-digit-$i'),
+                          controller: digits[i],
+                          keyboardType: TextInputType.number,
+                          maxLength: 1,
+                          textAlign: TextAlign.center,
+                          decoration: _plainInput('').copyWith(counterText: ''),
+                          style: mono(22, FontWeight.bold, p.text),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            const SizedBox(height: 18),
+            if (!sharing) ...[
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: liquidGlassDecoration(
+                  dark: p.isDark,
+                  radius: 16,
+                  elevation: 2,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _label('FAMILY MEMBER NAME'),
+                    const SizedBox(height: 5),
+                    _greyBox(
+                      TextField(
+                        key: const Key('otp-name'),
+                        decoration: _plainInput('e.g. Sarita Devi'),
+                        style: TextStyle(fontSize: 14, color: p.text),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    _label('RELATIONSHIP'),
+                    const SizedBox(height: 5),
+                    _greyBox(
+                      _RelationPicker(
+                        value: relation,
+                        onChanged: (v) => setState(() => relation = v),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 18),
+              PillButton(
+                label: 'Verify & Pair Device',
+                foreground: Colors.white,
+                background: AppColors.cyberCyan,
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                onTap: () => ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Demo only: no device was paired.'),
+                  ),
+                ),
+              ),
+            ],
+            const SizedBox(height: 20),
             Container(
               padding: const EdgeInsets.all(16),
               decoration: liquidGlassDecoration(
-                dark: Palette.of(context).isDark,
+                dark: p.isDark,
+                radius: 18,
+                elevation: 2,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const TextField(
-                    decoration: InputDecoration(
-                      labelText: 'Family member name',
-                    ),
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.verified_user,
+                        size: 20,
+                        color: AppColors.neonGreen,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Family link demonstration',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            color: p.text,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 16),
-                  DropdownButton<String>(
-                    value: relation,
-                    items:
-                        [
-                              'Mother',
-                              'Father',
-                              'Spouse',
-                              'Child',
-                              'Grandparent',
-                              'Brother',
-                              'Sister',
-                              'Guardian',
-                            ]
-                            .map(
-                              (value) => DropdownMenuItem(
-                                value: value,
-                                child: Text(value),
+                  const SizedBox(height: 10),
+                  for (final text in [
+                    'DEMO: no codes are verified, nothing is linked or sent',
+                    'Codes shown here are static examples.',
+                    'No caregiver alerts or emergency messages are sent.',
+                    'Health records are not synchronized.',
+                  ])
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '\u2022  ',
+                            style: TextStyle(color: p.secondary),
+                          ),
+                          Expanded(
+                            child: Text(
+                              text,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: p.secondary,
                               ),
-                            )
-                            .toList(),
-                    onChanged: (value) => setState(() => relation = value!),
-                  ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                 ],
               ),
             ),
-            const SizedBox(height: 16),
-            PillButton(
-              label: 'Verify & Pair Device',
-              foreground: Colors.white,
-              background: AppColors.cyberCyan,
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Demo only: no device was paired.'),
-                ),
-              ),
-            ),
           ],
-          const SizedBox(height: 24),
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: liquidGlassDecoration(dark: Palette.of(context).isDark),
-            child: const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Family link demonstration',
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
-                SizedBox(height: 8),
-                Text(
-                  'This demonstration does not verify a code, synchronize records, send alerts, or connect caregivers.',
-                ),
-              ],
-            ),
-          ),
-        ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }

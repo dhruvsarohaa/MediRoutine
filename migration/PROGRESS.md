@@ -5,8 +5,8 @@
 ## Now
 - **Builder:** Codex (took over from Claude after S7)
 - **Current slice:** S8 Family, awaiting owner review
-- **Current step:** S8 built, tested, rendered, installed and committed as `5c71924`; awaiting owner review. S1–S7 detailed checklist remains partially unverified.
-- **State of the repo:** initial branch and clean working tree verified; verification documentation in progress
+- **Current step:** Revised S8 sheet inputs built, tested, rendered and reinstalled; awaiting owner review. S1–S7 detailed checklist remains partially unverified.
+- **State of the repo:** VERIFIED branch `flutter-port`; sheet input revision committed together with this log.
 
 ## Slice board
 | Slice | Scope | Status | Commit | Tests | Phone | Owner approval |
@@ -19,7 +19,7 @@
 | S5 | Notification Center | done | `f56ac7e` | 66 | installed | yes |
 | S6 | Doctors + Vault | done | `14f3e83` | 81 | installed | yes |
 | S7 | Profile, vitals, simulated pulse + wearable | done | `f96b687` | 117 | installed | yes |
-| S8 | Family + member profile + OTP | awaiting review | `5c71924` | 124 passed, 1 skipped | installed, not launched | pending |
+| S8 | Family + member profile + OTP | sheet revision awaiting review | this revision | 126 passed, 1 skipped | reinstalled, not launched | not approved |
 | S9 | Emergency SOS | not started | | | | |
 | S10 | Govt Schemes, Insurance, Savings, Diet | not started | | | | |
 | S11 | Backend AI proxy + Voice assistant | not started | | | | |
@@ -36,6 +36,11 @@
 - None currently identified.
 
 ## Log (newest first)
+- 2026-11-02 (Codex): VERIFIED latest debug APK build and `adb -s D6LJYHF6RWIBXWBI install -r` returned Success; no launch/input. Format/analyze clean; 126 tests passed / 1 skipped. Sheet revision ready for secret scan and commit, then owner review.
+- 2026-11-02 (Codex): VERIFIED format clean, analyze clean, full tests 126 passed / 1 skipped. Copying inspected S8 renders and building debug APK before USB reinstall.
+- 2026-11-02 (Codex): VERIFIED seven Family widget tests and S8 render generation pass. Inspected OTP/Add Member next to iOS 12/13: borderless fields, popup chevrons, mono section labels, equal-half toggle and bullet security card present. Starting format/analyze/full tests before APK build.
+- 2026-11-02 (Codex): Implemented dense borderless sheet inputs, popup relationship pickers, mono headers and OTP demo/security layout. Added Add/Edit and OTP style regression tests; running checks and renders.
+- 2026-11-02 (Codex): Owner rejected S8 sheet input styling; replacing floating-label fields and dropdowns with dense borderless fields and app-styled popup pickers. Tests, renders and reinstall pending.
 - 2026-11-02 (Codex): VERIFIED S8 restyle full tests 124 passed / 1 skipped, analyze clean, debug APK rebuilt and `adb install -r` returned Success. App not launched; owner review pending. Preparing restyle commit.
 - 2026-11-02 (Codex): VERIFIED S8 restyle analyze clean and full tests 124 passed, 1 skipped. Building APK for reinstall; owner review pending.
 - 2026-11-02 (Codex): S8 styled controls and regenerated Family, OTP and Add Member renders inspected against iOS references; header overlap corrected. Running full checks and rebuilding before reinstall.

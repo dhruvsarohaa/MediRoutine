@@ -197,6 +197,8 @@ features/<screen>/             one folder per screen: schedule, home, notificati
 
 ## 8. Gotchas learned the hard way
 
+- Do not use stock TextField decoration, DropdownButton or floating labels; copy the input styling from AddRecordSheet/AddVitalSheet.
+
 - Never use stock Material buttons/ListTile in feature screens; colours come from ColorScheme.fromSeed and will not match.
 
 - `FormSection` upper-cases its header text, so tests must find `'VALUE (BPM)'`, not `'Value (bpm)'`.

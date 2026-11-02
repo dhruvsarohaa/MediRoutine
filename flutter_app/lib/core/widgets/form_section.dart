@@ -5,10 +5,20 @@ import '../theme/app_theme.dart';
 /// SwiftUI grouped `Form` / `List` section: small caps header above a rounded white group whose
 /// rows are separated by hairlines (used by the Book Doctor and Add Record sheets).
 class FormSection extends StatelessWidget {
-  const FormSection({super.key, this.header, required this.children});
+  const FormSection({
+    super.key,
+    this.header,
+    required this.children,
+    this.headerStyle,
+    this.preserveHeaderCase = false,
+    this.radius = 12,
+  });
 
   final String? header;
   final List<Widget> children;
+  final TextStyle? headerStyle;
+  final bool preserveHeaderCase;
+  final double radius;
 
   @override
   Widget build(BuildContext context) {
@@ -22,19 +32,21 @@ class FormSection extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
               child: Text(
-                header!.toUpperCase(),
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
-                  color: p.secondary,
-                  letterSpacing: 0.3,
-                ),
+                preserveHeaderCase ? header! : header!.toUpperCase(),
+                style:
+                    headerStyle ??
+                    TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: p.secondary,
+                      letterSpacing: 0.3,
+                    ),
               ),
             ),
           Container(
             decoration: BoxDecoration(
               color: p.field,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(radius),
             ),
             child: Column(
               children: [

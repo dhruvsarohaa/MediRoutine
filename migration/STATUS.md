@@ -1,6 +1,6 @@
 # Migration STATUS
 
-**S8:** Family first implementation built, tested and installed; awaiting owner review. `05_slice_s8_family.md` records deliberate demo wording and remaining visual differences. VERIFIED: analyze clean, 124 tests passed / 1 skipped, APK install succeeded. Device UI and call/SMS handlers NOT RUN.
+**S8:** Sheet input revision awaiting owner review; not approved. `05_slice_s8_family.md` records the borderless forms, popup pickers, demo wording and render comparisons. VERIFIED: analyze clean, 126 tests passed / 1 skipped. Device UI and call/SMS handlers NOT RUN; installation of the latest revision is recorded in PROGRESS.
 
 ## Codex verification of S1-S7 (2026-11-02; stopped at discrepancy)
 
