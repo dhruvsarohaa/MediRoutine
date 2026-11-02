@@ -1,6 +1,6 @@
 # Migration STATUS
 
-**Current phase:** 2 is complete and all questions are answered. Phase 3 setup is in progress: the Android SDK licenses are waiting for you to accept them in a terminal, then the SDK packages get installed.
+**Current phase:** 2 is complete and all questions are answered. **The toolchain is ready for Phase 3** (`flutter doctor`: Android toolchain ✓, Chrome ✓). Waiting for your "approved" to start Phase 3, and for your phone over USB.
 **Project root:** `C:\Users\dsaro\Downloads\xcoderzzz-perf-smoothness\xcoderzzz-perf-smoothness\`
 **Branch:** `flutter-port`. `main` = `efa663b` (unmodified original). No remote.
 
@@ -26,7 +26,11 @@
   - **Flutter 3.47.9 / Dart 3.13.7** stable at `C:\Users\dsaro\Downloads\flutter`. It's on your user PATH; VS Code `dart.flutterSdkPath` points to it.
   - **JDK 21.0.13** at `C:\Program Files\Microsoft\jdk-21.0.13.21-hotspot`, installed by Claude at your request, and set via `flutter config --jdk-dir`. Side effect of the MSI: **machine** `JAVA_HOME` changed from JDK 11 to JDK 21, and its `bin` was added to the machine PATH. Your **user** `JAVA_HOME` (JDK 27) is unchanged and takes priority.
   - **Android cmdline-tools 22.0**, copied from your verified download (SHA-256 matches Google's) to `C:\Users\dsaro\Android\Sdk\cmdline-tools\latest`, and set via `flutter config --android-sdk`.
-  - **Pending:** licenses (yours to accept), then `platform-tools`, `platforms;android-36` and `build-tools;36.1.0`.
+  - **Android SDK licenses:** all 8 accepted by you (`Sdk\licenses\`).
+  - **Installed by Claude:** `platform-tools` (adb 37.0.1), `platforms;android-36`, `build-tools;36.1.0`.
+  - `flutter doctor -v` now shows `[√] Android toolchain (Android SDK version 36.1.0) … All Android licenses accepted`, using JDK 21 from the Flutter config.
+  - Remaining `[!] Flutter` warning: "flutter binary is not on your path". That's because Claude's shell started before the PATH change; your user PATH has `C:\Users\dsaro\Downloads\flutter\bin`. It clears after you restart the Claude app.
+  - `adb devices` shows no phone connected yet.
   - Flutter 3.47.9 Android defaults: compileSdk/targetSdk 36, minSdk 24, NDK 28.2.13676358, Gradle 9.3.1, AGP 9.1.0 (`flutter_tools` sources).
   - `flutter doctor`: Chrome and Edge OK. Visual Studio is missing, which only matters for Windows desktop (out of scope).
 - **Not installed:** Docker.
