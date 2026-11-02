@@ -213,6 +213,7 @@ features/<screen>/             one folder per screen: schedule, home, notificati
 
 | File | What it holds |
 |---|---|
+| `migration/PROGRESS.md` | Live log: now / slice board / open questions / blockers / log. Update at every step and commit |
 | `migration/STATUS.md` | Running status, decisions, environment, blockers. Update every slice |
 | `migration/00_recon.md` | Repo recon |
 | `migration/01_api_contract.md`, `01_backend_run.md` | Backend endpoints and how to run it |

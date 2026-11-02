@@ -8,6 +8,8 @@ This repo holds the original SwiftUI app **MediRoutine** (`MediRoutine/`), its P
 
 UI references: screenshots in `migration/screenshots/ios/`, videos in `migration/screenshots/ios-video/`, index of what each shows in `migration/screenshots/REFERENCE_INDEX.md` (keep it updated; never rename or delete references). Start prompt: `migration/CODEX_START_PROMPT.md`.
 
+Live progress: keep `migration/PROGRESS.md` current (what is done, in progress, next, blockers, log) at every step and commit.
+
 Hard rules (full list in the handoff, §2):
 - Work only on branch `flutter-port`. One slice per gate; wait for the owner's "approved" before the next slice.
 - Never force-push, delete files, or rewrite git history without the owner's explicit approval.

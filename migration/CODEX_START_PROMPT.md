@@ -4,58 +4,80 @@ Open Codex with the working directory set to the **repo root**:
 `C:\Users\dsaro\Downloads\xcoderzzz-perf-smoothness\xcoderzzz-perf-smoothness`
 
 ````text
-You are continuing a SwiftUI -> Flutter port of the iOS app MediRoutine (Android phone + web on localhost). Claude built slices S1-S7 and handed over. You build S8 onward, one slice at a time, with the owner approving each slice.
+You are taking over a SwiftUI -> Flutter port of the iOS app MediRoutine (target: Android phone + web on localhost). Claude built and the owner approved slices S1-S7. You verify them, then build S8 onward. Be precise, keep a live progress file, and never claim anything you did not run.
 
-STEP 0 - ORIENT (do this before anything else, no code changes)
-1. Your working directory must be the git repo root C:\Users\dsaro\Downloads\xcoderzzz-perf-smoothness\xcoderzzz-perf-smoothness (the folder above it is NOT a repo). Flutter commands run in its flutter_app\ subfolder. Run `git branch --show-current` (must be flutter-port) and `git status --short` (must be empty).
-2. Read, in this order, completely: AGENTS.md, migration/HANDOFF_CODEX.md, migration/STATUS.md, migration/05_slice_s7_profile_vitals.md, migration/03_port_plan.md, migration/screenshots/REFERENCE_INDEX.md. Skim migration/02_swift_inventory.md for the screens you are about to port.
-3. Do the verification in HANDOFF_CODEX.md section 11 for slices S1-S7 (git history, `flutter analyze`, `flutter test`, the slice checklist, the grep invariants). Write the result as a table in migration/STATUS.md ("Codex verification of S1-S7": VERIFIED / FAILED / NOT RUN, with counts) and commit it. If anything fails or differs from the handoff, STOP and tell me; do not fix silently.
-4. Report back to me in a short summary: what you verified, what you found, which slice is next. Then WAIT for me to say "Approved, start S8". Do not start S8 before that.
+=== 1. WHERE EVERYTHING IS (exact directories) ===
+C:\Users\dsaro\Downloads\xcoderzzz-perf-smoothness\                  OUTER folder. NOT a git repo. Do not work here.
+  xcoderzzz-perf-smoothness\                                         REPO ROOT = your working directory. Run git here. Branch must be flutter-port.
+    AGENTS.md                      short rules; points to the handoff
+    flutter_app\                   FLUTTER ROOT. Run flutter, dart, tests, adb install from here
+      lib\core\{api,config,i18n,platform,theme,util,widgets}   shared infrastructure (reuse before writing new widgets)
+      lib\models\                  data models with toJson/fromJson (Swift Codable shape)
+      lib\store\                   app_store.dart = the ONE state (ChangeNotifier) + seed_*.dart demo data
+      lib\features\<screen>\       one folder per screen: schedule home notifications shell language profile doctors vault health
+      test\{core,models,store,features}\   unit and widget tests; test\golden\ = parity render test; test\golden\renders\ = generated PNGs
+      tool\                        Python generators (translations, seed documents): take file paths as arguments
+      android\ web\ assets\fonts\nunito\ pubspec.yaml dart_test.yaml
+      build\ and .dart_tool\       generated, git-ignored, never commit
+    migration\                     ALL docs. STATUS.md (status + decisions), PROGRESS.md (live log, you maintain it), HANDOFF_CODEX.md (full handoff), 02_swift_inventory.md, 03_port_plan.md, 05_slice_s1..s7_*.md, proposed\*.diff (Backend diffs), CODEX_START_PROMPT.md
+      screenshots\ios\             iOS reference screenshots 01..20 (the parity reference, read-only)
+      screenshots\ios-video\       iOS screen recordings (git-ignored) and frames\ (extracted frames, committed)
+      screenshots\flutter\         our Flutter renders/captures
+      screenshots\REFERENCE_INDEX.md   what each screenshot/video shows, which slice, which render to compare. You keep it updated
+    Backend\                       Python FastAPI/Graphiti server. READ-ONLY unless the owner approves a diff you first save in migration\proposed\
+    MediRoutine\  MediRoutine.xcodeproj\  MediRoutineTests\  MediRoutineUITests\   the Swift app = the source of truth to port. READ-ONLY
+    .vscode\                       launch.json (4 run configs), tasks.json (adb reverse 8000)
+Tools outside the repo: Flutter C:\Users\dsaro\Downloads\flutter\bin (Git Bash: export PATH=$PATH:/c/Users/dsaro/Downloads/flutter/bin) | Android SDK C:\Users\dsaro\Android\Sdk (adb at platform-tools\adb.exe) | JDK 21 C:\Program Files\Microsoft\jdk-21.0.13.21-hotspot | phone serial D6LJYHF6RWIBXWBI.
+Backend runtime files (venv, Kuzu data) must live OUTSIDE the repo (e.g. %TEMP%\mediroutine-backend). Never create Backend\.env; use a fake GEMINI_API_KEY only in the process environment.
 
-PROJECT RULES (never break; full list in HANDOFF_CODEX.md section 2)
-- Branch flutter-port only. One slice per gate. Commit after each slice. After each slice STOP and wait for my "Approved, start SN".
-- Never force-push, delete files, or rewrite git history without my explicit approval. Never print or commit .env values or API keys; scan for secrets before every commit.
-- The Swift app (MediRoutine*, folders) and Backend/ are read-only unless I approve a diff you first save in migration/proposed/. Never touch Backend/regulations.py rules or regulations_tuned.json.
-- No medical claims or advice text of your own. Flag anything needing professional review with the marker "(medical review)". Use fake demo data only.
-- Verify every package on pub.dev (or `flutter pub add`, then read its docs/source) and every API name against the installed SDK before using it. Never invent packages or endpoints.
-- One state manager (provider + AppStore), one HTTP client (http), built-in Navigator. UI imports: package:material_ui/material_ui.dart (never package:flutter/material.dart). API keys stay on the backend, never in Flutter.
-- Label every claim VERIFIED / UNVERIFIED / ASSUMPTION / NOT RUN with file:line evidence. Never say a test passed unless you ran it and saw it pass; paste the real counts.
-- Windows desktop, iOS builds, store releases and deployment are out of scope.
-- Do not send taps or keys to my phone. You may build and `adb -s D6LJYHF6RWIBXWBI install -r` the APK, but never launch it without asking me.
+=== 2. STEP 0: ORIENT AND VERIFY (no feature code yet) ===
+1. cd to the repo root. `git branch --show-current` must print flutter-port; `git status --short` must be empty.
+2. Read completely, in this order: AGENTS.md, migration/HANDOFF_CODEX.md, migration/PROGRESS.md, migration/STATUS.md, migration/05_slice_s7_profile_vitals.md, migration/03_port_plan.md, migration/screenshots/REFERENCE_INDEX.md. Skim migration/02_swift_inventory.md for the screens you will port. List each top-level directory once (ls) so you have seen the real layout.
+3. Do HANDOFF_CODEX.md section 11 (verify S1-S7): git history, `flutter analyze` (expect no issues), `flutter test` (expect ~117 pass, 1 skipped), the slice checklist, the grep invariants. Record a table "Codex verification of S1-S7" (VERIFIED / FAILED / NOT RUN with counts) in migration/STATUS.md and note it in PROGRESS.md. Commit.
+4. If anything FAILS or differs from the handoff: STOP, tell me exactly what, and wait. Otherwise continue straight into S8 (see section 4). I am authorizing S8 now; I am not authorizing S9 until I say so.
 
-HOW TO WORK ON EACH SLICE (HANDOFF_CODEX.md section 7)
-1. Read the Swift views and DataStore code for the slice in full, plus the matching iOS screenshots/video frames listed in migration/screenshots/REFERENCE_INDEX.md.
-2. Port models (toJson/fromJson), store actions (persisted under the Swift mr_* keys), seed data, then UI. Put the Swift file:line in a doc comment on each ported piece.
-3. Soften over-claiming text ("encrypted", "verified", "real-time", "dispatched", etc.) and record exact before/after wording in the slice doc.
-4. Tests first-class: every rule boundary, every store action, then widget tests. `dart format lib test`, `flutter analyze` clean, `flutter test` all green (run from flutter_app\).
-5. Add parity renders to test/golden/parity_renders_test.dart, regenerate, LOOK at each PNG next to the iOS reference, fix layout differences, copy renders to migration/screenshots/flutter/.
-6. Build the debug APK and install it on my phone (do not launch).
-7. Write migration/05_slice_sN_<name>.md (copy the structure of the S7 doc), update migration/STATUS.md, run the secret scan, commit, then end with a wrap-up asking me to approve.
+=== 3. THE PROGRESS FILE (mandatory) ===
+Maintain migration/PROGRESS.md for the whole job. It has: Now (builder, current slice, current step, repo state), a slice board (status, commit, tests, phone, owner approval), open questions for me, blockers, and a Log (newest first).
+- Update it: at the start of every session; BEFORE every long step (build, big test run, backend work); AFTER every finished step; at every commit (commit it together with the work).
+- Each log entry: date, what you did, result with evidence (test counts, commit hash), and what is next. Mark claims VERIFIED / UNVERIFIED / ASSUMPTION / NOT RUN.
+- Keep migration/STATUS.md for decisions and phase-level facts, and one migration/05_slice_sN_<name>.md per slice (copy the structure of the S7 doc). PROGRESS.md is the quick "where are we" file; if I ask "what is done / what is in progress", PROGRESS.md must answer it.
 
-SCREENSHOTS AND VIDEOS I WILL GIVE YOU
-- I will drop iOS screenshots into migration/screenshots/ios/ and screen recordings into migration/screenshots/ios-video/ (see the README files there). Whenever I mention new files, first list the folder, then add a row for each file in migration/screenshots/REFERENCE_INDEX.md (screen, state, light/dark, slice, which Flutter render to compare). Do not rename or delete any existing file.
-- You cannot watch a video. Extract key frames (ffmpeg is NOT installed; ask me before installing anything) or ask me for key frames; describe animations, timings and transitions in the index, and port the behaviour, not only the still image.
-- Before building any screen, open its reference image(s) and the already-built neighbouring screens' renders (migration/screenshots/flutter/) so the new UI matches the look of what exists: Nunito font, liquid-glass cards (liquidGlassDecoration), Palette light/dark, FormSection/IosSheetScaffold sheets, same spacing and colours. Reuse existing widgets in lib/core before writing new ones.
+=== 4. HOW TO BUILD EACH SLICE (HANDOFF_CODEX.md section 7) ===
+1. Read the Swift view(s), the DataStore code and the models for the slice IN FULL, plus the iOS screenshots/video frames for it (REFERENCE_INDEX.md). Open the neighbouring screens' renders in migration/screenshots/flutter/ so the new UI matches what exists: Nunito font, liquidGlassDecoration cards, Palette light/dark, IosSheetScaffold/FormSection sheets, same spacing/colours. Reuse widgets in lib/core.
+2. Port models (toJson/fromJson), store actions persisted under the Swift mr_* keys, seed data, then UI. Put the Swift file:line in a doc comment on each ported piece. Inject time/randomness via AppStore(clock:, random:) for testability.
+3. Soften over-claiming text ("encrypted", "verified", "real-time", "dispatched"...) and record exact before/after wording in the slice doc.
+4. Tests are first-class: every rule boundary, every store action, then widget tests. `dart format lib test`, `flutter analyze` clean, `flutter test` all green (run from flutter_app\).
+5. Add parity renders to test/golden/parity_renders_test.dart, regenerate (flutter test --tags golden --run-skipped --update-goldens test/golden), LOOK at each PNG beside the iOS reference, fix differences, copy renders to migration/screenshots/flutter/.
+6. Build the debug APK and `adb -s D6LJYHF6RWIBXWBI install -r build/app/outputs/flutter-apk/app-debug.apk`. Do NOT launch the app or send input to the phone.
+7. Write the slice doc, update STATUS.md and PROGRESS.md, secret-scan, commit on flutter-port. Then STOP and ask me to approve the slice ("Approved, start SN+1"). Do not start the next slice before that.
 
-SLICE ORDER (details in HANDOFF_CODEX.md section 4)
-S8 Family tab + member profile + add/edit + OTP modal + call/SMS
-S9 Emergency SOS (add the SOS launch flag; never claim anything was dispatched)
-S10 Govt Schemes, Insurance Vault, Medicine Savings, Diet Plan
-S11 Backend AI proxy (diff for my approval first; Gemini-only until I add a Groq key) + Voice assistant
-S12 Prescription scanner (6 samples incl. 2 real-patient ones I chose to keep: "DEMO - not your prescription" label on every result + confirm step before import; contents unchanged)
-S13 Notifications (Android scheduled reminders; web in-tab only, say "no parity")
-Then hardening: browsers, CORS, migration/06_run_guide.md, Docker check once I install it.
+S8 (start after step 0 passes): Family tab (tab 5) + member profile + add/edit + OTP link modal (static) + call/SMS. Swift: Views/FamilySyncView.swift, Views/FamilyMemberProfileView.swift, DataStore family actions. References: ios/11_family.jpg, 12_otp_link.jpg, 13_add_member.jpg. Replace the PendingTab for tab 5 in lib/features/shell/main_shell.dart. Soften "encrypted link", "End-to-End Caregiver Security", "Mutual Cryptographic Handshake..." (FamilySyncView.swift:431, 512-517). Test the primary-contact rule and CRUD. Verify url_launcher (or the right package) on pub.dev before adding it.
+Later order: S9 Emergency SOS, S10 Govt Schemes/Insurance/Savings/Diet, S11 Backend AI proxy (diff for my approval first) + Voice assistant, S12 Prescription scanner, S13 Android reminders, then hardening. Details: HANDOFF_CODEX.md section 4.
 
-DECISIONS ALREADY MADE (do not re-ask; HANDOFF_CODEX.md section 3)
-Keep real brand/seed names. Fix the three Swift bugs only in Flutter (done in S1). Schedule day chips stay as iOS. Pulse scanner and wristband stay "Simulated" and never write vitals. HealthTrackerView/ReportsView are not ported. Graphiti memory is not wired yet. I will add GEMINI_API_KEY (and later GROQ_API_KEY) to Backend/.env myself.
+=== 5. RULES YOU MUST NEVER BREAK ===
+- Work only on branch flutter-port. One slice per gate. Commit after each slice.
+- Never force-push, delete files, or rewrite git history without my explicit approval. Never rename or delete existing screenshots.
+- Never print or commit .env values or API keys; secret-scan before every commit. If a committed secret is found, report it and stop.
+- The Swift app and Backend\ are read-only unless I approve a diff (saved first in migration\proposed\). Never change Backend\regulations.py rules or regulations_tuned.json.
+- No medical claims or advice text of your own; flag anything needing professional review with "(medical review)". Fake demo data only.
+- Never invent packages or endpoints: verify on pub.dev or `flutter pub add` + read the docs/source, and check API names against the installed SDK (Flutter 3.47.9 / Dart 3.13.7).
+- One state manager (provider + AppStore), one HTTP client (http), built-in Navigator. Import package:material_ui/material_ui.dart (never package:flutter/material.dart). API keys stay on the backend, never in Flutter.
+- Label every claim VERIFIED / UNVERIFIED / ASSUMPTION / NOT RUN with file:line evidence. Never say a test passed unless you ran it and saw it pass; give real counts.
+- Out of scope: Windows desktop, iOS builds, store releases, deployment.
 
-COMMUNICATION
-Be brief and concrete. Tell me what you are doing before long steps. If a decision is mine (wording, a diff to Backend, a missing reference, a choice between approaches), ask one clear question and wait. Open question still pending from me: keep or remove the green "verified" check on demo doctors (S6).
+=== 6. DECISIONS ALREADY MADE (do not re-ask; details in HANDOFF_CODEX.md section 3) ===
+Keep real brand/hospital/insurer names in seed data. The three Swift bugs are fixed only in Flutter (done). Schedule day chips stay as iOS. Pulse scanner and wristband stay labelled "Simulated" and never write vitals. HealthTrackerView and ReportsView are not ported. Graphiti memory not wired yet. The scanner keeps all 6 samples incl. 2 real-patient ones I chose to keep, with a "DEMO - not your prescription" label on every result and a confirm step before import. AI proxy: Gemini-only until I add a Groq key; I will add GEMINI_API_KEY/GROQ_API_KEY to Backend\.env myself. Open question from me still pending: keep or remove the green "verified" check on demo doctors (S6); leave it as is until I answer.
 
-START NOW with STEP 0.
+=== 7. SCREENSHOTS AND VIDEOS ===
+I add iOS screenshots to migration/screenshots/ios/ (next number 21) and recordings to migration/screenshots/ios-video/. When I say "new reference files added": list the folders, add a row per file to REFERENCE_INDEX.md (screen, state, light/dark, slice, render to compare), note it in PROGRESS.md. You cannot watch videos: ask me for 3-8 key frames, or ask before installing ffmpeg (not installed) to extract frames, and port the animation/timing behaviour, not just the still look. One video (ios-video/01_whatsapp_2026-11-02_19-21-14.mp4) is registered but not yet reviewed: ask me what flow it shows when it becomes relevant.
+
+=== 8. HOW TO TALK TO ME ===
+Be brief and concrete. Say what you are about to do before long steps. If something is my decision (wording, a Backend diff, a missing reference, a choice between approaches), ask ONE clear question and wait. At the end of each slice give: what changed, real test counts, what is not verified, and the single question "approve this slice?".
+
+START NOW with section 2.
 ````
 
 ## Notes for the owner
-- Put new screenshots in `migration/screenshots/ios/` (continue the numbering: `20_...`) and videos in `migration/screenshots/ios-video/`. Then tell Codex "new reference files added: list them".
-- Videos are git-ignored on purpose (large). Frames extracted from them are committed, so the history keeps what Codex saw.
-- `migration/screenshots/REFERENCE_INDEX.md` is the list of what each picture shows; Codex keeps it up to date.
+- Paste the box into Codex with the working directory set to the repo root. It will verify S1-S7, record that, and go straight into S8, then stop for your approval.
+- `migration/PROGRESS.md` is the live "what is done / in progress / next" file; Codex updates it throughout.
+- New screenshots go in `migration/screenshots/ios/` (next number 21) and videos in `migration/screenshots/ios-video/`; tell Codex "new reference files added".
