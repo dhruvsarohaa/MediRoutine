@@ -1,0 +1,2 @@
+# Keep shell scripts LF so run.sh works from a Windows clone (core.autocrlf=true).
+*.sh text eol=lf

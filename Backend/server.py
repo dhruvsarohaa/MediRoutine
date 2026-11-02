@@ -24,6 +24,7 @@ from typing import Any
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from graphiti_core import Graphiti
@@ -47,6 +48,10 @@ LLM_SMALL_MODEL = os.getenv("LLM_SMALL_MODEL", "gemini-3.5-flash-lite")
 RERANKER_MODEL = os.getenv("RERANKER_MODEL", LLM_SMALL_MODEL)
 EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "gemini-embedding-001")
 DEFAULT_GROUP_ID = os.getenv("DEFAULT_GROUP_ID", "mediroutine")
+# CORS for the Flutter web app. CORS_ORIGINS is a comma-separated list of exact origins; the regex by
+# default allows any localhost / 127.0.0.1 port, since `flutter run -d chrome` picks a random port.
+CORS_ORIGINS = [origin.strip() for origin in os.getenv("CORS_ORIGINS", "").split(",") if origin.strip()]
+CORS_ORIGIN_REGEX = os.getenv("CORS_ORIGIN_REGEX", r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$")
 
 
 def make_driver():
@@ -100,6 +105,13 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="MediRoutine Memory (Graphiti)", version="0.1.0", lifespan=lifespan)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=CORS_ORIGINS,
+    allow_origin_regex=CORS_ORIGIN_REGEX or None,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
+)
 
 
 # MARK: - Request / response models

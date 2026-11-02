@@ -96,7 +96,15 @@ docker compose up --build
 ```
 ASSUMPTION: compose fails if `Backend/.env` does not exist (`env_file: .env`, `docker-compose.yml:20`). The API listens on `0.0.0.0:8000` inside the container (`Dockerfile:9`), published as `8000:8000`. The FalkorDB UI is at `http://localhost:3000` (`docker-compose.yml:9-10`). `falkordb/falkordb:latest` is unpinned (`:7`).
 
-## 5. Proposed backend changes (NOT applied, awaiting your approval)
+## 5. Backend changes: APPLIED 2026-11-02 after your approval
+
+You approved this with "Yes, apply it". It was applied with `git apply migration/proposed/backend_phase1.diff` (`Backend/server.py` +12 lines, `Backend/.env.example` +5 lines, new `.gitattributes`). I re-tested the **real** `Backend/server.py` on port 8000 with a fake key set only in the process (VERIFIED):
+- Preflight from `http://localhost:5000`: 200, `access-control-allow-origin: http://localhost:5000`
+- `POST /search {"query":""}` from `http://127.0.0.1:61234`: 422 **with** `access-control-allow-origin`, so web clients can read error bodies
+- Preflight from `https://evil.example`: `Disallowed CORS origin`, HTTP 400
+- `GET /health` without an Origin: 200, unchanged
+
+The original proposal and scratch-copy test follow.
 
 The full diff is in [`proposed/backend_phase1.diff`](proposed/backend_phase1.diff). It was applied to a **scratch copy** and tested there:
 
