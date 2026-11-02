@@ -5,6 +5,8 @@ Endpoints
   GET  /health        -> engine status
   POST /add_episode   -> ingest text or JSON into the temporal knowledge graph
   POST /search        -> hybrid (BM25 + embeddings + graph traversal) search, returns facts and nodes
+  POST /ai/chat       -> voice-assistant answer (Groq, then Gemini fallback), see ai.py
+  POST /ai/transcribe -> speech to text for the voice assistant, see ai.py
 
 Graph database (GRAPH_DB env var)
   kuzu      (default) embedded database stored in KUZU_PATH; no Docker or separate server needed
@@ -27,6 +29,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
+from ai import router as ai_router
 from graphiti_core import Graphiti
 from graphiti_core.cross_encoder.gemini_reranker_client import GeminiRerankerClient
 from graphiti_core.edges import EntityEdge
@@ -112,6 +115,9 @@ app.add_middleware(
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type"],
 )
+
+
+app.include_router(ai_router)
 
 
 # MARK: - Request / response models
