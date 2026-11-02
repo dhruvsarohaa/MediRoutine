@@ -38,6 +38,29 @@
   - reseed-all on any empty collection
   - `regulations.py:338-339` "episode stored"
 
+## 🛑 Blocking: real patient data in the repo (2026-11-02)
+You confirmed that prescriptions 2 and 3 in `MediRoutine/Services/SamplePrescriptions.swift` (`:118-277`) are **real people**. Per rule 5 I reported this and stopped any further action on it.
+- **Where it is:** that file, in **all 7 commits** (`efa663b`…). `migration/03_port_plan.md` in `865ceb2` also named them; that's now redacted in the working tree. This repo has **no remote**, so nothing has been pushed by me.
+- The upstream source this folder was downloaded from very likely contains it too. That's outside this repo and outside my control.
+- **Options (your decision; nothing done yet):**
+  - **(A)** Remove the two prescriptions from `SamplePrescriptions.swift` in a new commit. This is the approved-diff route for the Swift app, but the data **stays in git history**.
+  - **(B)** Also rewrite this local, unpushed history so no commit contains them. This breaks rule 5's "never rewrite history", so it needs your explicit OK.
+  - **(C)** Leave the Swift source as is; the Flutter port never includes them.
+
+## Phase 2 answers (details in `03_port_plan.md` §7)
+- Q3: no unreachable screens.
+- Q5: fix the bugs in the Flutter port (markAll, day rollover, reseed).
+- Q6: soften the over-claiming text.
+- Q7: 19 iOS screenshots saved in `screenshots/ios/`.
+- Q10: Graphiti later.
+- **Still open:**
+  - Q1 main choice (demo-label vs skip)
+  - Q2 ("yes" is ambiguous)
+  - Q8 (AI proxy + Groq key)
+  - Q9 (brand names)
+  - the Schedule day chips
+  - the `regulations.py` log bug
+
 ## Open items
 - **Q1-Q10** in `03_port_plan.md` §6 (scanner, simulated vitals, dead screens, bugs, claim wording, iOS screenshots, AI proxy + `GROQ_API_KEY`, seed brand names, Graphiti).
 - **Pending from you:**

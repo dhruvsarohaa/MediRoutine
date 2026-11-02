@@ -122,7 +122,7 @@ Decided 2026-11-02: keys stay on the server. This is a direct port of `GroqServi
 
 ## 6. Questions for you (batched)
 
-- **Q1. Scanner** (`02` §7.1). (a) Port as is: a demo that always returns a stored sample. (b) Port it **clearly labelled "DEMO – not your prescription"**, replace the 3 real-looking prescriptions with obviously fake ones, and require a confirm step before import. (c) Skip the scanner for now. Also: **are the Srinivas/Ashvika prescriptions real people?** If so, they should be removed from git history; that is a rewrite and needs your explicit OK.
+- **Q1. Scanner** (`02` §7.1). (a) Port as is: a demo that always returns a stored sample. (b) Port it **clearly labelled "DEMO – not your prescription"**, replace the 3 real-looking prescriptions with obviously fake ones, and require a confirm step before import. (c) Skip the scanner for now. Also: **are prescriptions 2 and 3 (`SamplePrescriptions.swift:118-277`) real people?** If so, they should be removed from git history; that is a rewrite and needs your explicit OK.
 - **Q2. Pulse scanner & wristband** generate random vitals. Port as is, port with a visible **"Simulated"** label that keeps simulated values out of the vitals history, or skip?
 - **Q3. Unreachable screens** `HealthTrackerView` and `ReportsView`: skip (my default, since the iOS app never shows them) or port?
 - **Q4.** Confirm the dead `askVoiceAssistant` is not ported.
@@ -136,3 +136,49 @@ Decided 2026-11-02: keys stay on the server. This is a direct port of `GroqServi
 - **Q8. AI proxy** (§4): OK to design it like this? You'd also need to add `GROQ_API_KEY` to `Backend/.env`. Otherwise it is Gemini-only, with Groq skipped.
 - **Q9. Seed data** uses real insurer, hospital, brand names and helplines (`02` §9). Keep, or replace with clearly fictional names?
 - **Q10. Graphiti memory:** iOS never uses it. Leave it unused (my default), or should the voice assistant store and recall via `/add_episode` and `/search`?
+
+## 7. Your answers (2026-11-02) and what they change
+
+| Q | Your answer | Effect on the plan |
+|---|---|---|
+| Q1 extra | **Yes, prescriptions 2 and 3 are real people** | 🛑 Real patient data is committed in this local repo (all 7 commits). The Flutter port will **never** include them. Removing them from the repo needs your decision (see the open item below). The main Q1 choice (demo-label vs skip) is still unanswered |
+| Q2 | "yes" | **Ambiguous.** I offered three options. Pending clarification; my default reading is to port with a visible **"Simulated"** label and keep simulated values out of vitals history |
+| Q3 | **No** | `HealthTrackerView` and `ReportsView` are not ported. Their reused parts (`AddVitalSheetView`, `DynamicVitalCard`, `DynamicSplineChart`) still are |
+| Q4 | (not answered) | Default: dead `askVoiceAssistant` is not ported |
+| Q5 | **Fix the bugs** | Fixed in the **Flutter port only** (the Swift app stays untouched). Each fix gets a test, and the diff is shown in its slice (proposed fixes below). `regulations.py` (d) is backend code, so it's not included unless you say so |
+| Q6 | **Soften** | Wording only, no logic change. The list is below; I'll show exact before/after text in each slice for your OK |
+| Q7 | Screenshots shared (19, iOS, light mode) | Saved to `migration/screenshots/ios/`; they are the parity reference. Dark mode and some sheets/states are missing (listed below) |
+| Q8 | (not answered) | AI proxy design and `GROQ_API_KEY` are still pending. Needed only by S11 |
+| Q9 | (not answered) | Real brand names in seed data are still pending. Default until answered: keep as-is (they are demo data, no logic) |
+| Q10 | **Later** | Graphiti is not wired into the Flutter app now |
+
+### Proposed bug fixes (Flutter only, each with a test)
+- **(a) `markAllDosesTaken`:** decrement by `quantityPerDose`, the same as `toggleDoseTaken` (Swift `DataStore.swift:255` uses `-1`). It also raises the low-stock notification like toggle does.
+- **(b) Day rollover:** store a `mr_lastScheduleDate`. On launch and on app resume, if it isn't today:
+  - reset every dose to not taken (clear `takenAt`)
+  - keep each dose's hour and minute but move its date to today
+  - recompute adherence for the new day
+
+  Past days are not back-filled. That keeps it a minimal fix, not a new feature.
+- **(c) Reseed:** seed **only collections whose key has never been saved**, not every collection whenever one is empty. A list you emptied on purpose stays empty.
+
+### Wording to soften (Q6)
+These were found by grep and in the screenshots. Exact replacements come per slice.
+- `Models.swift:359-360`: "0 DRUG-DRUG INTERACTIONS DETECTED … verified safe"
+- `AIPrescriptionScannerView.swift:535`: "AI CLINICAL VALIDATION: N% ACCURACY"
+- `DataStore.swift:541, 549, 589`: "Encrypted & Patient-Authorized", the hard-coded chronic conditions, "Verified by MediRoutine Biotech"
+- `EmergencyHelpView.swift:64, 168, 387`: "Location Dispatched", "LIVE GPS TELEMETRY", "Sending live GPS coordinates & calling 112"
+- `ProfileView.swift:164, 477, 609, 632`: "Real-time clinical vitals", "encrypted medical documents", "112 / 108 direct dispatch", "Protected on-device with Secure Enclave"
+- `FamilySyncView.swift:431, 512-517`: "encrypted link", "End-to-End Caregiver Security", "Mutual Cryptographic Handshake…"
+- `MedicalHistoryVaultView.swift:304-308`: "cryptographically verified … encrypted vault"
+- `DoctorAppointmentsView.swift:36, 262`: "certified specialists", "Live Queue" (static numbers)
+- `MedicineSavingsGuideView.swift:173`: "N Verified"
+
+### Screenshot ↔ code notes (VERIFIED)
+- **Schedule** (`04_schedule.jpg`):
+  - Day chips Today/Mon…Sun only change the date header. The list itself is not filtered by day (`MedicineScheduleView.swift:11-29`).
+  - "Mon" maps to today+0 regardless of the real weekday (`:14`).
+  - There is a member filter (`:23, :159`). The All/Pending/Taken chips are on **Home** (`01_home.jpg`), not Schedule. This corrects `02_swift_inventory.md` §6. The store's `scheduleFilterStatus` and `scheduleSearchText` are never read by any view.
+  - **Decision needed:** port the day chips exactly (header only, Q5 doesn't cover this), or treat it as bug (d)?
+- **Voice assistant** (`19_voice_assistant.jpg`) shows seeded canned answers from `initializeInsuranceAndSavings`, e.g. specific missed-dose advice. ⚕️ These are medical statements shown as AI answers.
+- **Missing screenshots** that would help: dark mode (at least Home), Doctors booking sheet + appointment pass, vault add-document + doctor shift pass, wristband sheet, pulse scanner, language sheet, family member profile, insurance add-policy + e-card, scanner **result** state.
