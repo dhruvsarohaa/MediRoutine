@@ -95,15 +95,6 @@ void main() {
     },
   );
 
-  testWidgets('Scan button reports which slice brings the scanner', (
-    tester,
-  ) async {
-    await pumpApp(tester);
-    await tester.tap(find.byKey(const Key('dock-scan')));
-    await tester.pump();
-    expect(find.textContaining('slice S12'), findsOneWidget);
-  });
-
   testWidgets('Dark Mode toggle switches the theme and persists', (
     tester,
   ) async {

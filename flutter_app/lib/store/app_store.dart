@@ -18,6 +18,7 @@ import '../models/insurance_policy.dart';
 import '../models/medical_document.dart';
 import '../models/medicine.dart';
 import '../models/scheduled_dose.dart';
+import '../features/scanner/scanner_models.dart';
 import '../models/vital.dart';
 import '../models/voice_interaction.dart';
 import '../models/wristband.dart';
@@ -822,6 +823,108 @@ class AppStore extends ChangeNotifier {
     _write(kFamily, familyMembers);
     _write(kStats, adherenceStats);
     notifyListeners();
+  }
+
+  /// `addScheduledMedicine` (DataStore.swift:285-320): one dose per entry in [times]; an empty list
+  /// stocks the medicine without scheduling anything (SOS medicines). Reminders are S13.
+  void addScheduledMedicine({
+    required String name,
+    required String dosage,
+    required MedicineForm form,
+    required int quantity,
+    required MealTiming timing,
+    required List<DateTime> times,
+    required String memberName,
+    String notes = '',
+  }) {
+    final med = Medicine(
+      name: name,
+      dosage: dosage,
+      form: form,
+      quantityPerDose: quantity,
+      timing: timing,
+      assignedMemberName: memberName,
+      stockCount: 30,
+      refillThreshold: 5,
+      notes: notes,
+      expiryDate: addMonths(now, 12),
+      batchNumber: 'MR-${1000 + _random.nextInt(9000)}',
+    );
+    medicines.add(med);
+    for (final time in times) {
+      todaySchedule.add(
+        ScheduledDose(
+          medicineId: med.id,
+          medicineName: '$name $dosage',
+          doseDescription: '$quantity ${form.value} • ${timing.value}',
+          scheduledTime: time,
+          assignedMemberName: memberName,
+        ),
+      );
+    }
+    todaySchedule.sort((a, b) => a.scheduledTime.compareTo(b.scheduledTime));
+    for (final member in familyMembers) {
+      if (member.name == memberName) {
+        member.medicationsCount += 1;
+        break;
+      }
+    }
+    Haptics.success();
+    updateAdherence();
+    _write(kMedicines, medicines);
+    _write(kSchedule, todaySchedule);
+    _write(kFamily, familyMembers);
+    _write(kStats, adherenceStats);
+    notifyListeners();
+  }
+
+  /// `importScannedMedicines` (AIPrescriptionScannerView.swift): the **ticked** medicines of a scan
+  /// go to the schedule and stock for the app user, with one dose per dose slot at its reminder hour
+  /// (medicines with no slots, e.g. "only when needed" or an unknown frequency, are stocked but not
+  /// scheduled, never given a made-up time), plus a Prescription entry in the Medical Vault.
+  /// Returns how many medicines were added.
+  int importScannedPrescription(
+    PrescriptionScan scan,
+    List<ScannedMedicine> medicines,
+  ) {
+    final today = now;
+    DateTime at(int hour) => DateTime(today.year, today.month, today.day, hour);
+    var count = 0;
+    for (final item in medicines) {
+      addScheduledMedicine(
+        name: item.name,
+        dosage: item.dosage,
+        form: item.form,
+        quantity: 1,
+        timing: item.timing,
+        times: [for (final h in item.doseHours) at(h)],
+        memberName: userName,
+        notes: [
+          if (item.frequencyText.isNotEmpty) item.frequencyText,
+          if (item.duration.isNotEmpty) item.duration,
+          if (item.notes.isNotEmpty) item.notes,
+        ].join(' • '),
+      );
+      count++;
+    }
+    final title = scan.diagnosis.isNotEmpty
+        ? scan.diagnosis
+        : 'Scanned prescription';
+    addMedicalDocument(
+      MedicalDocument(
+        title: 'Prescription - $title',
+        category: DocumentCategory.prescription,
+        doctorOrLabName: scan.doctorName.isEmpty ? 'Scanned' : scan.doctorName,
+        date: today,
+        summary: scan.advice.isNotEmpty
+            ? scan.advice
+            : 'Medicines: ${medicines.map((m) => m.name).join(', ')}',
+        patientName: scan.patientName.isEmpty ? userName : scan.patientName,
+        tags: ['Scanned', 'Active Rx', if (scan.clinic.isNotEmpty) scan.clinic],
+        rawClinicalReportText: scan.transcript,
+      ),
+    );
+    return count;
   }
 
   final Random _random;

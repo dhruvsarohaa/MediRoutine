@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import '../../features/scanner/scanner_models.dart';
 import 'api_client.dart';
 
 /// One turn of the conversation sent as context (`ChatTurn`, VoiceAssistantModels.swift:61-65).
@@ -77,5 +78,20 @@ class AiApi {
       throw ApiException('The assistant returned an empty transcript.');
     }
     return text;
+  }
+
+  /// `POST /ai/prescription`: reads a photo of a prescription or a medicine box (Backend/vision.py).
+  /// Two AI readers run on the server, so this can take up to about a minute.
+  Future<PrescriptionScan> readPrescription(
+    Uint8List image, {
+    required String mimeType,
+    String mode = 'prescription',
+  }) async {
+    final json = await _client.postJson('/ai/prescription', {
+      'image_base64': base64Encode(image),
+      'mime_type': mimeType,
+      'mode': mode,
+    }, timeout: const Duration(seconds: 150));
+    return PrescriptionScan.fromJson(json);
   }
 }

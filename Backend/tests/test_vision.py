@@ -1,0 +1,307 @@
+"""Tests for vision.py (prescription reader). No network, fake keys, no real images."""
+
+from __future__ import annotations
+
+import asyncio
+import base64
+import json
+import os
+import sys
+
+import httpx
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+
+import vision  # noqa: E402
+
+IMG = b"\xff\xd8\xff" + b"0" * 2000  # not a real photo: the providers are mocked
+
+
+@pytest.fixture(autouse=True)
+def env(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "FAKE_GEMINI_KEY_FOR_TESTS")
+    monkeypatch.setenv("GROQ_API_KEY", "FAKE_GROQ_KEY_FOR_TESTS")
+    monkeypatch.setattr(vision, "GEMINI_MODELS", ["m1", "m2"])
+
+    async def no_sleep(_):
+        return None
+
+    monkeypatch.setattr(vision.asyncio, "sleep", no_sleep)
+
+
+def run(coro):
+    return asyncio.run(coro)
+
+
+def med(name, dosage="500 mg", freq="1-0-1", **kw):
+    base = {"name": name, "dosage": dosage, "form": "tablet", "timing": "After food", "frequency_text": freq,
+            "slots": [], "as_needed": False, "duration": "30 days", "notes": "", "confidence": 0.95,
+            "needs_check": False, "check_reason": ""}
+    base.update(kw)
+    return base
+
+
+def reading(*meds):
+    return {"is_prescription": True, "legibility": "clear", "doctor_name": "Dr X", "clinic": "", "date": "",
+            "patient_name": "P", "diagnosis": "", "vitals": "", "advice": "", "transcript": "t",
+            "medicines": list(meds), "warnings": []}
+
+
+def gemini_resp(d):
+    return httpx.Response(200, json={"candidates": [{"content": {"parts": [{"text": json.dumps(d)}]}}]})
+
+
+def groq_resp(d):
+    return httpx.Response(200, json={"choices": [{"message": {"content": json.dumps(d)}}]})
+
+
+# MARK: frequency parsing (deterministic)
+
+
+@pytest.mark.parametrize(
+    "text,expected",
+    [
+        ("OD", (["morning"], False)),
+        ("od x 30d", (["morning"], False)),
+        ("BD", (["morning", "night"], False)),
+        ("BID", (["morning", "night"], False)),
+        ("TDS", (["morning", "afternoon", "night"], False)),
+        ("TID", (["morning", "afternoon", "night"], False)),
+        ("QID", (["morning", "afternoon", "evening", "night"], False)),
+        ("HS", (["night"], False)),
+        ("1-0-1", (["morning", "night"], False)),
+        ("1-0-1 pc x 30d", (["morning", "night"], False)),
+        ("0-0-1", (["night"], False)),
+        ("1-1-1", (["morning", "afternoon", "night"], False)),
+        ("1-0-0-1", (["morning", "night"], False)),
+        ("1-1-1-1", (["morning", "afternoon", "evening", "night"], False)),
+        ("½-0-½", (["morning", "night"], False)),
+        ("SOS", ([], True)),
+        ("1-1-1 (SOS / When Needed)", ([], True)),
+        ("twice daily", (["morning", "night"], False)),
+    ],
+)
+def test_slots_from_frequency(text, expected):
+    assert vision.slots_from_frequency(text) == expected
+
+
+def test_unknown_or_empty_frequency_is_none():
+    assert vision.slots_from_frequency("") is None
+    assert vision.slots_from_frequency("as directed by doctor") is None
+
+
+def test_written_frequency_beats_the_models_slot_guess_and_unknown_is_flagged():
+    m = vision.clean_medicine(med("A", freq="TDS", slots=["morning"]))
+    assert m["slots"] == ["morning", "afternoon", "night"]
+    m = vision.clean_medicine(med("B", freq="as directed", slots=["morning"]))
+    assert m["needs_check"] and "Frequency not understood" in m["check_reason"]
+
+
+def test_clean_medicine_defaults_and_low_confidence():
+    m = vision.clean_medicine({"name": "", "form": "ointment", "timing": "whenever", "confidence": "x"})
+    assert m["name"] == "[illegible]" and m["form"] == "other" and m["timing"] == "Anytime"
+    assert m["needs_check"] is True
+    assert vision.clean_medicine(med("A", confidence=0.5))["needs_check"] is True
+    assert vision.clean_medicine(med("A", confidence=0.9))["needs_check"] is False
+
+
+# MARK: disagreements
+
+
+def test_disagreements_mark_needs_check_with_both_readings():
+    final = vision.clean_reading(reading(med("Metformin"), med("Telmisartan", "40 mg")))
+    a = vision.clean_reading(reading(med("Metformin"), med("Telmisartan", "40 mg")))
+    b = vision.clean_reading(reading(med("Metformin"), med("Telmisartin", "80 mg")))
+    vision.apply_disagreements(final, a, b)
+    assert final["medicines"][0]["needs_check"] is False
+    t = final["medicines"][1]
+    assert t["needs_check"] is True
+    assert "Groq read the strength as '80 mg'" in t["check_reason"]
+
+
+def test_unit_formatting_is_not_a_disagreement():
+    final = vision.clean_reading(reading(med("Dolo", "650 mg")))
+    other = vision.clean_reading(reading(med("Dolo 650", "650")))
+    vision.apply_disagreements(final, other, other)
+    assert final["medicines"][0]["needs_check"] is False
+
+
+def test_medicine_found_by_only_one_reader_is_reported():
+    final = vision.clean_reading(reading(med("Metformin")))
+    a = vision.clean_reading(reading(med("Metformin")))
+    b = vision.clean_reading(reading(med("Metformin"), med("Zincovit", "")))
+    vision.apply_disagreements(final, a, b)
+    assert any("Zincovit" in w for w in final["warnings"])
+
+
+# MARK: orchestration
+
+
+def test_two_readers_then_reconciliation():
+    calls = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request.url.host)
+        if request.url.host == "api.groq.com":
+            return groq_resp(reading(med("Metformin")))
+        body = json.loads(request.content)
+        prompt = body["contents"][0]["parts"][0]["text"]
+        assert ("READER A" in prompt) == (calls.count("generativelanguage.googleapis.com") > 1 and "READER A" in prompt)
+        return gemini_resp(reading(med("Metformin")))
+
+    async def go():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as c:
+            return await vision.read_image(c, IMG, "image/jpeg", "prescription")
+
+    r = run(go())
+    assert r["method"] == "two readers + reconciliation"
+    assert calls.count("generativelanguage.googleapis.com") == 2 and calls.count("api.groq.com") == 1
+    assert r["medicines"][0]["slots"] == ["morning", "night"]
+
+
+def test_gemini_model_fallback_on_503():
+    seen = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.host == "api.groq.com":
+            return httpx.Response(500, json={"error": {"message": "down"}})
+        model = request.url.path.split("/models/")[1].split(":")[0]
+        seen.append(model)
+        if model == "m1":
+            return httpx.Response(503, json={"error": {"message": "high demand"}})
+        return gemini_resp(reading(med("Metformin")))
+
+    async def go():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as c:
+            return await vision.read_image(c, IMG, "image/jpeg", "prescription")
+
+    r = run(go())
+    assert seen == ["m1", "m1", "m2"]  # m1 retried once, then m2 answers
+    assert r["method"] == "gemini only"
+    assert any("Only one AI reader" in w for w in r["warnings"])
+
+
+def test_not_found_model_is_skipped_without_retry():
+    seen = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.host == "api.groq.com":
+            return httpx.Response(500, json={"error": {"message": "down"}})
+        model = request.url.path.split("/models/")[1].split(":")[0]
+        seen.append(model)
+        if model == "m1":
+            return httpx.Response(404, json={"error": {"message": "no longer available"}})
+        return gemini_resp(reading(med("A")))
+
+    async def go():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as c:
+            return await vision.read_image(c, IMG, "image/jpeg", "prescription")
+
+    run(go())
+    assert seen == ["m1", "m2"]
+
+
+def test_groq_only_when_gemini_fails(monkeypatch):
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.host == "api.groq.com":
+            return groq_resp(reading(med("Metformin", confidence=0.9)))
+        return httpx.Response(503, json={"error": {"message": "high demand"}})
+
+    async def go():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as c:
+            return await vision.read_image(c, IMG, "image/jpeg", "prescription")
+
+    assert run(go())["method"] == "groq only"
+
+
+def test_both_fail_raises():
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(500, json={"error": {"message": "boom"}})
+
+    async def go():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as c:
+            return await vision.read_image(c, IMG, "image/jpeg", "prescription")
+
+    with pytest.raises(vision.ProviderError):
+        run(go())
+
+
+def test_reconciliation_failure_falls_back_to_gemini_reading():
+    n = {"gemini": 0}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.host == "api.groq.com":
+            return groq_resp(reading(med("Metformin")))
+        n["gemini"] += 1
+        if n["gemini"] == 1:
+            return gemini_resp(reading(med("Metformin")))
+        return httpx.Response(400, json={"error": {"message": "bad"}})
+
+    async def go():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as c:
+            return await vision.read_image(c, IMG, "image/jpeg", "prescription")
+
+    r = run(go())
+    assert "reconciliation failed" in r["method"]
+    assert any("could not be reconciled" in w for w in r["warnings"])
+
+
+def test_invalid_json_from_a_reader_is_an_error_not_a_crash():
+    with pytest.raises(vision.ProviderError):
+        vision._loads("no json here")
+    with pytest.raises(vision.ProviderError):
+        vision._loads("{broken")
+    assert vision._loads('text {"a": 1} more') == {"a": 1}
+
+
+def test_box_mode_prompt_differs():
+    assert "medicine box" in vision.read_prompt("medicine_box").lower()
+    assert "doctor's prescription" in vision.read_prompt("prescription").lower()
+    assert "never invent" in vision.read_prompt("prescription").lower()
+
+
+# MARK: HTTP API
+
+
+def api() -> TestClient:
+    app = FastAPI()
+    app.include_router(vision.router)
+    return TestClient(app)
+
+
+def test_api_validation_and_no_keys(monkeypatch):
+    c = api()
+    ok = base64.b64encode(IMG).decode()
+    assert c.post("/ai/prescription", json={"image_base64": "***"}).status_code == 422
+    assert c.post("/ai/prescription", json={"image_base64": base64.b64encode(b"tiny").decode()}).status_code == 422
+    assert c.post("/ai/prescription", json={"image_base64": ok, "mime_type": "image/gif"}).status_code == 422
+    assert c.post("/ai/prescription", json={"image_base64": ok, "mode": "x"}).status_code == 422
+    monkeypatch.delenv("GEMINI_API_KEY")
+    monkeypatch.delenv("GROQ_API_KEY")
+    assert c.post("/ai/prescription", json={"image_base64": ok}).status_code == 503
+
+
+def test_api_success_and_failure(monkeypatch):
+    c = api()
+    ok = base64.b64encode(IMG).decode()
+    good = vision.clean_reading(reading(med("Metformin")))
+    good["method"] = "x"
+
+    async def fake(client, image, mime, mode):
+        assert image == IMG and mime == "image/jpeg" and mode == "prescription"
+        return good
+
+    monkeypatch.setattr(vision, "read_image", fake)
+    r = c.post("/ai/prescription", json={"image_base64": ok})
+    assert r.status_code == 200 and r.json()["medicines"][0]["name"] == "Metformin"
+
+    async def boom(*a, **k):
+        raise vision.ProviderError("Gemini returned an error (503): busy")
+
+    monkeypatch.setattr(vision, "read_image", boom)
+    r = c.post("/ai/prescription", json={"image_base64": ok})
+    assert r.status_code == 502 and "busy" in r.json()["detail"]
+    assert "FAKE_" not in r.text

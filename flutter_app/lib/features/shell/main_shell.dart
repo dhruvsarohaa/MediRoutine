@@ -7,6 +7,7 @@ import '../doctors/doctors_screen.dart';
 import '../family/family_screen.dart';
 import '../home/home_screen.dart';
 import '../profile/profile_screen.dart';
+import '../scanner/scanner_sheet.dart';
 import '../schedule/schedule_screen.dart';
 import '../vault/vault_screen.dart';
 import 'glass_dock.dart';
@@ -36,15 +37,7 @@ class MainShell extends StatelessWidget {
               child: GlassDock(
                 selectedTab: store.selectedTab,
                 onSelect: (t) => store.selectedTab = t,
-                onScan: () => ScaffoldMessenger.of(context)
-                  ..hideCurrentSnackBar()
-                  ..showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'AI Prescription Scanner arrives in slice S12 of the port.',
-                      ),
-                    ),
-                  ),
+                onScan: () => showPrescriptionScanner(context),
               ),
             ),
           ),

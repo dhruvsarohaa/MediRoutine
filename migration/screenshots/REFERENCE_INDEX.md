@@ -24,7 +24,7 @@ Never rename or delete an existing reference file (ask the owner first). Add new
 |---|---|---|---|
 | `01_home.jpg` | Home dashboard | S4 (done) | `flutter/s4_home.png` |
 | `02_scanner_scanning.jpg` | Prescription scanner, scanning | S12 | |
-| `03_scanner_idle.jpg` | Prescription scanner, idle | S12 | |
+| `03_scanner_idle.jpg` | Prescription scanner, idle (iOS shows a stored demo sample; the Flutter scanner shows an empty viewfinder until you take a photo) | S12 | none yet |
 | `04_schedule.jpg` | Schedule tab | S1 (done) | `flutter/s1_schedule.png` |
 | `05_doctors.jpg` | Doctors tab | S6 (done) | `flutter/s6_doctors.png` |
 | `06_profile_telemetry.jpg` | Profile, Health Telemetry | S7 (done) | `flutter/s7_profile_telemetry.png` |

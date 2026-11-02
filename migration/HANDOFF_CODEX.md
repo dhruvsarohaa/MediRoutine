@@ -4,6 +4,9 @@ Written 2026-11-02 by Claude (Sonnet 5.5) at the end of slice S7, because the ow
 
 ---
 
+
+> **Update 2026-11-03 (owner decision):** the S12 scanner no longer contains any sample/demo prescriptions. It reads real pictures through `Backend/vision.py`. Ignore the older "keep all 6 samples with a DEMO label" text in sections 3-4. See `05_slice_s12_prescription_scanner.md`.
+
 ## 1. What this project is
 
 The owner has an iOS app, **MediRoutine** (SwiftUI, in `MediRoutine/`), plus a small Python FastAPI/Graphiti backend (`Backend/`). The goal is a **Flutter port** (Android phone + web on localhost) that looks and behaves like the iOS app, matched against 19 iOS screenshots in `migration/screenshots/ios/`.
