@@ -197,6 +197,8 @@ features/<screen>/             one folder per screen: schedule, home, notificati
 
 ## 8. Gotchas learned the hard way
 
+- Never use stock Material buttons/ListTile in feature screens; colours come from ColorScheme.fromSeed and will not match.
+
 - `FormSection` upper-cases its header text, so tests must find `'VALUE (BPM)'`, not `'Value (bpm)'`.
 - Don't put `Flexible` and `Expanded` in one `Row` (they split 50/50 and truncate labels).
 - `setState(() => …)` callbacks must not return a Future.

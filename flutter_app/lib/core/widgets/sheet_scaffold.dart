@@ -27,12 +27,14 @@ class IosSheetScaffold extends StatelessWidget {
     required this.child,
     this.leading,
     this.trailing,
+    this.titleIcon,
   });
 
   final String title;
   final Widget child;
   final Widget? leading;
   final Widget? trailing;
+  final Widget? titleIcon;
 
   @override
   Widget build(BuildContext context) {
@@ -45,12 +47,24 @@ class IosSheetScaffold extends StatelessWidget {
           child: Stack(
             alignment: Alignment.center,
             children: [
-              Text(
-                title,
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w600,
-                  color: p.text,
+              Transform.translate(
+                offset: Offset(titleIcon == null ? 0 : 18, 0),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (titleIcon != null) ...[
+                      titleIcon!,
+                      const SizedBox(width: 6),
+                    ],
+                    Text(
+                      title,
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w600,
+                        color: p.text,
+                      ),
+                    ),
+                  ],
                 ),
               ),
               if (leading != null) Positioned(left: 16, child: leading!),

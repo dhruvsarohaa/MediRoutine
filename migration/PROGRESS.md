@@ -36,6 +36,11 @@
 - None currently identified.
 
 ## Log (newest first)
+- 2026-11-02 (Codex): VERIFIED S8 restyle full tests 124 passed / 1 skipped, analyze clean, debug APK rebuilt and `adb install -r` returned Success. App not launched; owner review pending. Preparing restyle commit.
+- 2026-11-02 (Codex): VERIFIED S8 restyle analyze clean and full tests 124 passed, 1 skipped. Building APK for reinstall; owner review pending.
+- 2026-11-02 (Codex): S8 styled controls and regenerated Family, OTP and Add Member renders inspected against iOS references; header overlap corrected. Running full checks and rebuilding before reinstall.
+- 2026-11-02 (Codex): Replaced S8 stock buttons and list tiles with app-styled pill, circle and row controls; checks and render comparison in progress.
+- 2026-11-02 (Codex): Owner rejected S8 header styling. Reworking all S8 controls and parity; grep inventory reported to owner. S1–S7 controls remain unchanged.
 - 2026-11-02 (Codex): S8 committed as `5c71924` after staged secret-pattern scan; awaiting owner review.
 - 2026-11-02 (Codex): VERIFIED S8 debug APK installation returned Success; no launch. Slice documentation records profile audit and visual differences. Preparing secret scan and commit.
 - 2026-11-02 (Codex): VERIFIED analyze clean and full test suite 124 passed, 1 skipped. Building debug APK for requested phone install; profile checklist and slice documentation remain.

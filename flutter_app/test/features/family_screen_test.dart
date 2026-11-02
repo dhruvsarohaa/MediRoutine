@@ -92,7 +92,7 @@ void main() {
     await tester.tap(find.text('Father').last);
     await tester.pumpAndSettle();
     expect(find.text('Father'), findsOneWidget);
-    await tester.tap(find.text('Try pairing demo'));
+    await tester.tap(find.text('Verify & Pair Device'));
     await tester.pump();
     expect(find.text('Demo only: no device was paired.'), findsOneWidget);
     await tester.tap(find.text('Share My OTP'));
@@ -121,10 +121,7 @@ void main() {
     tester,
   ) async {
     await setup(tester);
-    await tester.scrollUntilVisible(
-      find.text('Family members saved on this device'),
-      300,
-    );
-    expect(find.text('Family members saved on this device'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Saved on this device'), 300);
+    expect(find.text('Saved on this device'), findsOneWidget);
   });
 }

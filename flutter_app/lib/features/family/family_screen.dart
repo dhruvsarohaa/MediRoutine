@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/sheet_scaffold.dart';
 import '../../core/widgets/form_section.dart';
+import '../../core/widgets/pill_button.dart';
 import '../../models/family_member.dart';
 import '../../store/app_store.dart';
 
@@ -22,38 +23,61 @@ class FamilyScreen extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 10, 20, 130),
         children: [
-          Row(
-            children: [
-              TextButton(
-                style: TextButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Row(
+              children: [
+                PillButton(
+                  label: 'Profile',
+                  icon: Icons.chevron_left,
+                  foreground: AppColors.primaryRed,
+                  background: AppColors.primaryRed.withValues(alpha: .12),
+                  onTap: () => store.selectedTab = 6,
                 ),
-                onPressed: () => store.selectedTab = 6,
-                child: const Text('‹ Profile'),
-              ),
-              const Spacer(),
-              TextButton(
-                style: TextButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                const SizedBox(width: 38),
+                PillButton(
+                  label: 'OTP Link',
+                  icon: Icons.key,
+                  foreground: AppColors.cyberCyan,
+                  background: AppColors.cyberCyan.withValues(alpha: .15),
+                  onTap: () => showIosSheet(context, (_) => const _OtpSheet()),
                 ),
-                onPressed: () =>
-                    showIosSheet(context, (_) => const _OtpSheet()),
-                child: const Text('OTP Link'),
-              ),
-              FilledButton(
-                style: FilledButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                const SizedBox(width: 8),
+                PillButton(
+                  label: 'Add',
+                  icon: Icons.person_add_alt_1,
+                  foreground: Colors.white,
+                  gradient: AppColors.heroRedGradient,
+                  shadow: AppColors.primaryRed.withValues(alpha: .35),
+                  onTap: () =>
+                      showIosSheet(context, (_) => const _MemberSheet()),
                 ),
-                onPressed: () =>
-                    showIosSheet(context, (_) => const _MemberSheet()),
-                child: const Text('Add'),
-              ),
-            ],
+              ],
+            ),
           ),
           const SizedBox(height: 20),
-          Text(
-            store.tr('Family Members'),
-            style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900),
+          Row(
+            children: [
+              Flexible(
+                child: Text(
+                  store.tr('Family Members'),
+                  style: const TextStyle(
+                    fontSize: 28,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                width: 8,
+                height: 8,
+                decoration: const BoxDecoration(
+                  color: AppColors.cyberCyan,
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ],
           ),
           Text(
             store.tr('Connect. Care. Together.'),
@@ -63,76 +87,108 @@ class FamilyScreen extends StatelessWidget {
           for (final member in store.familyMembers) ...[
             Container(
               margin: const EdgeInsets.only(bottom: 14),
-              decoration: liquidGlassDecoration(dark: p.isDark),
-              child: Material(
-                color: Colors.transparent,
-                child: ListTile(
-                  contentPadding: const EdgeInsets.all(16),
-                  leading: CircleAvatar(
-                    backgroundColor: AppColors.fromHex(member.avatarColorHex)
-                        .withValues(alpha: .18),
-                    child: Icon(
-                      Icons.account_circle,
-                      color: AppColors.fromHex(member.avatarColorHex),
-                      size: 30,
-                    ),
+              decoration: liquidGlassDecoration(dark: p.isDark, elevation: 2),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        _MemberProfile(id: member.id, launcher: launcher),
                   ),
-                  title: Text(
-                    member.displayNameWithRelation,
-                    style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+                onLongPress: () => showDialog<void>(
+                  context: context,
+                  builder: (ctx) => AlertDialog(
+                    title: const Text('Remove member?'),
+                    content: Text(member.displayNameWithRelation),
+                    actions: [
+                      PillButton(
+                        label: 'Cancel',
+                        foreground: p.text,
+                        background: p.card,
+                        onTap: () => Navigator.pop(ctx),
+                      ),
+                      PillButton(
+                        label: 'Remove',
+                        foreground: AppColors.primaryRed,
+                        background: p.card,
+                        onTap: () {
+                          store.deleteFamilyMember(member.id);
+                          Navigator.pop(ctx);
+                        },
+                      ),
+                    ],
                   ),
-                  subtitle: Text(member.subtitle),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Row(
                     children: [
+                      CircleAvatar(
+                        backgroundColor: AppColors.fromHex(
+                          member.avatarColorHex,
+                        ).withValues(alpha: .18),
+                        child: Icon(
+                          Icons.account_circle,
+                          color: AppColors.fromHex(member.avatarColorHex),
+                          size: 30,
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              member.displayNameWithRelation,
+                              style: const TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            Text(
+                              member.subtitle,
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: p.secondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                       if (member.phoneNumber.isNotEmpty)
-                        IconButton(
-                          onPressed: () => _contact(
+                        CircleAction(
+                          label: 'Call ${member.name}',
+                          color: AppColors.neonGreen,
+                          foreground: Colors.white,
+                          icon: Icons.phone,
+                          onTap: () => _contact(
                             context,
                             'tel',
                             member.phoneNumber,
                             launcher,
                           ),
-                          icon: const Icon(
-                            Icons.phone,
-                            color: AppColors.neonGreen,
-                          ),
                         ),
-                      Text(
-                        '${member.medicationsCount} meds',
-                        style: const TextStyle(
-                          color: AppColors.neonGreen,
-                          fontWeight: FontWeight.bold,
+                      const SizedBox(width: 10),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.neonGreen.withValues(alpha: .14),
+                          borderRadius: BorderRadius.circular(100),
+                        ),
+                        child: Text(
+                          '${member.medicationsCount} meds',
+                          style: const TextStyle(
+                            color: AppColors.neonGreen,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
                       const Icon(Icons.chevron_right),
                     ],
-                  ),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) =>
-                          _MemberProfile(id: member.id, launcher: launcher),
-                    ),
-                  ),
-                  onLongPress: () => showDialog<void>(
-                    context: context,
-                    builder: (ctx) => AlertDialog(
-                      title: const Text('Remove member?'),
-                      content: Text(member.displayNameWithRelation),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(ctx),
-                          child: const Text('Cancel'),
-                        ),
-                        TextButton(
-                          onPressed: () {
-                            store.deleteFamilyMember(member.id);
-                            Navigator.pop(ctx);
-                          },
-                          child: const Text('Remove'),
-                        ),
-                      ],
-                    ),
                   ),
                 ),
               ),
@@ -143,10 +199,39 @@ class FamilyScreen extends StatelessWidget {
             decoration: BoxDecoration(
               color: AppColors.neonGreen.withValues(alpha: .1),
               borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: AppColors.neonGreen.withValues(alpha: .3),
+              ),
             ),
-            child: const Text(
-              'Family members saved on this device',
-              style: TextStyle(fontWeight: FontWeight.bold),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  backgroundColor: AppColors.neonGreen.withValues(alpha: .18),
+                  child: const Icon(
+                    Icons.verified_user,
+                    color: AppColors.neonGreen,
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Family members',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                        ),
+                      ),
+                      Text(
+                        'Saved on this device',
+                        style: TextStyle(color: p.secondary, fontSize: 13),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -218,32 +303,45 @@ class _MemberProfileState extends State<_MemberProfile> {
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              TextButton.icon(
-                onPressed: () =>
+              PillButton(
+                label: 'Call',
+                icon: Icons.phone,
+                foreground: Colors.white,
+                background: AppColors.neonGreen,
+                onTap: () =>
                     _contact(context, 'tel', m.phoneNumber, widget.launcher),
-                icon: const Icon(Icons.phone),
-                label: const Text('Call'),
               ),
-              TextButton.icon(
-                onPressed: () =>
+              const SizedBox(width: 16),
+              PillButton(
+                label: 'Message',
+                icon: Icons.message,
+                foreground: Colors.white,
+                background: AppColors.cyberCyan,
+                onTap: () =>
                     _contact(context, 'sms', m.phoneNumber, widget.launcher),
-                icon: const Icon(Icons.message),
-                label: const Text('Message'),
               ),
             ],
           ),
           Row(
             children: [
               Expanded(
-                child: TextButton(
-                  onPressed: () => setState(() => meds = false),
-                  child: const Text('Health Telemetry'),
+                child: PillButton(
+                  label: 'Health Telemetry',
+                  foreground: Palette.of(context).text,
+                  background: !meds
+                      ? Palette.of(context).card
+                      : Palette.of(context).screen,
+                  onTap: () => setState(() => meds = false),
                 ),
               ),
               Expanded(
-                child: TextButton(
-                  onPressed: () => setState(() => meds = true),
-                  child: const Text('Medications'),
+                child: PillButton(
+                  label: 'Medications',
+                  foreground: Palette.of(context).text,
+                  background: meds
+                      ? Palette.of(context).card
+                      : Palette.of(context).screen,
+                  onTap: () => setState(() => meds = true),
                 ),
               ),
             ],
@@ -252,10 +350,10 @@ class _MemberProfileState extends State<_MemberProfile> {
             if (memberMeds.isEmpty)
               const Text('No specific medications assigned to this member.'),
             for (final med in memberMeds)
-              ListTile(
-                title: Text(med.name),
-                subtitle: Text(med.doseDescription),
-                trailing: Text('${med.stockCount} left'),
+              _ProfileRow(
+                title: med.name,
+                subtitle: med.doseDescription,
+                trailing: '${med.stockCount} left',
               ),
           ] else ...[
             const Padding(
@@ -274,35 +372,65 @@ class _MemberProfileState extends State<_MemberProfile> {
                 decoration: liquidGlassDecoration(
                   dark: Palette.of(context).isDark,
                 ),
-                child: Material(
-                  color: Colors.transparent,
-                  child: ListTile(
-                    title: Text(item.$1),
-                    subtitle: Text(item.$2),
-                    trailing: Text('${item.$3} (demo)'),
-                  ),
+                child: _ProfileRow(
+                  title: item.$1,
+                  subtitle: item.$2,
+                  trailing: '${item.$3} (demo)',
                 ),
               ),
-            ListTile(
-              title: const Text('Primary Condition'),
-              subtitle: Text(m.primaryCondition),
+            _ProfileRow(
+              title: 'Primary Condition',
+              subtitle: m.primaryCondition,
             ),
-            ListTile(
-              title: const Text('Clinical Notes'),
-              subtitle: Text(
-                m.notes.isEmpty ? 'No special precautions registered' : m.notes,
-              ),
+            _ProfileRow(
+              title: 'Clinical Notes',
+              subtitle: m.notes.isEmpty
+                  ? 'No special precautions registered'
+                  : m.notes,
             ),
           ],
-          FilledButton(
-            onPressed: () =>
-                showIosSheet(context, (_) => _MemberSheet(member: m)),
-            child: const Text('Edit Profile'),
+          PillButton(
+            label: 'Edit Profile',
+            foreground: Colors.white,
+            gradient: AppColors.heroRedGradient,
+            onTap: () => showIosSheet(context, (_) => _MemberSheet(member: m)),
           ),
         ],
       ),
     );
   }
+}
+
+class _ProfileRow extends StatelessWidget {
+  const _ProfileRow({
+    required this.title,
+    required this.subtitle,
+    this.trailing,
+  });
+  final String title, subtitle;
+  final String? trailing;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.all(16),
+    child: Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+              Text(subtitle),
+            ],
+          ),
+        ),
+        if (trailing != null)
+          Text(
+            trailing!,
+            style: TextStyle(color: Palette.of(context).secondary),
+          ),
+      ],
+    ),
+  );
 }
 
 /// Add/edit forms (FamilySyncView.swift:207-275; FamilyMemberProfileView.swift:259-310).
@@ -395,23 +523,29 @@ class _MemberSheetState extends State<_MemberSheet> {
                 ),
               ),
               if (widget.member == null) ...[
-                DropdownButton<String>(
-                  value: relation,
-                  items:
-                      [
-                            'Father',
-                            'Mother',
-                            'Spouse',
-                            'Child',
-                            'Brother',
-                            'Sister',
-                            'Grandparent',
-                          ]
-                          .map(
-                            (e) => DropdownMenuItem(value: e, child: Text(e)),
-                          )
-                          .toList(),
-                  onChanged: (v) => setState(() => relation = v!),
+                Row(
+                  children: [
+                    const Expanded(child: Text('Relationship')),
+                    DropdownButton<String>(
+                      value: relation,
+                      items:
+                          [
+                                'Father',
+                                'Mother',
+                                'Spouse',
+                                'Child',
+                                'Brother',
+                                'Sister',
+                                'Grandparent',
+                              ]
+                              .map(
+                                (e) =>
+                                    DropdownMenuItem(value: e, child: Text(e)),
+                              )
+                              .toList(),
+                      onChanged: (v) => setState(() => relation = v!),
+                    ),
+                  ],
                 ),
                 TextField(
                   controller: age,
@@ -500,8 +634,10 @@ class _OtpSheetState extends State<_OtpSheet> {
     height: MediaQuery.sizeOf(context).height * .9,
     child: IosSheetScaffold(
       title: 'Family Sync OTP Link',
+      titleIcon: const Icon(Icons.key, color: AppColors.cyberCyan, size: 20),
       leading: SheetPillButton(
         label: 'Close',
+        color: AppColors.cyberCyan,
         onTap: () => Navigator.pop(context),
       ),
       child: ListView(
@@ -516,29 +652,23 @@ class _OtpSheetState extends State<_OtpSheet> {
             child: Row(
               children: [
                 Expanded(
-                  child: FilledButton(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: sharing
-                          ? Colors.transparent
-                          : Palette.of(context).card,
-                      foregroundColor: Palette.of(context).text,
-                      elevation: 0,
-                    ),
-                    onPressed: () => setState(() => sharing = false),
-                    child: const Text('Pair with OTP'),
+                  child: PillButton(
+                    label: 'Pair with OTP',
+                    foreground: Palette.of(context).text,
+                    background: sharing
+                        ? Palette.of(context).screen
+                        : Palette.of(context).card,
+                    onTap: () => setState(() => sharing = false),
                   ),
                 ),
                 Expanded(
-                  child: FilledButton(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: sharing
-                          ? Palette.of(context).card
-                          : Colors.transparent,
-                      foregroundColor: Palette.of(context).text,
-                      elevation: 0,
-                    ),
-                    onPressed: () => setState(() => sharing = true),
-                    child: const Text('Share My OTP'),
+                  child: PillButton(
+                    label: 'Share My OTP',
+                    foreground: Palette.of(context).text,
+                    background: sharing
+                        ? Palette.of(context).card
+                        : Palette.of(context).screen,
+                    onTap: () => setState(() => sharing = true),
                   ),
                 ),
               ],
@@ -630,21 +760,16 @@ class _OtpSheetState extends State<_OtpSheet> {
               ),
             ),
             const SizedBox(height: 16),
-            FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.cyberCyan,
-                foregroundColor: Colors.white,
-                minimumSize: const Size.fromHeight(48),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-              ),
-              onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+            PillButton(
+              label: 'Verify & Pair Device',
+              foreground: Colors.white,
+              background: AppColors.cyberCyan,
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              onTap: () => ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
                   content: Text('Demo only: no device was paired.'),
                 ),
               ),
-              child: const Text('Try pairing demo'),
             ),
           ],
           const SizedBox(height: 24),
