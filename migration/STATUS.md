@@ -27,8 +27,8 @@
 ## Open questions
 1. ~~Git~~: answered (git init done).
 2. ~~Backend diff~~: approved and applied.
-3. **Docker:** will you install Docker Desktop (WSL2 backend)? Until then, the native venv is the way to run the backend.
-4. **Gemini key:** will you add a real `GEMINI_API_KEY` to `Backend/.env` yourself so the 200 paths can be verified?
-5. **AI keys in Flutter:** should the Gemini and Groq calls go through the backend, or keep client-side keys like iOS? Client-side keys are readable by anyone on web.
-6. **Flutter and Android install:** will you install them yourself, or do you want step-by-step commands? This is needed by Phase 3.
+3. ~~Docker~~: you will install Docker Desktop (`setup_prereqs.md` §4). Firebase can't run this Python server locally; it is only a possible Phase 7 host for the web build. **Pending:** tell me when `docker --version` works, and I'll run Compose.
+4. ~~Gemini key~~: you will add it to `Backend/.env` yourself. **Pending:** say "key added", and I'll re-run the `/add_episode` and `/search` 200 paths without reading `.env`.
+5. ~~AI keys~~: decided 2026-11-02, **API keys must be hidden.** The Flutter app ships no Gemini or Groq keys. The AI calls the iOS app makes directly (`GeminiService.swift`, `GroqService.swift`) will go through new backend endpoints. Phase 2 specifies them from the Swift code, and I'll show the backend diff for approval before adding them.
+6. ~~Flutter and Android~~: you will install them, with a **VS Code workflow** (your preference, 2026-11-02). Flutter goes in via the VS Code extension (`Dart-Code.flutter`, current stable 3.47.9 / Dart 3.13.7). You'll run on your **real Android phone** over USB, with no emulator. Android Studio is installed once only for the SDK and its bundled JDK, then not used. Phase 3 will add `flutter_app/.vscode/launch.json` run configs. Steps are in `setup_prereqs.md`.
 7. **`regulations.py` "episode stored" bug:** leave it, or fix it with a diff for your review?
