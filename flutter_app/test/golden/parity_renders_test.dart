@@ -3,6 +3,7 @@ library;
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,6 +15,9 @@ import 'package:mediroutine/features/doctors/book_doctor_sheet.dart';
 import 'package:mediroutine/features/language/language_sheet.dart';
 import 'package:mediroutine/features/notifications/notification_center_sheet.dart';
 import 'package:mediroutine/features/notifications/refill_inventory_sheet.dart';
+import 'package:mediroutine/features/profile/add_vital_sheet.dart';
+import 'package:mediroutine/features/profile/pulse_scanner_sheet.dart';
+import 'package:mediroutine/features/profile/wristband_sheet.dart';
 import 'package:mediroutine/features/schedule/add_medicine_sheet.dart';
 import 'package:mediroutine/features/shell/main_shell.dart';
 import 'package:mediroutine/features/vault/vault_sheets.dart';
@@ -26,7 +30,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 ///
 /// Regenerate:  flutter test --tags golden --run-skipped --update-goldens test/golden
 Future<void> loadAppFonts() async {
-  final manifest = jsonDecode(await rootBundle.loadString('FontManifest.json')) as List;
+  final manifest =
+      jsonDecode(await rootBundle.loadString('FontManifest.json')) as List;
   for (final family in manifest.cast<Map<String, dynamic>>()) {
     final loader = FontLoader(family['family'] as String);
     for (final font in (family['fonts'] as List).cast<Map<String, dynamic>>()) {
@@ -36,10 +41,17 @@ Future<void> loadAppFonts() async {
   }
   // The app uses the platform 'monospace' family for times (SF Mono on iOS). The test engine has
   // none, so borrow the local OS monospace font for these renders only (not bundled, not committed).
-  for (final path in ['C:/Windows/Fonts/consola.ttf', '/System/Library/Fonts/SFNSMono.ttf', '/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf']) {
+  for (final path in [
+    'C:/Windows/Fonts/consola.ttf',
+    '/System/Library/Fonts/SFNSMono.ttf',
+    '/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf',
+  ]) {
     final file = File(path);
     if (file.existsSync()) {
-      await (FontLoader('monospace')..addFont(Future.value(ByteData.sublistView(file.readAsBytesSync())))).load();
+      await (FontLoader('monospace')..addFont(
+            Future.value(ByteData.sublistView(file.readAsBytesSync())),
+          ))
+          .load();
       break;
     }
   }
@@ -53,19 +65,33 @@ void main() {
   /// The real app widget at iPhone size (390×844 @2x), Tue 27 Oct 2026 14:07 like the iOS screenshots.
   Future<void> pumpApp(WidgetTester tester, LaunchOptions launch) async {
     SharedPreferences.setMockInitialValues({});
-    store = AppStore(await SharedPreferences.getInstance(), clock: () => DateTime(2026, 10, 27, 14, 7))..load();
+    store = AppStore(
+      await SharedPreferences.getInstance(),
+      clock: () => DateTime(2026, 10, 27, 14, 7),
+    )..load();
     launch.applyTo(store);
     tester.view.physicalSize = const Size(390 * 2, 844 * 2);
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(MediRoutineApp(store: store, api: ApiClient(baseUrl: 'http://localhost:8000'), launch: launch));
+    await tester.pumpWidget(
+      MediRoutineApp(
+        store: store,
+        api: ApiClient(baseUrl: 'http://localhost:8000'),
+        launch: launch,
+      ),
+    );
   }
 
-  Future<void> snap(String name) => expectLater(find.byType(MaterialApp), matchesGoldenFile('renders/$name.png'));
+  Future<void> snap(String name) => expectLater(
+    find.byType(MaterialApp),
+    matchesGoldenFile('renders/$name.png'),
+  );
 
   testWidgets('S3 splash', (tester) async {
     await pumpApp(tester, const LaunchOptions());
-    await tester.pump(const Duration(milliseconds: 1000)); // intro animations done; rings keep pulsing
+    await tester.pump(
+      const Duration(milliseconds: 1000),
+    ); // intro animations done; rings keep pulsing
     await snap('s3_splash');
   });
 
@@ -81,7 +107,9 @@ void main() {
     await snap('s4_home_dark');
   });
 
-  testWidgets('S5 Notification Center (compare 09_notification_center.jpg)', (tester) async {
+  testWidgets('S5 Notification Center (compare 09_notification_center.jpg)', (
+    tester,
+  ) async {
     await pumpApp(tester, const LaunchOptions(noSplash: true));
     await tester.pumpAndSettle();
     showNotificationCenter(tester.element(find.byType(MainShell)));
@@ -92,27 +120,29 @@ void main() {
   testWidgets('S5 Refill Stock sheet', (tester) async {
     await pumpApp(tester, const LaunchOptions(noSplash: true));
     await tester.pumpAndSettle();
-    showIosSheet(tester.element(find.byType(MainShell)), (_) => const RefillInventorySheet());
+    showIosSheet(
+      tester.element(find.byType(MainShell)),
+      (_) => const RefillInventorySheet(),
+    );
     await tester.pumpAndSettle();
     await snap('s5_refill_stock');
   });
 
-  testWidgets('S1 Schedule in the shell (compare 04_schedule.jpg)', (tester) async {
+  testWidgets('S1 Schedule in the shell (compare 04_schedule.jpg)', (
+    tester,
+  ) async {
     await pumpApp(tester, const LaunchOptions(noSplash: true, tab: 1));
     await tester.pumpAndSettle();
     await snap('s1_schedule');
   });
 
   testWidgets('S3 Schedule dark', (tester) async {
-    await pumpApp(tester, const LaunchOptions(noSplash: true, tab: 1, dark: true));
+    await pumpApp(
+      tester,
+      const LaunchOptions(noSplash: true, tab: 1, dark: true),
+    );
     await tester.pumpAndSettle();
     await snap('s3_schedule_dark');
-  });
-
-  testWidgets('S3 Profile placeholder with Preferences (compare 07_profile_account.jpg card)', (tester) async {
-    await pumpApp(tester, const LaunchOptions(noSplash: true, tab: 6));
-    await tester.pumpAndSettle();
-    await snap('s3_profile_preferences');
   });
 
   testWidgets('S2 Add Medicine (compare 10_add_medicine.jpg)', (tester) async {
@@ -124,7 +154,10 @@ void main() {
   });
 
   testWidgets('S3 Add Medicine dark', (tester) async {
-    await pumpApp(tester, const LaunchOptions(noSplash: true, tab: 1, dark: true));
+    await pumpApp(
+      tester,
+      const LaunchOptions(noSplash: true, tab: 1, dark: true),
+    );
     await tester.pumpAndSettle();
     showAddMedicineSheet(tester.element(find.byType(MainShell)));
     await tester.pumpAndSettle();
@@ -146,7 +179,10 @@ void main() {
   });
 
   testWidgets('S6 Doctors dark', (tester) async {
-    await pumpApp(tester, const LaunchOptions(noSplash: true, tab: 2, dark: true));
+    await pumpApp(
+      tester,
+      const LaunchOptions(noSplash: true, tab: 2, dark: true),
+    );
     await tester.pumpAndSettle();
     await snap('s6_doctors_dark');
   });
@@ -154,7 +190,10 @@ void main() {
   testWidgets('S6 Book Doctor sheet', (tester) async {
     await pumpApp(tester, const LaunchOptions(noSplash: true, tab: 2));
     await tester.pumpAndSettle();
-    showBookDoctorSheet(tester.element(find.byType(MainShell)), store.doctors.first);
+    showBookDoctorSheet(
+      tester.element(find.byType(MainShell)),
+      store.doctors.first,
+    );
     await tester.pumpAndSettle();
     await snap('s6_book_doctor');
   });
@@ -166,7 +205,10 @@ void main() {
   });
 
   testWidgets('S6 Vault dark', (tester) async {
-    await pumpApp(tester, const LaunchOptions(noSplash: true, tab: 3, dark: true));
+    await pumpApp(
+      tester,
+      const LaunchOptions(noSplash: true, tab: 3, dark: true),
+    );
     await tester.pumpAndSettle();
     await snap('s6_vault_dark');
   });
@@ -185,5 +227,59 @@ void main() {
     showAddRecordSheet(tester.element(find.byType(MainShell)));
     await tester.pumpAndSettle();
     await snap('s6_add_record');
+  });
+
+  testWidgets('S7 Profile telemetry (compare 06_profile_telemetry.jpg)', (
+    tester,
+  ) async {
+    await pumpApp(tester, const LaunchOptions(noSplash: true, tab: 6));
+    await tester.pumpAndSettle();
+    await snap('s7_profile_telemetry');
+  });
+
+  testWidgets('S7 Profile telemetry dark', (tester) async {
+    await pumpApp(
+      tester,
+      const LaunchOptions(noSplash: true, tab: 6, dark: true),
+    );
+    await tester.pumpAndSettle();
+    await snap('s7_profile_telemetry_dark');
+  });
+
+  testWidgets('S7 Profile account (compare 07_profile_account.jpg)', (
+    tester,
+  ) async {
+    await pumpApp(tester, const LaunchOptions(noSplash: true, tab: 6));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('profile-seg-account')));
+    await tester.pumpAndSettle();
+    await snap('s7_profile_account');
+  });
+
+  testWidgets('S7 Log Vital sheet', (tester) async {
+    await pumpApp(tester, const LaunchOptions(noSplash: true, tab: 6));
+    await tester.pumpAndSettle();
+    showAddVitalSheet(tester.element(find.byType(MainShell)));
+    await tester.pumpAndSettle();
+    await snap('s7_log_vital');
+  });
+
+  testWidgets('S7 Simulated pulse scanner', (tester) async {
+    await pumpApp(tester, const LaunchOptions(noSplash: true, tab: 6));
+    await tester.pumpAndSettle();
+    showPulseScanner(tester.element(find.byType(MainShell)), random: Random(1));
+    await tester.pumpAndSettle();
+    await snap('s7_pulse_scanner');
+    await tester.tap(find.byKey(const Key('pulse-toggle')));
+    await tester.pump(const Duration(seconds: 5));
+    await snap('s7_pulse_scanner_result');
+  });
+
+  testWidgets('S7 Simulated wearable sheet', (tester) async {
+    await pumpApp(tester, const LaunchOptions(noSplash: true, tab: 6));
+    await tester.pumpAndSettle();
+    showWristbandSheet(tester.element(find.byType(MainShell)));
+    await tester.pumpAndSettle();
+    await snap('s7_wearable');
   });
 }

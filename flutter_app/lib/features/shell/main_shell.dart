@@ -5,6 +5,7 @@ import '../../core/theme/app_theme.dart';
 import '../../store/app_store.dart';
 import '../doctors/doctors_screen.dart';
 import '../home/home_screen.dart';
+import '../profile/profile_screen.dart';
 import '../schedule/schedule_screen.dart';
 import '../vault/vault_screen.dart';
 import 'glass_dock.dart';
@@ -63,7 +64,7 @@ class MainShell extends StatelessWidget {
         return const VaultScreen();
       case 4:
       case 6:
-        return const ProfilePendingTab();
+        return const ProfileScreen();
       case 5:
         return const PendingTab(
           title: 'Family Members',

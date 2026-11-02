@@ -10,6 +10,7 @@ import '../../models/scheduled_dose.dart';
 import '../../store/app_store.dart';
 import '../language/language_sheet.dart';
 import '../notifications/notification_center_sheet.dart';
+import '../profile/pulse_scanner_sheet.dart';
 import '../schedule/dose_row_card.dart';
 import 'heartbeat_card.dart';
 
@@ -90,7 +91,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 children: [
                   _header(store),
                   const SizedBox(height: 16),
-                  HeartbeatCard(onScan: () => _later('Pulse Scanner', 'S7')),
+                  HeartbeatCard(onScan: () => showPulseScanner(context)),
                   if (critical != null) ...[
                     const SizedBox(height: 16),
                     _alertStrip(store, critical),

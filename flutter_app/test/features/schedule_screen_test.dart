@@ -10,14 +10,19 @@ void main() {
 
   Future<void> pumpSchedule(WidgetTester tester) async {
     SharedPreferences.setMockInitialValues({});
-    store = AppStore(await SharedPreferences.getInstance(), clock: () => DateTime(2026, 10, 27, 14, 7))..load();
+    store = AppStore(
+      await SharedPreferences.getInstance(),
+      clock: () => DateTime(2026, 10, 27, 14, 7),
+    )..load();
     tester.view.physicalSize = const Size(390 * 3, 1600 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(ChangeNotifierProvider.value(
-      value: store,
-      child: const MaterialApp(home: ScheduleScreen()),
-    ));
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: store,
+        child: const MaterialApp(home: ScheduleScreen()),
+      ),
+    );
   }
 
   testWidgets('shows the seeded doses like the iOS screenshot', (tester) async {
@@ -26,7 +31,12 @@ void main() {
     expect(find.text('Medicine Schedule'), findsOneWidget);
     expect(find.text('Tue, 27 Oct 2026'), findsOneWidget);
     expect(find.text('4 scheduled'), findsOneWidget);
-    for (final name in ['Paracetamol 500 mg', 'Vitamin D3 1000 IU', 'Atorvastatin 10 mg', 'Metformin 500 mg']) {
+    for (final name in [
+      'Paracetamol 500 mg',
+      'Vitamin D3 1000 IU',
+      'Atorvastatin 10 mg',
+      'Metformin 500 mg',
+    ]) {
       expect(find.text(name), findsOneWidget);
     }
     expect(find.text('(Rohan)'), findsOneWidget);
@@ -34,7 +44,9 @@ void main() {
     expect(find.byKey(const Key('dose-alert-dot')), findsNWidgets(2));
   });
 
-  testWidgets('member filter and search narrow the list; empty state shows', (tester) async {
+  testWidgets('member filter and search narrow the list; empty state shows', (
+    tester,
+  ) async {
     await pumpSchedule(tester);
 
     await tester.tap(find.byKey(const Key('member-chip-Rohan')));
@@ -53,7 +65,9 @@ void main() {
     expect(find.text('No medications match your filter.'), findsOneWidget);
   });
 
-  testWidgets('day chips only change the header (as iOS: Mon = today+0)', (tester) async {
+  testWidgets('day chips only change the header (as iOS: Mon = today+0)', (
+    tester,
+  ) async {
     await pumpSchedule(tester);
     await tester.tap(find.byKey(const Key('day-chip-Wed')));
     await tester.pump();
@@ -61,16 +75,19 @@ void main() {
     expect(find.text('4 scheduled'), findsOneWidget);
   });
 
-  testWidgets('tapping the check toggles the dose and Take All marks everything', (tester) async {
-    await pumpSchedule(tester);
-    final vitD = store.todaySchedule[1];
+  testWidgets(
+    'tapping the check toggles the dose and Take All marks everything',
+    (tester) async {
+      await pumpSchedule(tester);
+      final vitD = store.todaySchedule[1];
 
-    await tester.tap(find.byKey(Key('toggle-${vitD.id}')));
-    await tester.pump();
-    expect(vitD.isTaken, isTrue);
+      await tester.tap(find.byKey(Key('toggle-${vitD.id}')));
+      await tester.pump();
+      expect(vitD.isTaken, isTrue);
 
-    await tester.tap(find.text('Take All'));
-    await tester.pump();
-    expect(store.todaySchedule.every((d) => d.isTaken), isTrue);
-  });
+      await tester.tap(find.text('Take All'));
+      await tester.pump();
+      expect(store.todaySchedule.every((d) => d.isTaken), isTrue);
+    },
+  );
 }

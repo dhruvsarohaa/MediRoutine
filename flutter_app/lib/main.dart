@@ -16,13 +16,24 @@ Future<void> main() async {
   const launch = LaunchOptions.fromEnvironment();
   final store = AppStore(await SharedPreferences.getInstance())..load();
   launch.applyTo(store);
-  runApp(MediRoutineApp(store: store, api: ApiClient(baseUrl: AppConfig.apiBaseUrl), launch: launch));
+  runApp(
+    MediRoutineApp(
+      store: store,
+      api: ApiClient(baseUrl: AppConfig.apiBaseUrl),
+      launch: launch,
+    ),
+  );
 }
 
 /// `MediRoutineApp` (MediRoutineApp.swift): splash, then `MainTabView`; colour scheme forced by
 /// `store.isDarkMode` (`.preferredColorScheme`, :19).
 class MediRoutineApp extends StatefulWidget {
-  const MediRoutineApp({super.key, required this.store, required this.api, this.launch = const LaunchOptions()});
+  const MediRoutineApp({
+    super.key,
+    required this.store,
+    required this.api,
+    this.launch = const LaunchOptions(),
+  });
 
   final AppStore store;
 
@@ -36,7 +47,8 @@ class MediRoutineApp extends StatefulWidget {
 
 class _MediRoutineAppState extends State<MediRoutineApp> {
   late final AppLifecycleListener _lifecycle;
-  late bool _splashFinished = widget.launch.noSplash; // -noSplash (MediRoutineApp.swift:6)
+  late bool _splashFinished =
+      widget.launch.noSplash; // -noSplash (MediRoutineApp.swift:6)
   final _navigatorKey = GlobalKey<NavigatorState>();
 
   @override
@@ -73,8 +85,13 @@ class _MediRoutineAppState extends State<MediRoutineApp> {
       brightness: brightness,
       // SwiftUI `.design(.rounded)` throughout the iOS app -> bundled Nunito (pubspec.yaml).
       fontFamily: AppFonts.rounded,
-      colorScheme: ColorScheme.fromSeed(seedColor: AppColors.primaryRed, brightness: brightness),
-      scaffoldBackgroundColor: dark ? AppColors.screenBackgroundDark : AppColors.screenBackgroundLight,
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: AppColors.primaryRed,
+        brightness: brightness,
+      ),
+      scaffoldBackgroundColor: dark
+          ? AppColors.screenBackgroundDark
+          : AppColors.screenBackgroundLight,
     );
   }
 
@@ -95,14 +112,22 @@ class _MediRoutineAppState extends State<MediRoutineApp> {
           darkTheme: _theme(Brightness.dark),
           themeMode: isDark ? ThemeMode.dark : ThemeMode.light,
           home: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 500), // .easeInOut(duration: 0.5) (SplashScreenView:88)
+            duration: const Duration(
+              milliseconds: 500,
+            ), // .easeInOut(duration: 0.5) (SplashScreenView:88)
             transitionBuilder: (child, anim) => FadeTransition(
               opacity: anim,
-              child: ScaleTransition(scale: Tween(begin: 0.98, end: 1.0).animate(anim), child: child),
+              child: ScaleTransition(
+                scale: Tween(begin: 0.98, end: 1.0).animate(anim),
+                child: child,
+              ),
             ),
             child: _splashFinished
                 ? const MainShell(key: ValueKey('main'))
-                : SplashScreen(key: const ValueKey('splash'), onFinished: _finishSplash),
+                : SplashScreen(
+                    key: const ValueKey('splash'),
+                    onFinished: _finishSplash,
+                  ),
           ),
         ),
       ),

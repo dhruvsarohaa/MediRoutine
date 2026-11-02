@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
@@ -18,6 +19,7 @@ import '../models/medical_document.dart';
 import '../models/medicine.dart';
 import '../models/scheduled_dose.dart';
 import '../models/vital.dart';
+import '../models/wristband.dart';
 import 'seed_data.dart';
 import 'seed_documents.dart';
 import 'seed_insurance.dart';
@@ -25,8 +27,13 @@ import 'seed_insurance.dart';
 /// The app state, ported from `DataStore: ObservableObject` (ViewModels/DataStore.swift).
 /// Collections are persisted as JSON under the same `mr_*` keys the Swift app uses with UserDefaults.
 class AppStore extends ChangeNotifier {
-  AppStore(this._prefs, {DateTime Function()? clock})
-    : _clock = clock ?? DateTime.now;
+  AppStore(this._prefs, {DateTime Function()? clock, Random? random})
+    : _clock = clock ?? DateTime.now,
+      _random = random ?? Random() {
+    final w = seedWristbands(_clock());
+    connectedWristband = w.connected;
+    availableWristbands = w.available;
+  }
 
   final SharedPreferences _prefs;
   final DateTime Function() _clock;
@@ -248,6 +255,131 @@ class AppStore extends ChangeNotifier {
       if (v.type == type) return v;
     }
     return null;
+  }
+
+  /// `addVital` (DataStore.swift:380-392): status is calculated from the value, newest first.
+  void addVital({
+    required VitalType type,
+    required double value,
+    double? secondary,
+    String notes = '',
+  }) {
+    vitals.insert(
+      0,
+      VitalRecord(
+        type: type,
+        value: value,
+        secondaryValue: secondary,
+        date: now,
+        status: VitalRecord.calculateStatus(
+          type: type,
+          value: value,
+          secondary: secondary,
+        ),
+        notes: notes,
+      ),
+    );
+    Haptics.medium();
+    _write(kVitals, vitals);
+    notifyListeners();
+  }
+
+  /// `vitalsHistory(for:limit:)` (DataStore.swift:453-455): the newest [limit] records, oldest first.
+  List<VitalRecord> vitalsHistory(VitalType type, {int limit = 7}) => vitals
+      .where((v) => v.type == type)
+      .take(limit)
+      .toList()
+      .reversed
+      .toList();
+
+  // MARK: - Simulated wearable (DataStore.swift:95-120, :394-447)
+  //
+  // There is no Bluetooth/HealthKit here, in Swift or Flutter. Unlike Swift, a simulated sync
+  // never writes into the vitals history (your decision): it only moves the demo numbers.
+
+  late SmartWristbandDevice connectedWristband;
+  late List<SmartWristbandDevice> availableWristbands;
+  bool isWristbandSyncing = false;
+  Timer? _syncTimer;
+
+  /// `syncWristbandTelemetryNow`: after 0.9 s the demo device gets new jittered numbers.
+  void syncWristbandTelemetryNow() {
+    isWristbandSyncing = true;
+    Haptics.medium();
+    notifyListeners();
+    _syncTimer?.cancel();
+    _syncTimer = Timer(const Duration(milliseconds: 900), () {
+      final w = connectedWristband;
+      w.lastSyncDate = now;
+      w.liveHeartRate = (72 + _random.nextInt(5))
+          .toDouble(); // Double.random(in: 72...76).rounded()
+      w.dailySteps += 40 + _random.nextInt(81); // Int.random(in: 40...120)
+      w.liveSpO2 =
+          (980 + _random.nextInt(11)) / 10; // 98.0...99.0 to one decimal
+      isWristbandSyncing = false;
+      Haptics.success();
+      notifyListeners();
+    });
+  }
+
+  /// `connectDefaultWristband` (:419-427).
+  void connectDefaultWristband() {
+    connectedWristband.isConnected = true;
+    connectedWristband.lastSyncDate = now;
+    Haptics.success();
+    syncWristbandTelemetryNow();
+  }
+
+  /// `connectWristband(device:)` (:429-443): the chosen device becomes the connected one and the
+  /// previous one goes to the top of the list, disconnected.
+  void connectWristband(SmartWristbandDevice device) {
+    final old = connectedWristband.copy()..isConnected = false;
+    final idx = availableWristbands.indexWhere((d) => d.id == device.id);
+    if (idx != -1) {
+      final selected = availableWristbands[idx].copy()..isConnected = true;
+      connectedWristband = selected;
+      availableWristbands
+        ..removeAt(idx)
+        ..insert(0, old);
+    }
+    Haptics.success();
+    syncWristbandTelemetryNow();
+  }
+
+  /// `disconnectWristband` (:445-448).
+  void disconnectWristband() {
+    connectedWristband.isConnected = false;
+    notifyListeners();
+  }
+
+  void updateWristband(void Function(SmartWristbandDevice d) change) {
+    change(connectedWristband);
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _syncTimer?.cancel();
+    super.dispose();
+  }
+
+  /// "Reset to Default Demo Data" -> `loadMockData()` (DataStore.swift:768-1179): replaces
+  /// medicines, schedule, family, vitals, adherence, emergency contacts, doctors, bookings and
+  /// medical records. Notifications, insurance and preferences are left alone, as in Swift.
+  void resetToDemoData() {
+    final seed = SeedData(now);
+    medicines = seed.medicines;
+    todaySchedule = seed.todaySchedule;
+    familyMembers = seed.familyMembers;
+    vitals = seed.vitals;
+    adherenceStats = seed.adherenceStats;
+    emergencyContacts = seed.emergencyContacts;
+    doctors = seed.doctors;
+    appointments = seed.appointments;
+    medicalDocuments = seedMedicalDocuments(now);
+    _saveAll();
+    Haptics.success();
+    notifyListeners();
   }
 
   /// `nextMedicine()` (DataStore.swift:217-219).
@@ -565,7 +697,7 @@ class AppStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  final _random = Random();
+  final Random _random;
 
   /// `addLowStockNotification` (DataStore.swift:366-377).
   void _addLowStockNotification(Medicine medicine) {

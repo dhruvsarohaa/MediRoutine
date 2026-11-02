@@ -14,44 +14,76 @@ void main() {
 
   Future<void> pumpHome(WidgetTester tester) async {
     SharedPreferences.setMockInitialValues({});
-    store = AppStore(await SharedPreferences.getInstance(), clock: () => DateTime(2026, 10, 27, 14, 7))..load();
+    store = AppStore(
+      await SharedPreferences.getInstance(),
+      clock: () => DateTime(2026, 10, 27, 14, 7),
+    )..load();
     tester.view.physicalSize = const Size(390 * 3, 2600 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(MediRoutineApp(
-      store: store,
-      api: ApiClient(baseUrl: 'http://localhost:8000'),
-      launch: const LaunchOptions(noSplash: true),
-    ));
+    await tester.pumpWidget(
+      MediRoutineApp(
+        store: store,
+        api: ApiClient(baseUrl: 'http://localhost:8000'),
+        launch: const LaunchOptions(noSplash: true),
+      ),
+    );
     await tester.pumpAndSettle();
   }
 
-  testWidgets('header, strip, hero and tiles show the seeded state (01_home.jpg)', (tester) async {
-    await pumpHome(tester);
-    expect(find.byType(HomeScreen), findsOneWidget);
-    expect(find.text('Good Afternoon,'), findsOneWidget);
-    expect(find.text('Ayush'), findsWidgets);
-    expect(find.text('LIVE'), findsOneWidget);
-    expect(find.text('Stay healthy, stay happy!'), findsOneWidget);
-    expect(find.descendant(of: find.byKey(const Key('home-bell-badge')), matching: find.text('3')), findsOneWidget);
-    expect(find.text('72'), findsOneWidget); // latest heart-rate vital
-    expect(find.text('Sinus Rhythm'), findsOneWidget);
-    // First medicine that is low or expiring: Paracetamol (expires in 7 days)
-    expect(find.text('Paracetamol: Expires in 7 days!'), findsOneWidget);
-    expect(find.byKey(const Key('home-next-card')), findsOneWidget);
-    expect(find.descendant(of: find.byKey(const Key('home-next-card')), matching: find.text('Vitamin D3 1000 IU')), findsOneWidget);
-    expect(find.text('NEXT MEDICINE'), findsOneWidget);
-    expect(find.text('• Ayush'), findsOneWidget);
-    for (final t in ['Govt Schemes', 'Ayushman & More', 'Med Vault', '4 Records', 'Family Sync', '4 Profiles',
-        'Insurance', '3 Policies', 'Save on Meds', 'Save Up to 85%', 'Diet Plan', 'Low GI Meals']) {
-      expect(find.text(t), findsOneWidget, reason: t);
-    }
-    expect(find.text('1 of 4 completed'), findsOneWidget);
-    expect(find.text('All (4)'), findsOneWidget);
-    expect(find.text('Pending (3)'), findsOneWidget);
-    expect(find.text('Taken (1)'), findsOneWidget);
-    expect(find.text('Ask Voice'), findsOneWidget);
-  });
+  testWidgets(
+    'header, strip, hero and tiles show the seeded state (01_home.jpg)',
+    (tester) async {
+      await pumpHome(tester);
+      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(find.text('Good Afternoon,'), findsOneWidget);
+      expect(find.text('Ayush'), findsWidgets);
+      expect(find.text('LIVE'), findsOneWidget);
+      expect(find.text('Stay healthy, stay happy!'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('home-bell-badge')),
+          matching: find.text('3'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('72'), findsOneWidget); // latest heart-rate vital
+      expect(find.text('Sinus Rhythm'), findsOneWidget);
+      // First medicine that is low or expiring: Paracetamol (expires in 7 days)
+      expect(find.text('Paracetamol: Expires in 7 days!'), findsOneWidget);
+      expect(find.byKey(const Key('home-next-card')), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('home-next-card')),
+          matching: find.text('Vitamin D3 1000 IU'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('NEXT MEDICINE'), findsOneWidget);
+      expect(find.text('• Ayush'), findsOneWidget);
+      for (final t in [
+        'Govt Schemes',
+        'Ayushman & More',
+        'Med Vault',
+        '4 Records',
+        'Family Sync',
+        '4 Profiles',
+        'Insurance',
+        '3 Policies',
+        'Save on Meds',
+        'Save Up to 85%',
+        'Diet Plan',
+        'Low GI Meals',
+      ]) {
+        expect(find.text(t), findsOneWidget, reason: t);
+      }
+      expect(find.text('1 of 4 completed'), findsOneWidget);
+      expect(find.text('All (4)'), findsOneWidget);
+      expect(find.text('Pending (3)'), findsOneWidget);
+      expect(find.text('Taken (1)'), findsOneWidget);
+      expect(find.text('Ask Voice'), findsOneWidget);
+    },
+  );
 
   testWidgets('filters narrow the list; empty filter message', (tester) async {
     await pumpHome(tester);
@@ -66,18 +98,30 @@ void main() {
     expect(find.text('Atorvastatin 10 mg'), findsOneWidget);
   });
 
-  testWidgets('Take Now marks the next dose, confirms, and moves to the next one', (tester) async {
-    await pumpHome(tester);
-    await tester.tap(find.byKey(const Key('home-take-now')));
-    await tester.pumpAndSettle();
-    expect(find.text('Dose Confirmed'), findsOneWidget);
-    expect(find.text('Vitamin D3 1000 IU marked as successfully taken.'), findsOneWidget);
-    await tester.tap(find.text('OK'));
-    await tester.pumpAndSettle();
-    expect(store.todaySchedule[1].isTaken, isTrue);
-    expect(find.descendant(of: find.byKey(const Key('home-next-card')), matching: find.text('Atorvastatin 10 mg')), findsOneWidget);
-    expect(find.text('2 of 4 completed'), findsOneWidget);
-  });
+  testWidgets(
+    'Take Now marks the next dose, confirms, and moves to the next one',
+    (tester) async {
+      await pumpHome(tester);
+      await tester.tap(find.byKey(const Key('home-take-now')));
+      await tester.pumpAndSettle();
+      expect(find.text('Dose Confirmed'), findsOneWidget);
+      expect(
+        find.text('Vitamin D3 1000 IU marked as successfully taken.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      expect(store.todaySchedule[1].isTaken, isTrue);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('home-next-card')),
+          matching: find.text('Atorvastatin 10 mg'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('2 of 4 completed'), findsOneWidget);
+    },
+  );
 
   testWidgets('all taken shows the celebration card', (tester) async {
     await pumpHome(tester);
@@ -87,57 +131,75 @@ void main() {
     expect(find.text('All Doses Completed!'), findsOneWidget);
   });
 
-  testWidgets('+30 Refill renews Paracetamol; the strip moves to Metformin (low stock)', (tester) async {
+  testWidgets(
+    '+30 Refill renews Paracetamol; the strip moves to Metformin (low stock)',
+    (tester) async {
+      await pumpHome(tester);
+      await tester.tap(find.byKey(const Key('home-alert-refill')));
+      await tester.pumpAndSettle();
+      expect(store.medicines[0].stockCount, 54);
+      expect(find.text('Metformin: 4 pills left'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'navigation: View All, Med Vault, Family, avatar; language pill opens the sheet',
+    (tester) async {
+      await pumpHome(tester);
+      await tester.tap(find.byKey(const Key('home-view-all')));
+      await tester.pumpAndSettle();
+      expect(store.selectedTab, 1);
+
+      store.selectedTab = 0;
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('tile-vault')));
+      await tester.pumpAndSettle();
+      expect(store.selectedTab, 3);
+
+      store.selectedTab = 0;
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('tile-family')));
+      await tester.pumpAndSettle();
+      expect(store.selectedTab, 5);
+
+      store.selectedTab = 0;
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('home-avatar')));
+      await tester.pumpAndSettle();
+      expect(store.selectedTab, 6);
+
+      store.selectedTab = 0;
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('home-language')));
+      await tester.pumpAndSettle();
+      expect(find.byType(LanguageSheet), findsOneWidget);
+    },
+  );
+
+  testWidgets('screens from later slices say which slice brings them', (
+    tester,
+  ) async {
     await pumpHome(tester);
-    await tester.tap(find.byKey(const Key('home-alert-refill')));
-    await tester.pumpAndSettle();
-    expect(store.medicines[0].stockCount, 54);
-    expect(find.text('Metformin: 4 pills left'), findsOneWidget);
-  });
-
-  testWidgets('navigation: View All, Med Vault, Family, avatar; language pill opens the sheet', (tester) async {
-    await pumpHome(tester);
-    await tester.tap(find.byKey(const Key('home-view-all')));
-    await tester.pumpAndSettle();
-    expect(store.selectedTab, 1);
-
-    store.selectedTab = 0;
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('tile-vault')));
-    await tester.pumpAndSettle();
-    expect(store.selectedTab, 3);
-
-    store.selectedTab = 0;
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('tile-family')));
-    await tester.pumpAndSettle();
-    expect(store.selectedTab, 5);
-
-    store.selectedTab = 0;
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('home-avatar')));
-    await tester.pumpAndSettle();
-    expect(store.selectedTab, 6);
-
-    store.selectedTab = 0;
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('home-language')));
-    await tester.pumpAndSettle();
-    expect(find.byType(LanguageSheet), findsOneWidget);
-  });
-
-  testWidgets('screens from later slices say which slice brings them', (tester) async {
-    await pumpHome(tester);
-    for (final (key, slice) in [('home-sos', 'S9'), ('tile-govt', 'S10'), ('home-ask-voice', 'S11')]) {
+    for (final (key, slice) in [
+      ('home-sos', 'S9'),
+      ('tile-govt', 'S10'),
+      ('home-ask-voice', 'S11'),
+    ]) {
       await tester.tap(find.byKey(Key(key)));
       await tester.pump();
       expect(find.textContaining('slice $slice'), findsOneWidget, reason: key);
     }
   });
 
-  test('ECG wave keeps the Swift R-peak and baseline (AppTheme.swift:272-295)', () {
-    expect(EcgHeartbeat.cardiacDeflection(0.37), closeTo(0.96, 0.06));
-    expect(EcgHeartbeat.cardiacDeflection(0.0).abs(), lessThan(0.02));
-    expect(EcgHeartbeat.cardiacDeflection(1.37), closeTo(EcgHeartbeat.cardiacDeflection(0.37), 1e-9));
-  });
+  test(
+    'ECG wave keeps the Swift R-peak and baseline (AppTheme.swift:272-295)',
+    () {
+      expect(EcgHeartbeat.cardiacDeflection(0.37), closeTo(0.96, 0.06));
+      expect(EcgHeartbeat.cardiacDeflection(0.0).abs(), lessThan(0.02));
+      expect(
+        EcgHeartbeat.cardiacDeflection(1.37),
+        closeTo(EcgHeartbeat.cardiacDeflection(0.37), 1e-9),
+      );
+    },
+  );
 }

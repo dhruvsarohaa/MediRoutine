@@ -11,14 +11,19 @@ void main() {
 
   Future<void> openSheet(WidgetTester tester) async {
     SharedPreferences.setMockInitialValues({});
-    store = AppStore(await SharedPreferences.getInstance(), clock: () => DateTime(2026, 10, 27, 14, 7))..load();
+    store = AppStore(
+      await SharedPreferences.getInstance(),
+      clock: () => DateTime(2026, 10, 27, 14, 7),
+    )..load();
     tester.view.physicalSize = const Size(390 * 3, 1800 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(ChangeNotifierProvider.value(
-      value: store,
-      child: const MaterialApp(home: ScheduleScreen()),
-    ));
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: store,
+        child: const MaterialApp(home: ScheduleScreen()),
+      ),
+    );
     await tester.ensureVisible(find.byKey(const Key('schedule-add-medicine')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('schedule-add-medicine')));
@@ -47,19 +52,24 @@ void main() {
     }
   });
 
-  testWidgets('Save is disabled until a name is entered (spaces do not count)', (tester) async {
-    await openSheet(tester);
-    final before = store.medicines.length;
+  testWidgets(
+    'Save is disabled until a name is entered (spaces do not count)',
+    (tester) async {
+      await openSheet(tester);
+      final before = store.medicines.length;
 
-    await tapVisible(tester, find.byKey(const Key('add-med-save')));
-    expect(store.medicines.length, before);
+      await tapVisible(tester, find.byKey(const Key('add-med-save')));
+      expect(store.medicines.length, before);
 
-    await tester.enterText(find.byKey(const Key('add-med-name')), '   ');
-    await tapVisible(tester, find.byKey(const Key('add-med-save')));
-    expect(store.medicines.length, before);
-  });
+      await tester.enterText(find.byKey(const Key('add-med-name')), '   ');
+      await tapVisible(tester, find.byKey(const Key('add-med-save')));
+      expect(store.medicines.length, before);
+    },
+  );
 
-  testWidgets('stepper is limited to 1...10 and follows the form', (tester) async {
+  testWidgets('stepper is limited to 1...10 and follows the form', (
+    tester,
+  ) async {
     await openSheet(tester);
     await tapVisible(tester, find.byKey(const Key('stepper-minus')));
     expect(find.text('1 tablet'), findsOneWidget);
@@ -73,29 +83,48 @@ void main() {
     expect(find.text('10 capsule'), findsOneWidget);
   });
 
-  testWidgets('full flow: chip, dosage, form, timing, member -> new dose on Schedule', (tester) async {
-    await openSheet(tester);
+  testWidgets(
+    'full flow: chip, dosage, form, timing, member -> new dose on Schedule',
+    (tester) async {
+      await openSheet(tester);
 
-    await tapVisible(tester, find.byKey(const Key('popular-Cetirizine')));
-    await tapVisible(tester, find.byKey(const Key('add-med-dosage')));
-    await tester.tap(find.text('10 mg').last);
-    await tester.pumpAndSettle();
-    await tapVisible(tester, find.byKey(const Key('stepper-plus')));
-    await tapVisible(tester, find.byKey(const Key('form-drops')));
-    await tapVisible(tester, find.byKey(const Key('add-med-timing')));
-    await tester.tap(find.text('Before sleep').last);
-    await tester.pumpAndSettle();
-    await tapVisible(tester, find.byKey(const Key('assign-Sunita')));
+      await tapVisible(tester, find.byKey(const Key('popular-Cetirizine')));
+      await tapVisible(tester, find.byKey(const Key('add-med-dosage')));
+      await tester.tap(find.text('10 mg').last);
+      await tester.pumpAndSettle();
+      await tapVisible(tester, find.byKey(const Key('stepper-plus')));
+      await tapVisible(tester, find.byKey(const Key('form-drops')));
+      await tapVisible(tester, find.byKey(const Key('add-med-timing')));
+      await tester.tap(find.text('Before sleep').last);
+      await tester.pumpAndSettle();
+      await tapVisible(tester, find.byKey(const Key('assign-Sunita')));
 
-    await tapVisible(tester, find.byKey(const Key('add-med-save')));
+      await tapVisible(tester, find.byKey(const Key('add-med-save')));
 
-    final med = store.medicines.last;
-    expect((med.name, med.dosage, med.form, med.quantityPerDose, med.timing, med.assignedMemberName),
-        ('Cetirizine', '10 mg', MedicineForm.drops, 2, MealTiming.beforeSleep, 'Sunita'));
-    expect(find.text('Add Medicine'), findsNothing, reason: 'sheet closed');
-    expect(find.text('Cetirizine 10 mg'), findsOneWidget);
-    expect(find.text('5 scheduled'), findsOneWidget);
-  });
+      final med = store.medicines.last;
+      expect(
+        (
+          med.name,
+          med.dosage,
+          med.form,
+          med.quantityPerDose,
+          med.timing,
+          med.assignedMemberName,
+        ),
+        (
+          'Cetirizine',
+          '10 mg',
+          MedicineForm.drops,
+          2,
+          MealTiming.beforeSleep,
+          'Sunita',
+        ),
+      );
+      expect(find.text('Add Medicine'), findsNothing, reason: 'sheet closed');
+      expect(find.text('Cetirizine 10 mg'), findsOneWidget);
+      expect(find.text('5 scheduled'), findsOneWidget);
+    },
+  );
 
   testWidgets('Cancel closes without saving', (tester) async {
     await openSheet(tester);
