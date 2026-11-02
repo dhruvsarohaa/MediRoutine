@@ -20,14 +20,16 @@ class MainShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<AppStore>();
+    // Only the selected tab matters here; every other store change is handled by the tab itself.
+    final tab = context.select<AppStore, int>((s) => s.selectedTab);
+    final store = context.read<AppStore>();
     return Scaffold(
       backgroundColor: Palette.of(context).screen,
       resizeToAvoidBottomInset:
           false, // .ignoresSafeArea(.keyboard, edges: .bottom) (:64)
       body: Stack(
         children: [
-          Positioned.fill(child: _tab(store.selectedTab)),
+          Positioned.fill(child: _tab(tab)),
           Positioned(
             left: 0,
             right: 0,
@@ -35,7 +37,7 @@ class MainShell extends StatelessWidget {
             child: SafeArea(
               top: false,
               child: GlassDock(
-                selectedTab: store.selectedTab,
+                selectedTab: tab,
                 onSelect: (t) => store.selectedTab = t,
                 onScan: () => showPrescriptionScanner(context),
               ),

@@ -7,6 +7,7 @@ import '../../core/platform/haptics.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/medical_document.dart';
 import '../../store/app_store.dart';
+import '../../store/signatures.dart';
 import 'vault_sheets.dart';
 
 extension DocumentCategoryIcon on DocumentCategory {
@@ -85,6 +86,10 @@ MedicalDocument documentFromImportedFile({
 }
 
 /// Vault tab, ported from `MedicalHistoryVaultView` (Views/MedicalHistoryVaultView.swift:3-331).
+/// Number of times the screen's `build` ran; tests use it to prove unrelated store changes do not rebuild it.
+@visibleForTesting
+int debugVaultBuilds = 0;
+
 class VaultScreen extends StatefulWidget {
   const VaultScreen({super.key, this.pickFile});
 
@@ -144,7 +149,9 @@ class _VaultScreenState extends State<VaultScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<AppStore>();
+    context.select<AppStore, int>((s) => s.vaultSignature);
+    final store = context.read<AppStore>();
+    debugVaultBuilds++;
     final p = _p;
     final docs = _filtered(store);
 

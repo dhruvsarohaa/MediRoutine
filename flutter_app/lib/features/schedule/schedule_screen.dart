@@ -6,10 +6,15 @@ import '../../core/platform/haptics.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/scheduled_dose.dart';
 import '../../store/app_store.dart';
+import '../../store/signatures.dart';
 import 'add_medicine_sheet.dart';
 import 'dose_row_card.dart';
 
 /// Schedule tab, ported from `MedicineScheduleView` (Views/MedicineScheduleView.swift).
+/// Number of times the screen's `build` ran; tests use it to prove unrelated store changes do not rebuild it.
+@visibleForTesting
+int debugScheduleBuilds = 0;
+
 class ScheduleScreen extends StatefulWidget {
   const ScheduleScreen({super.key});
 
@@ -66,7 +71,9 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<AppStore>();
+    context.select<AppStore, int>((s) => s.scheduleScreenSignature);
+    final store = context.read<AppStore>();
+    debugScheduleBuilds++;
     final filtered = _filtered(store);
 
     return Scaffold(

@@ -14,6 +14,7 @@ import '../../core/theme/motion.dart';
 import '../../models/medicine.dart';
 import '../../models/scheduled_dose.dart';
 import '../../store/app_store.dart';
+import '../../store/signatures.dart';
 import '../language/language_sheet.dart';
 import '../notifications/notification_center_sheet.dart';
 import '../profile/pulse_scanner_sheet.dart';
@@ -22,6 +23,10 @@ import '../schedule/dose_row_card.dart';
 import 'heartbeat_card.dart';
 
 /// Home tab, ported from `HomeDashboardView` (Views/HomeDashboardView.swift:3-517).
+/// Number of times the screen's `build` ran; tests use it to prove unrelated store changes do not rebuild it.
+@visibleForTesting
+int debugHomeBuilds = 0;
+
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -71,7 +76,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<AppStore>();
+    context.select<AppStore, int>((s) => s.homeSignature);
+    final store = context.read<AppStore>();
+    debugHomeBuilds++;
     final critical = _critical(store);
     final next = store.nextMedicine();
     final allTaken = store.todaySchedule.every((d) => d.isTaken);

@@ -75,7 +75,11 @@ class _HeartbeatCardState extends State<HeartbeatCard>
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<AppStore>();
+    // The card only depends on the latest heart rate.
+    context.select<AppStore, double?>(
+      (s) => s.latestVital(VitalType.heartRate)?.value,
+    );
+    final store = context.read<AppStore>();
     final p = Palette.of(context);
     final bpm = _bpm(store);
     final animate = Motion.of(context);
