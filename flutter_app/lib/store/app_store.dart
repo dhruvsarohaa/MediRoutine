@@ -11,9 +11,14 @@ import '../core/util/dates.dart';
 import '../models/app_language.dart';
 import '../models/app_notification.dart';
 import '../models/family_member.dart';
+import '../models/insurance_policy.dart';
+import '../models/medical_document.dart';
 import '../models/medicine.dart';
 import '../models/scheduled_dose.dart';
+import '../models/vital.dart';
 import 'seed_data.dart';
+import 'seed_documents.dart';
+import 'seed_insurance.dart';
 
 /// The app state, ported from `DataStore: ObservableObject` (ViewModels/DataStore.swift).
 /// Collections are persisted as JSON under the same `mr_*` keys the Swift app uses with UserDefaults.
@@ -28,6 +33,9 @@ class AppStore extends ChangeNotifier {
   static const kFamily = 'mr_familyMembers';
   static const kStats = 'mr_adherenceStats';
   static const kNotifications = 'mr_notifications';
+  static const kVitals = 'mr_vitals';
+  static const kMedicalDocuments = 'mr_medicalDocuments';
+  static const kInsurancePolicies = 'mr_insurancePolicies';
   static const kLastScheduleDate = 'mr_lastScheduleDate'; // new: day-rollover fix (Q5 b)
 
   List<Medicine> medicines = [];
@@ -35,6 +43,9 @@ class AppStore extends ChangeNotifier {
   List<FamilyMember> familyMembers = [];
   List<DayDoseStat> adherenceStats = [];
   List<AppNotification> notifications = [];
+  List<VitalRecord> vitals = [];
+  List<MedicalDocument> medicalDocuments = []; // screens: S6 (Vault)
+  List<HealthInsurancePolicy> insurancePolicies = []; // screens: S10 (Insurance)
   int unreadNotificationsCount = 3;
 
   DateTime get now => _clock();
@@ -133,6 +144,9 @@ class AppStore extends ChangeNotifier {
     familyMembers = _read(kFamily, FamilyMember.fromJson) ?? seed.familyMembers;
     adherenceStats = _read(kStats, DayDoseStat.fromJson) ?? seed.adherenceStats;
     notifications = _read(kNotifications, AppNotification.fromJson) ?? seed.notifications;
+    vitals = _read(kVitals, VitalRecord.fromJson) ?? seed.vitals;
+    medicalDocuments = _read(kMedicalDocuments, MedicalDocument.fromJson) ?? seedMedicalDocuments(now);
+    insurancePolicies = _read(kInsurancePolicies, HealthInsurancePolicy.fromJson) ?? seedInsurancePolicies(now);
     _saveAll();
     if (!_prefs.containsKey(kLastScheduleDate)) _prefs.setString(kLastScheduleDate, _dayKey(now));
     checkDayRollover(notify: false);
@@ -158,6 +172,9 @@ class AppStore extends ChangeNotifier {
     _write(kFamily, familyMembers);
     _write(kStats, adherenceStats);
     _write(kNotifications, notifications);
+    _write(kVitals, vitals);
+    _write(kMedicalDocuments, medicalDocuments);
+    _write(kInsurancePolicies, insurancePolicies);
   }
 
   // MARK: - Day rollover (fix Q5 b; the Swift app never resets the schedule)
@@ -186,6 +203,14 @@ class AppStore extends ChangeNotifier {
   Medicine? medicineById(String id) {
     for (final m in medicines) {
       if (m.id == id) return m;
+    }
+    return null;
+  }
+
+  /// `latestVital(for:)` (DataStore.swift:449-451): first record of the type (newest first).
+  VitalRecord? latestVital(VitalType type) {
+    for (final v in vitals) {
+      if (v.type == type) return v;
     }
     return null;
   }

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../store/app_store.dart';
+import '../home/home_screen.dart';
 import '../schedule/schedule_screen.dart';
 import 'glass_dock.dart';
 import 'pending_screens.dart';
@@ -58,7 +59,7 @@ class MainShell extends StatelessWidget {
         return const PendingTab(title: 'Family Members', icon: Icons.groups_outlined, slice: 'S8', swiftFile: 'FamilySyncView.swift');
       case 0:
       default:
-        return const PendingTab(title: 'Home', icon: Icons.home_rounded, slice: 'S4', swiftFile: 'HomeDashboardView.swift');
+        return const HomeScreen();
     }
   }
 }

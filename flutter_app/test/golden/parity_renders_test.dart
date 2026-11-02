@@ -64,6 +64,18 @@ void main() {
     await snap('s3_splash');
   });
 
+  testWidgets('S4 Home (compare 01_home.jpg)', (tester) async {
+    await pumpApp(tester, const LaunchOptions(noSplash: true));
+    await tester.pumpAndSettle();
+    await snap('s4_home');
+  });
+
+  testWidgets('S4 Home dark', (tester) async {
+    await pumpApp(tester, const LaunchOptions(noSplash: true, dark: true));
+    await tester.pumpAndSettle();
+    await snap('s4_home_dark');
+  });
+
   testWidgets('S1 Schedule in the shell (compare 04_schedule.jpg)', (tester) async {
     await pumpApp(tester, const LaunchOptions(noSplash: true, tab: 1));
     await tester.pumpAndSettle();

@@ -82,6 +82,25 @@ class SeedData {
       FamilyMember(name: 'Aarav', relation: 'Brother', age: 10, primaryCondition: 'Allergy', avatarColorHex: 'F59E0B', notes: 'Avoid cold drinks and ice', medicationsCount: 1, phoneNumber: '+91 98400 77889'),
     ];
 
+    // DataStore.swift:855-874
+    vitals = [
+      VitalRecord(type: VitalType.heartRate, value: 72, date: now, status: 'Normal'),
+      VitalRecord(type: VitalType.heartRate, value: 75, date: now.subtract(const Duration(seconds: 86400)), status: 'Normal'),
+      VitalRecord(type: VitalType.heartRate, value: 70, date: now.subtract(const Duration(seconds: 172800)), status: 'Normal'),
+      VitalRecord(type: VitalType.heartRate, value: 78, date: now.subtract(const Duration(seconds: 259200)), status: 'Normal'),
+      VitalRecord(type: VitalType.heartRate, value: 72, date: now.subtract(const Duration(seconds: 345600)), status: 'Normal'),
+      VitalRecord(type: VitalType.bloodPressure, value: 118, secondaryValue: 76, date: now, status: 'Normal'),
+      VitalRecord(type: VitalType.bloodPressure, value: 120, secondaryValue: 78, date: now.subtract(const Duration(seconds: 86400)), status: 'Normal'),
+      VitalRecord(type: VitalType.bloodPressure, value: 116, secondaryValue: 74, date: now.subtract(const Duration(seconds: 172800)), status: 'Normal'),
+      VitalRecord(type: VitalType.bloodSugar, value: 92, date: now, status: 'Normal'),
+      VitalRecord(type: VitalType.bloodSugar, value: 96, date: now.subtract(const Duration(seconds: 86400)), status: 'Normal'),
+      VitalRecord(type: VitalType.bloodSugar, value: 89, date: now.subtract(const Duration(seconds: 172800)), status: 'Normal'),
+      VitalRecord(type: VitalType.temperature, value: 36.6, date: now, status: 'Normal'),
+      VitalRecord(type: VitalType.steps, value: 8240, date: now, status: 'Goal Met'),
+      VitalRecord(type: VitalType.sleep, value: 7.8, date: now, status: 'Restful'),
+      VitalRecord(type: VitalType.weight, value: 68.0, date: now, status: 'Logged'),
+    ];
+
     adherenceStats = [
       DayDoseStat(dayShort: 'Mon', takenCount: 3, totalCount: 3),
       DayDoseStat(dayShort: 'Tue', takenCount: 3, totalCount: 3),
@@ -104,6 +123,7 @@ class SeedData {
   late final List<Medicine> medicines;
   late final List<ScheduledDose> todaySchedule;
   late final List<FamilyMember> familyMembers;
+  late final List<VitalRecord> vitals;
   late final List<DayDoseStat> adherenceStats;
   late final List<AppNotification> notifications;
 }

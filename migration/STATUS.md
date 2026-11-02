@@ -1,6 +1,6 @@
 # Migration STATUS
 
-**Current phase:** 5, slice S3 (app shell) is committed; your review is pending (`05_slice_s3_shell.md`). S1 and S2 were approved. Next: S4 Home.
+**Current phase:** 5, slice S4 (Home) is committed; your review of S3 + S4 is pending (`05_slice_s3_shell.md`, `05_slice_s4_home.md`). Next: S5 Notification Center.
 **Project root:** `C:\Users\dsaro\Downloads\xcoderzzz-perf-smoothness\xcoderzzz-perf-smoothness\`
 **Branch:** `flutter-port`. `main` = `efa663b` (unmodified original). No remote.
 
@@ -15,6 +15,7 @@
 | 4 Slice S1 | `05_slice_s1_schedule.md`, `flutter_app/lib/{models,store,features/schedule}` | Analyze clean, 31/31 tests, phone ✓ + web ✓. Fixes Q5 a/b/c in place. **Approved by you** |
 | 5 Slice S2 | `05_slice_s2_add_medicine.md`, `features/schedule/add_medicine_sheet.dart`, `core/widgets/sheet_scaffold.dart` | Analyze clean, 37/37 tests, parity renders. Approved |
 | 5 Slice S3 | `05_slice_s3_shell.md`, `features/{shell,language,profile}`, `core/i18n` | 51 tests, renders, web Hindi ✓. Installed on phone (not launched). **Waiting for your check** |
+| 5 Slice S4 | `05_slice_s4_home.md`, `features/home`, `core/theme/ecg_heartbeat.dart` | 59 tests, renders, installed on phone. **Waiting for your check** |
 
 ## Phase 3 decisions
 - **UI imports:** `package:material_ui/material_ui.dart` everywhere. This is the standalone package from the official 3.47 opt-in guidance. There are no `package:flutter/material.dart` imports.

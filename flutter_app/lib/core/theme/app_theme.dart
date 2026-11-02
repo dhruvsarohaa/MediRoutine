@@ -65,21 +65,20 @@ class Palette {
   Color get promo => isDark ? const Color(0xFF231E14) : const Color(0xFFFFFBEB);
 }
 
-/// `.liquidGlass(...)` without iOS 26 (AppTheme.swift:98-133): 86% white / 82% navy card,
-/// a hairline highlight border and a soft shadow tinted by [accent].
+/// `.liquidGlass(...)` as iOS 26 draws it (AppTheme.swift:89-97, the path your screenshots show):
+/// glass card with a hairline highlight and a neutral shadow. iOS 26 ignores the accent colour,
+/// so [accent] is accepted for call-site parity but not drawn (the pre-iOS 26 tinted border at
+/// :98-133 is not what the screenshots show).
 BoxDecoration liquidGlassDecoration({double radius = 20, Color? accent, double elevation = 6, bool dark = false}) {
   return BoxDecoration(
     color: dark ? const Color(0xFF121828).withValues(alpha: 0.82) : Colors.white.withValues(alpha: 0.86),
     borderRadius: BorderRadius.circular(radius),
-    border: Border.all(
-      color: (accent ?? Colors.white).withValues(alpha: accent != null ? 0.4 : (dark ? 0.12 : 0.85)),
-      width: 1.1,
-    ),
+    border: Border.all(color: Colors.white.withValues(alpha: dark ? 0.12 : 0.85), width: 1.1),
     boxShadow: [
       BoxShadow(
-        color: (accent ?? Colors.black).withValues(alpha: dark ? 0.28 : 0.07),
+        color: Colors.black.withValues(alpha: dark ? 0.35 : 0.06),
         blurRadius: elevation * 2,
-        offset: Offset(0, elevation / 2 < 2 ? 2 : elevation / 2),
+        offset: Offset(0, elevation / 2),
       ),
     ],
   );
