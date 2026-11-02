@@ -42,9 +42,16 @@ class ApiClient {
     required this.baseUrl,
     http.Client? client,
     this.timeout = const Duration(seconds: 10),
+    this.authToken,
   }) : _client = client ?? http.Client();
 
-  final String baseUrl;
+  /// Where the backend is. Changes at runtime when the laptop publishes a new tunnel address to the
+  /// family (`config/backend`, tools/backend_tunnel.py).
+  String baseUrl;
+
+  /// Firebase ID token sent as `Authorization: Bearer ...` so a backend exposed through a tunnel only
+  /// answers this app's signed-in users. Null: no header.
+  Future<String?> Function()? authToken;
   final Duration timeout;
   final http.Client _client;
 
@@ -68,14 +75,16 @@ class ApiClient {
   }) async {
     final uri = Uri.parse('${baseUrl.replaceAll(RegExp(r'/+$'), '')}$path');
     final limit = timeout ?? this.timeout;
+    final token = await _token();
+    final auth = {if (token != null) 'Authorization': 'Bearer $token'};
     final http.Response response;
     try {
       response =
           await (requestBody == null
-                  ? _client.get(uri)
+                  ? _client.get(uri, headers: auth)
                   : _client.post(
                       uri,
-                      headers: {'Content-Type': 'application/json'},
+                      headers: {'Content-Type': 'application/json', ...auth},
                       body: jsonEncode(requestBody),
                     ))
               .timeout(limit);
@@ -101,6 +110,14 @@ class ApiClient {
       );
     }
     return body;
+  }
+
+  Future<String?> _token() async {
+    try {
+      return await authToken?.call();
+    } on Object {
+      return null; // offline sign-in problems: let the request go and the server answer 401
+    }
   }
 
   static Object? _decode(String text) {

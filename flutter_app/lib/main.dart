@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -59,13 +60,14 @@ Future<void> main() async {
       }
     },
   );
-  await _attachFamilySync(store);
+  final api = ApiClient(baseUrl: AppConfig.apiBaseUrl);
+  await _attachFamilySync(store, api);
   // After sync is attached, so the sample family is also deleted from the family's cloud copy.
   store.removeDemoFamilyOnce();
   runApp(
     MediRoutineApp(
       store: store,
-      api: ApiClient(baseUrl: AppConfig.apiBaseUrl),
+      api: api,
       launch: launch,
       navigatorKey: _appNavigatorKey,
     ),
@@ -74,7 +76,7 @@ Future<void> main() async {
 
 /// Family sync runs on Firebase, configured for Android only. Anywhere else (web) or when Firebase
 /// cannot start, the app works as before and the Family Sync sheet says it is unavailable.
-Future<void> _attachFamilySync(AppStore store) async {
+Future<void> _attachFamilySync(AppStore store, ApiClient api) async {
   if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
   try {
     await Firebase.initializeApp(
@@ -84,6 +86,15 @@ Future<void> _attachFamilySync(AppStore store) async {
       await SharedPreferences.getInstance(),
     );
     await store.attachSync(sync);
+    // Backend over the laptop's tunnel: use the address the family publishes, and prove who we are.
+    api.authToken = () async => FirebaseAuth.instance.currentUser?.getIdToken();
+    void useBackend() {
+      final url = sync.backendUrl;
+      if (url != null) api.baseUrl = url;
+    }
+
+    sync.addListener(useBackend);
+    useBackend();
   } on Object catch (e) {
     debugPrint('Family sync unavailable: $e');
   }

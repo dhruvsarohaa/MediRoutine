@@ -33,6 +33,10 @@ class FirestoreSyncService extends SyncService {
   String? _error;
   void Function(RemoteChange change)? _onRemote;
   final _subs = <StreamSubscription<QuerySnapshot<Map<String, dynamic>>>>[];
+  StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _configSub;
+  String? _backendUrl;
+  @override
+  String? get backendUrl => _backendUrl;
 
   /// JSON last known to be in the cloud for each record (what this phone sent or applied).
   final _known = <String, Map<String, String>>{};
@@ -174,12 +178,25 @@ class FirestoreSyncService extends SyncService {
       await s.cancel();
     }
     _subs.clear();
+    await _configSub?.cancel();
+    _configSub = null;
     _initialDone.clear();
     _fromCache.clear();
   }
 
   void _listen() {
     unawaited(_stop());
+    // The laptop's tunnel writes its current https address here (tools/backend_tunnel.py).
+    _configSub = _family.collection('config').doc('backend').snapshots().listen(
+      (doc) {
+        final url = doc.data()?['url'];
+        final next = url is String && url.startsWith('https://') ? url : null;
+        if (next == _backendUrl) return;
+        _backendUrl = next;
+        notifyListeners();
+      },
+      onError: (Object _) {},
+    );
     for (final name in syncedCollections.values) {
       _subs.add(
         _family

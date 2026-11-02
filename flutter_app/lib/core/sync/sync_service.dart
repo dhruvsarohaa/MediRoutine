@@ -60,6 +60,9 @@ abstract class SyncService extends ChangeNotifier {
   /// Last problem to show the user (null when fine).
   String? get lastError;
 
+  /// Backend address published to the family by the laptop's tunnel (null: none published).
+  String? get backendUrl => null;
+
   /// When a change from another phone last arrived (null: none yet since the app started).
   DateTime? get lastReceived => null;
 
