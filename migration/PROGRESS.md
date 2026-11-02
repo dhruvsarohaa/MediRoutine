@@ -5,7 +5,7 @@
 ## Now
 - **Builder:** Codex (took over from Claude after S7)
 - **Current slice:** S8 Family, awaiting owner review
-- **Current step:** S8 built, tested, rendered and installed; prepare commit. S1–S7 detailed checklist remains partially unverified.
+- **Current step:** S8 built, tested, rendered, installed and committed as `5c71924`; awaiting owner review. S1–S7 detailed checklist remains partially unverified.
 - **State of the repo:** initial branch and clean working tree verified; verification documentation in progress
 
 ## Slice board
@@ -19,7 +19,7 @@
 | S5 | Notification Center | done | `f56ac7e` | 66 | installed | yes |
 | S6 | Doctors + Vault | done | `14f3e83` | 81 | installed | yes |
 | S7 | Profile, vitals, simulated pulse + wearable | done | `f96b687` | 117 | installed | yes |
-| S8 | Family + member profile + OTP | awaiting review | pending | 124 passed, 1 skipped | installed, not launched | pending |
+| S8 | Family + member profile + OTP | awaiting review | `5c71924` | 124 passed, 1 skipped | installed, not launched | pending |
 | S9 | Emergency SOS | not started | | | | |
 | S10 | Govt Schemes, Insurance, Savings, Diet | not started | | | | |
 | S11 | Backend AI proxy + Voice assistant | not started | | | | |
@@ -36,6 +36,7 @@
 - None currently identified.
 
 ## Log (newest first)
+- 2026-11-02 (Codex): S8 committed as `5c71924` after staged secret-pattern scan; awaiting owner review.
 - 2026-11-02 (Codex): VERIFIED S8 debug APK installation returned Success; no launch. Slice documentation records profile audit and visual differences. Preparing secret scan and commit.
 - 2026-11-02 (Codex): VERIFIED analyze clean and full test suite 124 passed, 1 skipped. Building debug APK for requested phone install; profile checklist and slice documentation remain.
 - 2026-11-02 (Codex): VERIFIED five Family interaction tests; regenerated and inspected S8 renders. OTP and Add Member now use grouped sections and six OTP boxes; spacing and typography remain approximate. Running full checks next.
