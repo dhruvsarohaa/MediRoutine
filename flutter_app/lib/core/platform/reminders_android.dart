@@ -203,6 +203,31 @@ class AndroidReminderService implements ReminderService {
   }
 
   @override
+  Future<void> showNow({
+    required int id,
+    required String title,
+    required String body,
+  }) async {
+    final status = await this.status();
+    if (status.permission != ReminderPermission.granted) return;
+    await _plugin.show(
+      id: id,
+      title: title,
+      body: body,
+      notificationDetails: const NotificationDetails(
+        android: AndroidNotificationDetails(
+          _channelId,
+          'Medicine reminders',
+          channelDescription: 'Daily reminders for your scheduled doses',
+          importance: Importance.max,
+          priority: Priority.high,
+          playSound: true,
+        ),
+      ),
+    );
+  }
+
+  @override
   Future<void> dispose() async {
     _foregroundTicker?.cancel();
     for (final t in _timers) {

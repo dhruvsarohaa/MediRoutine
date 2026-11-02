@@ -5,7 +5,7 @@
 ## Now
 - **Builder:** Codex (took over from Claude after S7)
 - **Current slice:** S13 Notifications / reminders (owner review follow-up)
-- **Current step:** Scheduled Android reminder sound fix installed. VERIFIED code creates a new sound-enabled Android notification channel (`medicine_reminders_v2`) and avoids a second in-app chime on Android; `flutter analyze` is clean, arm64 debug APK built successfully in 46.5s, and `adb install -r` returned Success on `D6LJYHF6RWIBXWBI`. App not launched. Previous S13 full suite: 248 passed / 1 skipped; not rerun for this follow-up. Real scheduled delivery remains NOT RUN.
+- **Current step:** Fresh current-source web build succeeded. Chrome first pass reports zero console/network errors and Backend Health Check OK; completing missed Family/Savings/Voice interactions and repeating the screen pass in Edge. Android reminder follow-up remains installed, app not launched on phone.
 - **State of the repo:** VERIFIED branch `flutter-port`, follow-up started from clean HEAD `e5b5fae`.
 
 ## Slice board
@@ -36,6 +36,9 @@
 - None currently identified.
 
 ## Log (newest first)
+- 2026-11-03 (Codex): Owner requested Docker Compose check. Docker Desktop 4.97.0 is installed per-user; started its previously stopped engine. Compose check will use isolated project/ports because port 8000 already serves the native backend. Source inspection found Dockerfile copies `server.py` but not `ai.py` or `vision.py`, which it imports; runtime verification pending.
+- 2026-11-03 (Codex): VERIFIED Chrome first pass: Home, SOS, language, Notification Center, schemes, Vault/filter, Family list/OTP, insurance/e-card, diet, Schedule/Test Push prompt/Add Medicine, Doctors/booking, scanner, Profile/Log Vital/wearable/pulse/health check rendered; console/page errors, failed requests and HTTP errors = 0. Browser `fetch` to `http://localhost:8000/health` returned 200 and Backend Health Check displayed Backend OK. Refined clicks still needed for Family Add/Profile, savings and Voice before completing Chrome and repeating in Edge.
+- 2026-11-03 (Codex): Owner authorized Chrome/Edge runtime review. Starting a fresh web build because `main.dart` changed after the previous web compile; will serve `build/web`, navigate tabs and app flows from HANDOFF §11.5, collect console/network errors, and check CORS against the local backend. No phone interaction.
 - 2026-11-03 (Codex): VERIFIED `adb install -r build/app/outputs/flutter-apk/app-debug.apk` returned `Success` on `D6LJYHF6RWIBXWBI`. The app was not launched and no phone input was sent; waiting for owner to check a real scheduled reminder. Secret scan, final diff check and commit remain.
 - 2026-11-03 (Codex): VERIFIED revised `flutter build apk --debug --target-platform android-arm64` succeeded (46.5s) with process-local JDK 21 and Android SDK. Installing this build on `D6LJYHF6RWIBXWBI` next; app will not be launched.
 - 2026-11-03 (Codex): S13 sound follow-up: VERIFIED cause path in code: Fire Test also played an app-level `SystemSound.alert`, while scheduled reminders relied on Android's persistent notification channel. Changed channel ID to `medicine_reminders_v2` with `playSound: true`; Android foreground callback now speaks without adding a duplicate chime. `dart format` completed; `flutter analyze` clean. APK build/install, staged secret scan and commit pending; no tests rerun and no device launch/input.
@@ -118,3 +121,15 @@
 - 2026-11-02 (Codex): VERIFIED `flutter analyze` clean and `flutter test` 117 passed, 1 skipped. FAILED S5 checklist: conditional expiry renewal in `flutter_app/lib/store/app_store.dart:448`; stopped before S8 as requested. Remaining checklist and runtime checks NOT RUN / UNVERIFIED.
 - 2026-11-02 (Codex): VERIFIED initial branch `flutter-port` and clean working tree. S1-S7 verification in progress; next run Flutter checks and checklist.
 - 2026-11-02 (Claude): S7 approved by the owner; handoff, AGENTS.md, start prompt and reference index written; new reference image `20_scanner_import_all_partial.jpg` and a video registered. Next: Codex verifies S1-S7, then S8.
+
+## Firebase setup and Docker check (Claude, 2026-11-03)
+- VERIFIED: Firebase CLI is signed in and lists project `dhruv-a7fec`. `google-services.json` matches project `dhruv-a7fec` and package `com.mediroutine.mediroutine`.
+- VERIFIED: `flutterfire configure --platforms=android` generated `flutter_app/lib/firebase_options.dart` and `firebase.json`, and added the `com.google.gms.google-services` Gradle plugin to `android/settings.gradle.kts` and `android/app/build.gradle.kts`. Nothing is committed: the owner decides whether the config files are tracked. No family health data has been uploaded.
+- NOT RUN: Android build with the new Gradle plugin; `firebase_core`/Firestore packages are not added yet. Owner has NOT yet approved storing family health data in Firebase.
+- VERIFIED: with the Compose override mounting `ai.py` and `vision.py`, the API answered `/health` ok on port 18000 with `graph_db: falkordb`. Original `Backend/Dockerfile` omits those two files, so a proposed diff is still needed. Isolated project `mr-compose-check` (containers, volume, network) was removed with `compose down -v`.
+
+## Family sync (Claude, 2026-11-03) — owner approved storing family data in Firebase
+- Built: `lib/core/sync/` (SyncService interface, Firestore implementation with anonymous sign-in), store hooks in `AppStore` (`_write` pushes shared collections; remote changes applied without echo), Family screen "Family sync" card + `family_sync_sheet.dart`, `firestore.rules`, `showNow` on `ReminderService` for "X took Y" notifications. Shared: medicines, schedule (doses), family members, emergency contacts.
+- VERIFIED (automated, no network): 280+ tests incl. two-phone store tests with an in-memory cloud and the sheet widget tests.
+- VERIFIED (live, 2026-11-03): rules published to `dhruv-a7fec`; anonymous sign-in works; REST check with 3 throwaway users: creator makes family, member read/write ok, non-member read/write/list denied (403), joiner can add only themself, outsider cannot replace members, app cannot delete a family.
+- NOT RUN: two real phones syncing; the Android listener path (`FirestoreSyncService`) has no automated test. Push to a fully closed app needs a server sender (not built). Config files (`google-services.json`, `firebase_options.dart`, `firebase.json`) deliberately not committed pending owner decision.

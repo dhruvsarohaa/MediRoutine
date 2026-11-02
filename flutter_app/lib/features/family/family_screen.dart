@@ -8,6 +8,7 @@ import '../../core/widgets/form_section.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../models/family_member.dart';
 import '../../store/app_store.dart';
+import 'family_sync_sheet.dart';
 
 InputDecoration _plainInput(String hint) => InputDecoration(
   hintText: hint,
@@ -130,6 +131,7 @@ class FamilyScreen extends StatelessWidget {
             style: TextStyle(color: p.secondary),
           ),
           const SizedBox(height: 22),
+          const FamilySyncCard(),
           for (final member in store.familyMembers) ...[
             Container(
               margin: const EdgeInsets.only(bottom: 14),

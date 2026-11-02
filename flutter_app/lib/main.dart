@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -12,12 +13,15 @@ import 'core/platform/reminder_alert.dart';
 import 'core/platform/reminders.dart';
 import 'core/platform/reminders_android.dart';
 import 'core/platform/reminders_web.dart';
+import 'core/sync/firestore_sync_service.dart';
+import 'core/sync/sync_service.dart';
 import 'core/theme/app_theme.dart';
 import 'features/notifications/in_tab_reminder_prompt.dart';
 import 'features/schedule/add_medicine_sheet.dart';
 import 'features/emergency/emergency_sheet.dart';
 import 'features/shell/main_shell.dart';
 import 'features/shell/splash_screen.dart';
+import 'firebase_options.dart';
 import 'store/app_store.dart';
 
 final GlobalKey<NavigatorState> _appNavigatorKey = GlobalKey<NavigatorState>();
@@ -55,6 +59,7 @@ Future<void> main() async {
       }
     },
   );
+  await _attachFamilySync(store);
   runApp(
     MediRoutineApp(
       store: store,
@@ -63,6 +68,23 @@ Future<void> main() async {
       navigatorKey: _appNavigatorKey,
     ),
   );
+}
+
+/// Family sync runs on Firebase, configured for Android only. Anywhere else (web) or when Firebase
+/// cannot start, the app works as before and the Family Sync sheet says it is unavailable.
+Future<void> _attachFamilySync(AppStore store) async {
+  if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+  try {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+    final SyncService sync = FirestoreSyncService(
+      await SharedPreferences.getInstance(),
+    );
+    await store.attachSync(sync);
+  } on Object catch (e) {
+    debugPrint('Family sync unavailable: $e');
+  }
 }
 
 /// `MediRoutineApp` (MediRoutineApp.swift): splash, then `MainTabView`; colour scheme forced by

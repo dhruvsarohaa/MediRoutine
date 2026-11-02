@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../core/i18n/language_manager.dart';
 import '../core/platform/haptics.dart';
 import '../core/platform/reminders.dart';
+import '../core/sync/sync_service.dart';
 import '../core/util/dates.dart';
 import '../models/app_language.dart';
 import '../models/app_notification.dart';
@@ -218,8 +219,167 @@ class AppStore extends ChangeNotifier {
     }
   }
 
-  void _write(String key, List<dynamic> items) =>
-      _prefs.setString(key, jsonEncode(items.map((e) => e.toJson()).toList()));
+  void _write(String key, List<dynamic> items) {
+    final json = [for (final e in items) e.toJson() as Map<String, dynamic>];
+    _prefs.setString(key, jsonEncode(json));
+    // Every save of a shared collection goes to the family too (not while applying their change).
+    final shared = syncedCollections[key];
+    if (shared != null && !_applyingRemote) _sync.push(shared, json);
+  }
+
+  // MARK: - Family sync (SyncService)
+
+  SyncService _sync = NoopSyncService();
+  SyncService get sync => _sync;
+  bool _applyingRemote = false;
+
+  /// Connects family sync. Changes saved on this phone are sent to the family, and changes from other
+  /// phones are applied here (and shown as a notification when someone takes a dose).
+  Future<void> attachSync(SyncService service) async {
+    _sync.removeListener(notifyListeners);
+    _sync = service;
+    _sync.addListener(notifyListeners);
+    await service.start(onRemote: applyRemoteChange);
+  }
+
+  /// Creates a family from what this phone holds and returns its invite code.
+  Future<String> createFamily() async {
+    final code = await _sync.createFamily({
+      for (final e in syncedCollections.entries) e.value: _jsonOf(e.key),
+    });
+    notifyListeners();
+    return code;
+  }
+
+  /// Joins a family: this phone's medicines, schedule, family members and emergency contacts are
+  /// replaced by the family's.
+  Future<void> joinFamily(String code) async {
+    final remote = await _sync.joinFamily(code);
+    _applyingRemote = true;
+    try {
+      medicines = _decode(remote['medicines'], Medicine.fromJson);
+      todaySchedule = _decode(remote['schedule'], ScheduledDose.fromJson)
+        ..sort((a, b) => a.scheduledTime.compareTo(b.scheduledTime));
+      familyMembers = _decode(remote['family'], FamilyMember.fromJson);
+      emergencyContacts = _decode(
+        remote['contacts'],
+        EmergencyContact.fromJson,
+      );
+      updateAdherence();
+      _write(kMedicines, medicines);
+      _write(kSchedule, todaySchedule);
+      _write(kFamily, familyMembers);
+      _write(kContacts, emergencyContacts);
+    } finally {
+      _applyingRemote = false;
+    }
+    notifyListeners();
+  }
+
+  Future<void> leaveFamily() async {
+    await _sync.leaveFamily();
+    notifyListeners();
+  }
+
+  List<Map<String, dynamic>> _jsonOf(String key) {
+    final list = switch (key) {
+      kMedicines => medicines,
+      kSchedule => todaySchedule,
+      kFamily => familyMembers,
+      _ => emergencyContacts,
+    };
+    return [
+      for (final e in list) (e as dynamic).toJson() as Map<String, dynamic>,
+    ];
+  }
+
+  List<T> _decode<T>(
+    List<Map<String, dynamic>>? records,
+    T Function(Map<String, dynamic>) fromJson,
+  ) => [for (final r in records ?? const []) fromJson(r)];
+
+  /// Applies records that changed on another phone.
+  @visibleForTesting
+  void applyRemoteChange(RemoteChange c) {
+    _applyingRemote = true;
+    final taken = <String>[];
+    try {
+      switch (c.collection) {
+        case 'medicines':
+          _merge(medicines, c, Medicine.fromJson, (m) => m.id, kMedicines);
+        case 'schedule':
+          final before = {for (final d in todaySchedule) d.id: d.isTaken};
+          _merge(
+            todaySchedule,
+            c,
+            ScheduledDose.fromJson,
+            (d) => d.id,
+            kSchedule,
+          );
+          todaySchedule.sort(
+            (a, b) => a.scheduledTime.compareTo(b.scheduledTime),
+          );
+          for (final d in todaySchedule) {
+            if (d.isTaken && before[d.id] == false) {
+              taken.add('${d.assignedMemberName} took ${d.medicineName}');
+            }
+          }
+          updateAdherence();
+        case 'family':
+          _merge(familyMembers, c, FamilyMember.fromJson, (m) => m.id, kFamily);
+        case 'contacts':
+          _merge(
+            emergencyContacts,
+            c,
+            EmergencyContact.fromJson,
+            (e) => e.id,
+            kContacts,
+          );
+        default:
+          return;
+      }
+    } finally {
+      _applyingRemote = false;
+    }
+    notifyListeners();
+    if (!c.initial) {
+      for (final text in taken) {
+        unawaited(
+          _reminders.showNow(
+            id: reminderIdFor(text),
+            title: 'Family update',
+            body: text,
+          ),
+        );
+      }
+    }
+  }
+
+  void _merge<T>(
+    List<T> local,
+    RemoteChange c,
+    T Function(Map<String, dynamic>) fromJson,
+    String Function(T) idOf,
+    String key,
+  ) {
+    for (final id in c.removedIds) {
+      local.removeWhere((e) => idOf(e) == id);
+    }
+    final applied = <String, String>{};
+    for (final record in c.upserts) {
+      final item = fromJson(record);
+      final i = local.indexWhere((e) => idOf(e) == idOf(item));
+      if (i >= 0) {
+        local[i] = item;
+      } else {
+        local.add(item);
+      }
+      applied[idOf(item)] = jsonEncode((item as dynamic).toJson());
+    }
+    _write(key, local);
+    // What this phone now holds for these records, so they are not sent back.
+    _sync.acknowledge(syncedCollections[key]!, applied);
+  }
 
   void _saveAll() {
     _write(kMedicines, medicines);

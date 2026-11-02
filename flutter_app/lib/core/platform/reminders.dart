@@ -171,6 +171,14 @@ abstract class ReminderService {
   /// Shows [reminder] after [delay] (the "Fire Real Notification" / "Test Push" buttons).
   Future<void> fireTest(ReminderRequest reminder, Duration delay);
 
+  /// Shows a plain notification right now (family sync: "Ayush took Paracetamol"). Does nothing where
+  /// the platform cannot show one.
+  Future<void> showNow({
+    required int id,
+    required String title,
+    required String body,
+  });
+
   Future<void> dispose();
 }
 
@@ -178,6 +186,7 @@ abstract class ReminderService {
 class NoopReminderService implements ReminderService {
   final scheduled = <List<ReminderRequest>>[];
   final tests = <ReminderRequest>[];
+  final shown = <({String title, String body})>[];
 
   @override
   Future<void> init({
@@ -199,6 +208,13 @@ class NoopReminderService implements ReminderService {
   @override
   Future<void> fireTest(ReminderRequest reminder, Duration delay) async =>
       tests.add(reminder);
+
+  @override
+  Future<void> showNow({
+    required int id,
+    required String title,
+    required String body,
+  }) async => shown.add((title: title, body: body));
 
   @override
   Future<void> dispose() async {}

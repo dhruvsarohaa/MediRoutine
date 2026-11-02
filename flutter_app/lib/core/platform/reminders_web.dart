@@ -49,6 +49,13 @@ class InTabReminderService implements ReminderService {
   }
 
   @override
+  Future<void> showNow({
+    required int id,
+    required String title,
+    required String body,
+  }) async {}
+
+  @override
   Future<void> dispose() async {
     _ticker?.cancel();
     for (final t in _timers) {
