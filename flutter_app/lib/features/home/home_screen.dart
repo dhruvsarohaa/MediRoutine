@@ -17,6 +17,7 @@ import '../../store/app_store.dart';
 import '../language/language_sheet.dart';
 import '../notifications/notification_center_sheet.dart';
 import '../profile/pulse_scanner_sheet.dart';
+import '../voice/voice_assistant_sheet.dart';
 import '../schedule/dose_row_card.dart';
 import 'heartbeat_card.dart';
 
@@ -49,13 +50,6 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   /// Screens that are ported in later slices: say which one instead of doing nothing.
-  void _later(String what, String slice) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text('$what arrives in slice $slice of the port.')),
-      );
-  }
 
   /// Take Now → toggle + "Dose Confirmed" alert (:266-270, :511-515).
   Future<void> _takeNow(AppStore store, ScheduledDose next) async {
@@ -302,7 +296,7 @@ class _HomeScreenState extends State<HomeScreen> {
             child: _AskVoiceButton(
               onTap: () {
                 Haptics.medium();
-                _later('Voice Assistant', 'S11');
+                showVoiceAssistant(context);
               },
             ),
           ),

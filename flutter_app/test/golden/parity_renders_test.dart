@@ -8,7 +8,12 @@ import 'dart:math';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:mediroutine/core/api/ai_api.dart';
 import 'package:mediroutine/core/api/api_client.dart';
+import 'package:mediroutine/features/voice/voice_assistant_controller.dart';
+import 'package:mediroutine/features/voice/voice_assistant_sheet.dart';
+import 'package:mediroutine/features/voice/voice_platform.dart';
 import 'package:mediroutine/core/config/launch_options.dart';
 import 'package:mediroutine/core/platform/emergency_location.dart';
 import 'package:mediroutine/features/emergency/emergency_sheet.dart';
@@ -61,6 +66,42 @@ Future<void> loadAppFonts() async {
       break;
     }
   }
+}
+
+class _GoldenApi extends AiApi {
+  _GoldenApi() : super(ApiClient(baseUrl: 'http://fake'));
+
+  @override
+  Future<AssistantReply> chat({
+    required String question,
+    required List<ChatTurn> history,
+    required String languageCode,
+  }) async => const AssistantReply(
+    answer: 'Paracetamol is generally taken with water. Ask your pharmacist if you are unsure about timing with other medicines.',
+    category: 'General Health',
+    isEmergency: false,
+    action: 'Ask your pharmacist',
+    languageCode: 'en-IN',
+  );
+}
+
+class _GoldenRecorder implements VoiceRecorder {
+  @override
+  Future<bool> start(void Function(Uint8List pcm) onData) async => true;
+
+  @override
+  Future<void> stop() async {}
+}
+
+class _GoldenSpeaker implements VoiceSpeaker {
+  @override
+  Future<bool> speak(String t, String l, void Function() d) async => false;
+
+  @override
+  Future<void> stop() async {}
+
+  @override
+  Future<void> dispose() async {}
 }
 
 void main() {
@@ -416,5 +457,34 @@ void main() {
     showWristbandSheet(tester.element(find.byType(MainShell)));
     await tester.pumpAndSettle();
     await snap('s7_wearable');
+  });
+
+  testWidgets('S11 Voice assistant (compare 19_voice_assistant.jpg)', (
+    tester,
+  ) async {
+    await pumpApp(tester, const LaunchOptions(noSplash: true));
+    await tester.pumpAndSettle();
+    final c = VoiceAssistantController(
+      api: _GoldenApi(),
+      recorder: _GoldenRecorder(),
+      speaker: _GoldenSpeaker(),
+      language: store.currentLanguage,
+      onInteraction: store.addVoiceInteraction,
+    );
+    addTearDown(c.dispose);
+    showVoiceAssistant(tester.element(find.byType(MainShell)), controller: c);
+    await tester.pumpAndSettle();
+    await snap('s11_voice');
+    await tester.enterText(
+      find.byKey(const Key('voice-input')),
+      'Can I take paracetamol after food?',
+    );
+    await tester.tap(find.byKey(const Key('voice-send')));
+    await tester.pumpAndSettle();
+    await snap('s11_voice_answer');
+    await tester.tap(find.byKey(const Key('voice-mic')));
+    await tester.pump();
+    await tester.pump();
+    await snap('s11_voice_listening');
   });
 }

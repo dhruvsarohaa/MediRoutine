@@ -19,6 +19,7 @@ import '../models/medical_document.dart';
 import '../models/medicine.dart';
 import '../models/scheduled_dose.dart';
 import '../models/vital.dart';
+import '../models/voice_interaction.dart';
 import '../models/wristband.dart';
 import '../models/welfare.dart';
 import 'welfare_seed_data.dart';
@@ -51,6 +52,7 @@ class AppStore extends ChangeNotifier {
   static const kVitals = 'mr_vitals';
   static const kMedicalDocuments = 'mr_medicalDocuments';
   static const kInsurancePolicies = 'mr_insurancePolicies';
+  static const kVoiceInteractions = 'mr_voiceInteractions';
   static const kLastScheduleDate =
       'mr_lastScheduleDate'; // new: day-rollover fix (Q5 b)
 
@@ -64,6 +66,7 @@ class AppStore extends ChangeNotifier {
   List<DoctorAppointment> appointments = [];
   List<VitalRecord> vitals = [];
   List<MedicalDocument> medicalDocuments = []; // screens: S6 (Vault)
+  List<VoiceHealthInteraction> voiceInteractions = []; // newest first, as Swift
   List<HealthInsurancePolicy> insurancePolicies =
       []; // screens: S10 (Insurance)
   int unreadNotificationsCount = 3;
@@ -186,6 +189,9 @@ class AppStore extends ChangeNotifier {
     medicalDocuments =
         _read(kMedicalDocuments, MedicalDocument.fromJson) ??
         seedMedicalDocuments(now);
+    voiceInteractions =
+        _read(kVoiceInteractions, VoiceHealthInteraction.fromJson) ??
+        seedVoiceInteractions(now);
     insurancePolicies =
         _read(kInsurancePolicies, HealthInsurancePolicy.fromJson) ??
         seedInsurancePolicies(now);
@@ -224,6 +230,7 @@ class AppStore extends ChangeNotifier {
     _write(kVitals, vitals);
     _write(kMedicalDocuments, medicalDocuments);
     _write(kInsurancePolicies, insurancePolicies);
+    _write(kVoiceInteractions, voiceInteractions);
   }
 
   // MARK: - Day rollover (fix Q5 b; the Swift app never resets the schedule)
@@ -266,6 +273,14 @@ class AppStore extends ChangeNotifier {
       if (v.type == type) return v;
     }
     return null;
+  }
+
+  /// Voice assistant history (`onInteraction`, VoiceHealthAssistantView.swift:176-179): newest first.
+  void addVoiceInteraction(VoiceHealthInteraction interaction) {
+    voiceInteractions.insert(0, interaction);
+    interaction.isEmergencyWarning ? Haptics.warning() : Haptics.success();
+    _write(kVoiceInteractions, voiceInteractions);
+    notifyListeners();
   }
 
   /// `addVital` (DataStore.swift:380-392): status is calculated from the value, newest first.

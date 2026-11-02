@@ -53,21 +53,44 @@ class ApiClient {
     return HealthStatus.fromJson(json);
   }
 
-  Future<Map<String, dynamic>> _getJson(String path) async {
+  /// `POST` a JSON body and return the JSON object response (used by the AI proxy, whose
+  /// calls can take longer than the default [timeout]).
+  Future<Map<String, dynamic>> postJson(
+    String path,
+    Map<String, dynamic> body, {
+    Duration? timeout,
+  }) => _getJson(path, requestBody: body, timeout: timeout);
+
+  Future<Map<String, dynamic>> _getJson(
+    String path, {
+    Map<String, dynamic>? requestBody,
+    Duration? timeout,
+  }) async {
     final uri = Uri.parse('${baseUrl.replaceAll(RegExp(r'/+$'), '')}$path');
+    final limit = timeout ?? this.timeout;
     final http.Response response;
     try {
-      response = await _client.get(uri).timeout(timeout);
+      response =
+          await (requestBody == null
+                  ? _client.get(uri)
+                  : _client.post(
+                      uri,
+                      headers: {'Content-Type': 'application/json'},
+                      body: jsonEncode(requestBody),
+                    ))
+              .timeout(limit);
     } on TimeoutException {
-      throw ApiException('Timed out after ${timeout.inSeconds}s reaching $uri');
+      throw ApiException('Timed out after ${limit.inSeconds}s reaching $uri');
     } on http.ClientException catch (error) {
       throw ApiException('Could not reach $uri: ${error.message}');
     }
 
-    final Object? body = _decode(response.body);
+    // FastAPI sends `application/json` without a charset; always read it as UTF-8 (Hindi, Tamil, ...).
+    final text = utf8.decode(response.bodyBytes, allowMalformed: true);
+    final Object? body = _decode(text);
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw ApiException(
-        _errorDetail(body, response.body),
+        _errorDetail(body, text),
         statusCode: response.statusCode,
       );
     }

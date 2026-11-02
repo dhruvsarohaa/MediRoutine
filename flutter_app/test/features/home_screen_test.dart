@@ -176,15 +176,12 @@ void main() {
     },
   );
 
-  testWidgets('screens from later slices say which slice brings them', (
-    tester,
-  ) async {
+  testWidgets('Ask Voice opens the voice assistant', (tester) async {
     await pumpHome(tester);
-    for (final (key, slice) in [('home-ask-voice', 'S11')]) {
-      await tester.tap(find.byKey(Key(key)));
-      await tester.pump();
-      expect(find.textContaining('slice $slice'), findsOneWidget, reason: key);
-    }
+    await tester.tap(find.byKey(const Key('home-ask-voice')));
+    await tester.pumpAndSettle();
+    expect(find.text('Ask by Voice'), findsOneWidget);
+    expect(find.text('MediRoutine Voice AI'), findsOneWidget);
   });
 
   testWidgets('Home SOS entry opens Emergency Help', (tester) async {

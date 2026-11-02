@@ -4,7 +4,7 @@
 
 ## Now
 - **Builder:** Codex (took over from Claude after S7)
-- **Current slice:** S11 Voice assistant; Backend diff awaiting owner approval
+- **Current slice:** S11 Voice assistant, built; awaiting owner phone check and approval
 - **Current step:** S10 complete; analyze clean, full suite 164 passed / 1 skipped, six S10 render cases passed. Android/web builds and USB reinstall succeeded without launch. Staged secret scan and whitespace checks clean; committing this slice, then waiting for owner approval.
 - **State of the repo:** VERIFIED branch `flutter-port`, clean at start of S10.
 
@@ -22,7 +22,7 @@
 | S8 | Family + member profile + OTP | approved | `77001a5` | 126 passed, 1 skipped | reinstalled, not launched | yes |
 | S9 | Emergency SOS | approved | `b56aaeb` | 147 passed, 1 skipped | installed, not launched | yes |
 | S10 | Govt Schemes, Insurance, Savings, Diet | complete; awaiting approval | this slice commit | 164 passed, 1 skipped | reinstalled, not launched | pending |
-| S11 | Backend AI proxy + Voice assistant | not started | | | | |
+| S11 | Backend AI proxy + Voice assistant | awaiting review | this commit | 195 + 22 pytest | installed, not launched | pending |
 | S12 | Prescription scanner | not started | | | | |
 | S13 | Notifications (Android reminders) | not started | | | | |
 | Hardening | Browsers, CORS, run guide, Docker | not started | | | | |
@@ -36,6 +36,7 @@
 - None currently identified.
 
 ## Log (newest first)
+- 2026-11-03 (Claude): S11 Flutter voice assistant built. VERIFIED: flutter analyze clean, flutter test 195 passed / 1 skipped, pytest 22 passed, APK + web builds OK, APK installed on the phone with `adb reverse 8000` (not launched). Real keys (Backend/.env, git-ignored): /ai/chat answered in all 10 languages, Hindi chest-pain flagged Emergency, /ai/transcribe returned the exact English sentence. Fixed a Latin-1 decoding bug in ApiClient. NOT RUN: mic, speech output and language voices on the phone. S11 awaiting owner phone check and approval.
 - 2026-11-03 (Claude): Owner approved the Backend AI proxy diff; APPLIED via `git apply` (Backend/ai.py, tests/test_ai.py new; server.py, requirements.txt, .env.example edited). VERIFIED 22 pytest tests pass in the real Backend folder. Real provider calls NOT RUN (no keys). Next: Flutter voice assistant.
 - 2026-11-03 (Claude): Owner approved S10 (7f3a9a6 + f5cb87e) and started S11. Wrote the Backend AI proxy as migration/proposed/backend_ai_proxy.diff (ai.py with /ai/chat + /ai/transcribe, server.py include_router, httpx in requirements, .env.example, tests/test_ai.py). VERIFIED in a scratch copy: 22 pytest tests pass (no network, fake keys), server imports with the router, `git apply --check` OK. NOT APPLIED: Backend/ is untouched until the owner approves. Real Groq/Gemini calls NOT RUN (no keys). Next: Flutter voice assistant against this contract.
 - 2026-11-03 (Claude): Took over from Codex (tokens exhausted). Independently re-ran S10 state: analyze clean; full suite had 1 FAILURE (schedule_screen_test 'shows the seeded doses'), not 164 clean as claimed. Cause: dose_row_card.dart used the real clock for isExpiringSoon while the test pins 2026-10-27, so it broke on 2026-11-03. Fixed to use store.now; full suite now VERIFIED 164 passed / 1 skipped, analyze clean. S10 owner approval still pending.
