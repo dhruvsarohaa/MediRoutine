@@ -1,6 +1,6 @@
 # Migration STATUS
 
-**Current phase:** 3 (Flutter skeleton) is **complete**. Web and your Android phone (RMX5110, Android 16) both show a successful `/health` call (VERIFIED). Waiting for your "approved" to start Phase 4 (slice S1: core models, store, persistence, Schedule).
+**Current phase:** 4 (first slice, S1 Schedule) is built and verified on the phone and web. Waiting for you to tick the parity checklist in `05_slice_s1_schedule.md` §6 and approve, before slice S2 (Add Medicine).
 **Project root:** `C:\Users\dsaro\Downloads\xcoderzzz-perf-smoothness\xcoderzzz-perf-smoothness\`
 **Branch:** `flutter-port`. `main` = `efa663b` (unmodified original). No remote.
 
@@ -12,13 +12,16 @@
 | 2 Inventory/plan | `02_swift_inventory.md`, `03_port_plan.md` | Done, all questions answered |
 | Setup | `setup_prereqs.md` | VS Code-only workflow, no Android Studio. Toolchain ready |
 | 3 Skeleton | `04_flutter_skeleton.md`, `flutter_app/`, `.vscode/` | Analyze clean, 7/7 tests, web ✓ and phone ✓ against the backend (screenshots in `screenshots/flutter/`) |
+| 4 Slice S1 | `05_slice_s1_schedule.md`, `flutter_app/lib/{models,store,features/schedule}` | Analyze clean, 31/31 tests, phone ✓ + web ✓. Fixes Q5 a/b/c in place. **Waiting for your parity check** |
 
 ## Phase 3 decisions
 - **UI imports:** `package:material_ui/material_ui.dart` everywhere. This is the standalone package from the official 3.47 opt-in guidance. There are no `package:flutter/material.dart` imports.
 - **App id:** `com.mediroutine.mediroutine`. Dart package: `mediroutine`.
 - **Base URL:** `--dart-define API_BASE_URL`, default `http://localhost:8000` (web, and the phone via `adb reverse`). The phone over Wi-Fi uses the LAN IP.
 - **Android network access:** `INTERNET` in the main manifest. Cleartext HTTP in the **debug** manifest only.
-- **Packages so far:** `material_ui`, `http`. `provider` and `shared_preferences` are added in S1.
+- **Packages so far:** `material_ui`, `http`, `provider`, `shared_preferences`, `intl`, `uuid`.
+- S1: Schedule is the home screen until the app shell (S3). The Phase 3 backend-check screen stays in code and tests.
+- S1: drawn pill/capsule icons (Material has none). The font is the device default; a rounded font is pending your decision.
 
 ## Decisions
 - 2026-11-02: `git init -b main` (approved). All migration work happens on `flutter-port`.

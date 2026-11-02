@@ -1,0 +1,50 @@
+import 'package:material_ui/material_ui.dart';
+
+/// Colours from `enum AppTheme` (Services/AppTheme.swift:3-79).
+class AppColors {
+  const AppColors._();
+
+  static const primaryRed = Color(0xFFEB2D4B); // :5
+  static const primaryGradientStart = Color(0xFFFF415F); // :6
+  static const primaryGradientEnd = Color(0xFFD71E3C); // :7
+  static const cyberCyan = Color(0xFF00DCFF); // :10
+  static const neonGreen = Color(0xFF10DC82); // :11
+  static const quantumPurple = Color(0xFFA855F7); // :12
+  static const electricAmber = Color(0xFFFBAF1E); // :13
+  static const cardBackgroundDark = Color(0xFF121826); // :17
+  static const screenBackgroundLight = Color(0xFFF6F8FC); // :19
+  static const screenBackgroundDark = Color(0xFF0A0E18); // :20
+  static const alertOrange = Color(0xFFF97316); // :23
+
+  /// SwiftUI `.secondary` label colour (iOS: #3C3C43 at 60% in light mode).
+  static const secondaryLight = Color(0x993C3C43);
+
+  static const heroRedGradient = LinearGradient(
+    colors: [primaryGradientStart, primaryGradientEnd],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
+
+  static Color fromHex(String hex) => Color(int.parse('FF${hex.replaceAll('#', '')}', radix: 16));
+}
+
+/// Light-mode approximation of `.liquidGlass(...)` (AppTheme.swift:98-133): white 86% card,
+/// a hairline highlight border and a soft shadow tinted by [accent].
+BoxDecoration liquidGlassDecoration({double radius = 20, Color? accent, double elevation = 6}) {
+  return BoxDecoration(
+    color: Colors.white.withValues(alpha: 0.86),
+    borderRadius: BorderRadius.circular(radius),
+    border: Border.all(color: (accent ?? Colors.white).withValues(alpha: accent == null ? 0.85 : 0.4), width: 1.1),
+    boxShadow: [
+      BoxShadow(
+        color: (accent ?? Colors.black).withValues(alpha: 0.07),
+        blurRadius: elevation * 2,
+        offset: Offset(0, elevation / 2 < 2 ? 2 : elevation / 2),
+      ),
+    ],
+  );
+}
+
+/// SwiftUI `.font(.system(size:weight:design: .monospaced))`.
+TextStyle mono(double size, FontWeight weight, Color color) =>
+    TextStyle(fontFamily: 'monospace', fontFamilyFallback: const ['Courier New', 'Courier'], fontSize: size, fontWeight: weight, color: color);

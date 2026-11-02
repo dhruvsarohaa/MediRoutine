@@ -1,0 +1,155 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mediroutine/models/app_notification.dart';
+import 'package:mediroutine/store/app_store.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  // Tuesday 27 Oct 2026, 14:07 (the date in your iOS screenshot).
+  var clock = DateTime(2026, 10, 27, 14, 7);
+
+  Future<AppStore> freshStore([Map<String, Object> initial = const {}]) async {
+    SharedPreferences.setMockInitialValues(initial);
+    final prefs = await SharedPreferences.getInstance();
+    return AppStore(prefs, clock: () => clock)..load();
+  }
+
+  Future<AppStore> reopen() async => AppStore(await SharedPreferences.getInstance(), clock: () => clock)..load();
+
+  setUp(() => clock = DateTime(2026, 10, 27, 14, 7));
+
+  test('first launch seeds the iOS demo data', () async {
+    final store = await freshStore();
+    expect(store.medicines.map((m) => m.name), ['Paracetamol', 'Vitamin D3', 'Atorvastatin', 'Metformin']);
+    expect(store.todaySchedule.map((d) => d.timeString), ['08:00 AM', '12:30 PM', '06:00 PM', '09:30 PM']);
+    expect(store.todaySchedule.where((d) => d.isTaken).length, 1);
+    expect(store.familyMembers.map((m) => m.name), ['Rohan', 'Sunita', 'Ayush', 'Aarav']);
+    expect(store.unreadNotificationsCount, 3);
+  });
+
+  test('toggle taken consumes quantityPerDose; untoggle restores it', () async {
+    final store = await freshStore();
+    final dose = store.todaySchedule[1]; // Vitamin D3, stock 15
+    final med = store.medicineById(dose.medicineId)!;
+
+    store.toggleDoseTaken(dose.id);
+    expect(dose.isTaken, isTrue);
+    expect(dose.takenAt, clock);
+    expect(med.stockCount, 14);
+
+    store.toggleDoseTaken(dose.id);
+    expect(dose.isTaken, isFalse);
+    expect(dose.takenAt, isNull);
+    expect(med.stockCount, 15);
+  });
+
+  test('taking a low-stock medicine adds one low-stock notification, not duplicates', () async {
+    final store = await freshStore();
+    final atorva = store.todaySchedule[2];
+    final med = store.medicineById(atorva.medicineId)!..stockCount = 6;
+    store.notifications.clear();
+
+    store.toggleDoseTaken(atorva.id); // 6 -> 5 = threshold -> low
+    expect(med.stockCount, 5);
+    expect(store.notifications.where((n) => n.type == NotificationType.lowStock), hasLength(1));
+    expect(store.notifications.first.message, 'Only 5 pills left! Tap 1-Tap Quick Refill to replenish stock.');
+
+    store.toggleDoseTaken(atorva.id);
+    store.toggleDoseTaken(atorva.id);
+    expect(store.notifications.where((n) => n.type == NotificationType.lowStock), hasLength(1));
+  });
+
+  test('fix Q5(a): Take All subtracts each dose quantity and raises low stock', () async {
+    final store = await freshStore();
+    final vitD = store.todaySchedule[1];
+    vitD.doseDescription = '2 capsule • After food';
+    final vitDMed = store.medicineById(vitD.medicineId)!; // 15
+    final metformin = store.medicineById(store.todaySchedule[3].medicineId)!; // 4, already low
+    store.notifications.clear();
+
+    store.markAllDosesTaken();
+
+    expect(store.todaySchedule.every((d) => d.isTaken), isTrue);
+    expect(vitDMed.stockCount, 13, reason: 'Swift subtracted 1 regardless of quantity');
+    expect(metformin.stockCount, 3);
+    expect(store.notifications.where((n) => n.relatedMedicineId == metformin.id && n.type == NotificationType.lowStock),
+        hasLength(1));
+    expect(store.medicineById(store.todaySchedule[0].medicineId)!.stockCount, 24,
+        reason: 'already-taken Paracetamol is untouched');
+  });
+
+  test('refill adds stock, renews an expiring batch and clears its low-stock alert', () async {
+    final store = await freshStore();
+    final paracetamol = store.medicines[0]; // expires in 7 days
+    final metformin = store.medicines[3];
+
+    store.refillMedicine(paracetamol.id);
+    expect(paracetamol.stockCount, 54);
+    expect(paracetamol.expiryDate, DateTime(2027, 4, 27, 14, 7));
+
+    store.refillMedicine(metformin.id);
+    expect(metformin.stockCount, 34);
+    expect(store.notifications.any((n) => n.relatedMedicineId == metformin.id && n.type == NotificationType.lowStock),
+        isFalse);
+    expect(store.unreadNotificationsCount, store.notifications.where((n) => !n.isRead).length);
+  });
+
+  test('delete removes the medicine, its doses and its notifications', () async {
+    final store = await freshStore();
+    final id = store.medicines[3].id;
+    store.deleteMedicine(id);
+    expect(store.medicines.any((m) => m.id == id), isFalse);
+    expect(store.todaySchedule.any((d) => d.medicineId == id), isFalse);
+    expect(store.notifications.any((n) => n.relatedMedicineId == id), isFalse);
+  });
+
+  test('adherence updates the stat for today\'s weekday', () async {
+    final store = await freshStore();
+    store.toggleDoseTaken(store.todaySchedule[1].id);
+    final tue = store.adherenceStats.firstWhere((s) => s.dayShort == 'Tue');
+    expect(tue.takenCount, 2);
+    expect(tue.totalCount, 4);
+  });
+
+  test('changes persist across a restart', () async {
+    final store = await freshStore();
+    store.toggleDoseTaken(store.todaySchedule[1].id);
+    final reopened = await reopen();
+    expect(reopened.todaySchedule[1].isTaken, isTrue);
+    expect(reopened.medicines[1].stockCount, 14);
+  });
+
+  test('fix Q5(c): an emptied list stays empty; only never-saved keys are seeded', () async {
+    final store = await freshStore();
+    for (final m in [...store.medicines]) {
+      store.deleteMedicine(m.id);
+    }
+    final reopened = await reopen();
+    expect(reopened.medicines, isEmpty, reason: 'Swift would have reseeded every collection here');
+    expect(reopened.familyMembers, hasLength(4));
+
+    SharedPreferences.setMockInitialValues({AppStore.kFamily: '[]'});
+    final partial = await reopen();
+    expect(partial.familyMembers, isEmpty);
+    expect(partial.medicines, hasLength(4));
+  });
+
+  test('fix Q5(b): a new day resets taken doses and moves them to today', () async {
+    final store = await freshStore();
+    store.markAllDosesTaken();
+    expect(store.todaySchedule.every((d) => d.isTaken), isTrue);
+
+    clock = DateTime(2026, 10, 28, 7, 30);
+    final nextDay = await reopen();
+    expect(nextDay.todaySchedule.every((d) => !d.isTaken && d.takenAt == null), isTrue);
+    expect(nextDay.todaySchedule.map((d) => d.scheduledTime),
+        [DateTime(2026, 10, 28, 8), DateTime(2026, 10, 28, 12, 30), DateTime(2026, 10, 28, 18), DateTime(2026, 10, 28, 21, 30)]);
+    final wed = nextDay.adherenceStats.firstWhere((s) => s.dayShort == 'Wed');
+    expect((wed.takenCount, wed.totalCount), (0, 4));
+
+    nextDay.toggleDoseTaken(nextDay.todaySchedule[0].id);
+    nextDay.checkDayRollover(); // same day: no reset
+    expect(nextDay.todaySchedule[0].isTaken, isTrue);
+  });
+}

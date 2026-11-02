@@ -1,0 +1,62 @@
+import 'package:intl/intl.dart';
+
+import '../core/util/dates.dart';
+import 'medicine.dart';
+
+/// `struct ScheduledDose` (Models.swift:139-163).
+class ScheduledDose {
+  ScheduledDose({
+    String? id,
+    required this.medicineId,
+    required this.medicineName,
+    required this.doseDescription,
+    required this.scheduledTime,
+    this.isTaken = false,
+    this.takenAt,
+    this.assignedMemberName = 'Ayush',
+    this.assignedMemberId,
+  }) : id = id ?? newId();
+
+  final String id;
+  String medicineId;
+  String medicineName;
+  String doseDescription;
+  DateTime scheduledTime;
+  bool isTaken;
+  DateTime? takenAt;
+  String assignedMemberName;
+  String? assignedMemberId;
+
+  /// First space-separated token of [doseDescription] as an int, else [fallback] (Models.swift:150-156).
+  int quantityPerDose({int fallback = 1}) {
+    final parts = doseDescription.split(' ').where((p) => p.isNotEmpty);
+    return parts.isEmpty ? fallback : int.tryParse(parts.first) ?? fallback;
+  }
+
+  /// "hh:mm a", e.g. "08:00 AM" (Models.swift:158-162).
+  String get timeString => DateFormat('hh:mm a').format(scheduledTime);
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'medicineId': medicineId,
+        'medicineName': medicineName,
+        'doseDescription': doseDescription,
+        'scheduledTime': scheduledTime.toIso8601String(),
+        'isTaken': isTaken,
+        'takenAt': takenAt?.toIso8601String(),
+        'assignedMemberName': assignedMemberName,
+        'assignedMemberId': assignedMemberId,
+      };
+
+  factory ScheduledDose.fromJson(Map<String, dynamic> j) => ScheduledDose(
+        id: j['id'] as String,
+        medicineId: j['medicineId'] as String,
+        medicineName: j['medicineName'] as String,
+        doseDescription: j['doseDescription'] as String,
+        scheduledTime: parseDate(j['scheduledTime'])!,
+        isTaken: j['isTaken'] as bool,
+        takenAt: parseDate(j['takenAt']),
+        assignedMemberName: j['assignedMemberName'] as String,
+        assignedMemberId: j['assignedMemberId'] as String?,
+      );
+}

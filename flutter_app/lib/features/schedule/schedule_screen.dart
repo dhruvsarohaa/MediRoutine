@@ -1,0 +1,465 @@
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../../core/platform/haptics.dart';
+import '../../core/theme/app_theme.dart';
+import '../../models/scheduled_dose.dart';
+import '../../store/app_store.dart';
+import 'dose_row_card.dart';
+
+/// Schedule tab, ported from `MedicineScheduleView` (Views/MedicineScheduleView.swift).
+class ScheduleScreen extends StatefulWidget {
+  const ScheduleScreen({super.key});
+
+  @override
+  State<ScheduleScreen> createState() => _ScheduleScreenState();
+}
+
+class _ScheduleScreenState extends State<ScheduleScreen> {
+  static const days = ['Today', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']; // :9
+
+  int _selectedDayIndex = 0;
+  String _selectedMember = 'All';
+  final _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  /// `formattedSelectedDate` (:11-19). Kept exactly as iOS (your decision): the chips only change
+  /// this header; "Mon" means today+0, "Tue" today+1, … regardless of the real weekday.
+  String _formattedSelectedDate(DateTime now) {
+    final offset = _selectedDayIndex == 0 ? 0 : _selectedDayIndex - 1;
+    return DateFormat('EEE, d MMM yyyy').format(now.add(Duration(days: offset)));
+  }
+
+  /// `filteredSchedule` (:21-29).
+  List<ScheduledDose> _filtered(AppStore store) {
+    final q = _search.text.toLowerCase();
+    return store.todaySchedule.where((dose) {
+      final matchesMember = _selectedMember == 'All' || dose.assignedMemberName == _selectedMember;
+      final matchesSearch = q.isEmpty ||
+          dose.medicineName.toLowerCase().contains(q) ||
+          dose.doseDescription.toLowerCase().contains(q);
+      return matchesMember && matchesSearch;
+    }).toList();
+  }
+
+  void _comingLater(String what, String slice) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text('$what arrives in slice $slice of the port.')));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final store = context.watch<AppStore>();
+    final filtered = _filtered(store);
+
+    return Scaffold(
+      backgroundColor: AppColors.screenBackgroundLight,
+      body: SafeArea(
+        bottom: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.only(top: 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _header(store),
+              const SizedBox(height: 20),
+              _searchBar(),
+              const SizedBox(height: 20),
+              _dayChips(),
+              const SizedBox(height: 20),
+              _memberChips(store),
+              const SizedBox(height: 24),
+              _dateRow(store, filtered.length),
+              const SizedBox(height: 20),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: filtered.isEmpty
+                    ? const _EmptyState()
+                    : Column(
+                        children: [
+                          for (final (i, dose) in filtered.indexed) ...[
+                            if (i > 0) const SizedBox(height: 14),
+                            DoseRowCard(
+                              key: ValueKey(dose.id),
+                              dose: dose,
+                              medicine: store.medicineById(dose.medicineId),
+                              onToggle: () => store.toggleDoseTaken(dose.id),
+                              onRefill: () => store.refillMedicine(dose.medicineId, amount: 30),
+                              onDelete: () => store.deleteMedicine(dose.medicineId),
+                            ),
+                          ],
+                        ],
+                      ),
+              ),
+              const SizedBox(height: 20),
+              const _ReminderPromoCard(),
+              const SizedBox(height: 24),
+              _addMedicineButton(),
+              const SizedBox(height: 120),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // MARK: Header (:35-95)
+  Widget _header(AppStore store) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // HStack(spacing: 8) { Text; Circle }: the dot sits beside the (wrapped) title block,
+                // vertically centred, as in the iOS screenshot.
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Flexible(
+                      child: Text('Medicine Schedule',
+                          style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.black, height: 1.15)),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      width: 7,
+                      height: 7,
+                      decoration: const BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: AppColors.cyberCyan,
+                        boxShadow: [BoxShadow(color: AppColors.cyberCyan, blurRadius: 8)],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                const Text('Never miss a dose',
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: AppColors.secondaryLight)),
+              ],
+            ),
+          ),
+          _PillButton(
+            icon: Icons.notification_add,
+            label: 'Test Push',
+            color: AppColors.cyberCyan,
+            fontSize: 12,
+            horizontal: 9,
+            onTap: () {
+              Haptics.medium();
+              _comingLater('Test Push (local notifications)', 'S13');
+            },
+          ),
+          const SizedBox(width: 8),
+          _PillButton(
+            icon: Icons.check_circle,
+            label: 'Take All',
+            color: AppColors.neonGreen,
+            fontSize: 13,
+            horizontal: 12,
+            onTap: store.markAllDosesTaken,
+          ),
+        ],
+      ),
+    );
+  }
+
+  // MARK: Search (:98-124)
+  Widget _searchBar() {
+    final active = _search.text.isNotEmpty;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: active ? AppColors.cyberCyan : AppColors.secondaryLight.withValues(alpha: 0.12),
+            width: 1.2,
+          ),
+          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 12, offset: const Offset(0, 2))],
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.search, size: 20, color: AppColors.cyberCyan, weight: 700),
+            const SizedBox(width: 12),
+            Expanded(
+              child: TextField(
+                key: const Key('schedule-search'),
+                controller: _search,
+                onChanged: (_) => setState(() {}),
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
+                decoration: const InputDecoration(
+                  hintText: 'Search medicine, dosage or condition...',
+                  hintStyle: TextStyle(color: Color(0x4D3C3C43)),
+                  border: InputBorder.none,
+                  isDense: true,
+                  contentPadding: EdgeInsets.symmetric(vertical: 12),
+                ),
+              ),
+            ),
+            if (active)
+              GestureDetector(
+                onTap: () => setState(_search.clear),
+                child: const Icon(Icons.cancel, color: AppColors.secondaryLight, size: 18),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // MARK: Day selector (:127-154)
+  Widget _dayChips() {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      clipBehavior: Clip.none,
+      child: Row(
+        children: [
+          for (var i = 0; i < days.length; i++) ...[
+            if (i > 0) const SizedBox(width: 10),
+            GestureDetector(
+              key: Key('day-chip-${days[i]}'),
+              onTap: () {
+                setState(() => _selectedDayIndex = i);
+                Haptics.light();
+              },
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 250),
+                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                decoration: BoxDecoration(
+                  color: _selectedDayIndex == i ? AppColors.primaryRed : Colors.white,
+                  borderRadius: BorderRadius.circular(100),
+                  border: Border.all(
+                    color: _selectedDayIndex == i ? Colors.transparent : AppColors.secondaryLight.withValues(alpha: 0.15),
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: _selectedDayIndex == i
+                          ? AppColors.primaryRed.withValues(alpha: 0.35)
+                          : Colors.black.withValues(alpha: 0.03),
+                      blurRadius: 12,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
+                ),
+                child: Text(
+                  days[i],
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                    color: _selectedDayIndex == i ? Colors.white : Colors.black,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  // MARK: Family member filter (:157-187)
+  Widget _memberChips(AppStore store) {
+    final members = ['All', ...store.familyMembers.map((m) => m.name)];
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Row(
+        children: [
+          for (var i = 0; i < members.length; i++) ...[
+            if (i > 0) const SizedBox(width: 8),
+            _memberChip(members[i]),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _memberChip(String member) {
+    final selected = _selectedMember == member;
+    final fg = selected ? AppColors.cyberCyan : AppColors.secondaryLight;
+    return GestureDetector(
+      key: Key('member-chip-$member'),
+      onTap: () {
+        setState(() => _selectedMember = member);
+        Haptics.light();
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: selected ? AppColors.cyberCyan.withValues(alpha: 0.2) : AppColors.secondaryLight.withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(100),
+          border: Border.all(color: selected ? AppColors.cyberCyan : Colors.transparent),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (member != 'All') ...[
+              Icon(Icons.account_circle_outlined, size: 14, color: fg),
+              const SizedBox(width: 5),
+            ],
+            Text(member, style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: fg)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // MARK: Selected date row (:190-206)
+  Widget _dateRow(AppStore store, int count) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Row(
+        children: [
+          const Icon(Icons.edit_calendar, size: 18, color: AppColors.primaryRed),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              _formattedSelectedDate(store.now),
+              key: const Key('schedule-date'),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Colors.black),
+            ),
+          ),
+          Text('$count scheduled', style: mono(12, FontWeight.bold, AppColors.secondaryLight)),
+        ],
+      ),
+    );
+  }
+
+  // MARK: "+ Add Medicine" (:269-288)
+  Widget _addMedicineButton() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: GestureDetector(
+        onTap: () => _comingLater('Add Medicine', 'S2'),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          decoration: BoxDecoration(
+            gradient: AppColors.heroRedGradient,
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: [
+              BoxShadow(color: AppColors.primaryRed.withValues(alpha: 0.4), blurRadius: 24, offset: const Offset(0, 6)),
+            ],
+          ),
+          child: const Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.add_circle, size: 22, color: Colors.white),
+              SizedBox(width: 10),
+              Text('+ Add Medicine', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Colors.white)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PillButton extends StatelessWidget {
+  const _PillButton({
+    required this.icon,
+    required this.label,
+    required this.color,
+    required this.fontSize,
+    required this.horizontal,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color color;
+  final double fontSize;
+  final double horizontal;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: horizontal, vertical: 7),
+        decoration: BoxDecoration(color: color.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(100)),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: fontSize + 2, color: color),
+            const SizedBox(width: 4),
+            Text(label, style: TextStyle(fontSize: fontSize, fontWeight: FontWeight.bold, color: color)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// MARK: Empty state (:210-219)
+class _EmptyState extends StatelessWidget {
+  const _EmptyState();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 36),
+      child: Column(
+        children: [
+          Icon(Icons.medication_outlined, size: 40, color: AppColors.secondaryLight.withValues(alpha: 0.5)),
+          const SizedBox(height: 12),
+          const Text('No medications match your filter.',
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: AppColors.secondaryLight)),
+        ],
+      ),
+    );
+  }
+}
+
+// MARK: Custom reminder promo card (:234-266)
+class _ReminderPromoCard extends StatelessWidget {
+  const _ReminderPromoCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 20),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFFBEB),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFFBBF24).withValues(alpha: 0.4)),
+      ),
+      child: const Row(
+        children: [
+          CircleAvatar(
+            radius: 24,
+            backgroundColor: Color(0xFFFEF3C7),
+            child: Icon(Icons.notification_important, size: 24, color: Color(0xFFD97706)),
+          ),
+          SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Set custom reminder for any medicine.',
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.black)),
+                SizedBox(height: 3),
+                Text('Add custom timing, refill alerts and stock warnings',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: AppColors.secondaryLight)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
