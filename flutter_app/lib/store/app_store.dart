@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/i18n/language_manager.dart';
 import '../core/platform/haptics.dart';
+import '../core/platform/reminders.dart';
 import '../core/util/dates.dart';
 import '../models/app_language.dart';
 import '../models/app_notification.dart';
@@ -202,6 +203,7 @@ class AppStore extends ChangeNotifier {
     }
     checkDayRollover(notify: false);
     unreadNotificationsCount = notifications.where((n) => !n.isRead).length;
+    _syncReminders();
   }
 
   List<T>? _read<T>(String key, T Function(Map<String, dynamic>) fromJson) {
@@ -232,6 +234,144 @@ class AppStore extends ChangeNotifier {
     _write(kMedicalDocuments, medicalDocuments);
     _write(kInsurancePolicies, insurancePolicies);
     _write(kVoiceInteractions, voiceInteractions);
+  }
+
+  // MARK: - Reminders (S13, NotificationManager.swift)
+
+  ReminderService _reminders = NoopReminderService();
+  ReminderStatus reminderStatus = ReminderStatus.unsupported;
+  List<ReminderRequest> _lastReminders = const [];
+
+  /// Connects the platform reminder service, then schedules every dose.
+  Future<void> attachReminders(
+    ReminderService service, {
+    void Function(ReminderRequest due)? onDue,
+  }) async {
+    _reminders = service;
+    await service.init(onResponse: handleReminderResponse, onDue: onDue);
+    reminderStatus = await service.status();
+    _syncReminders(force: true);
+    notifyListeners();
+  }
+
+  /// Asks for notification (and exact alarm) permission, then re-schedules.
+  Future<void> requestReminderPermission() async {
+    reminderStatus = await _reminders.requestPermission();
+    _syncReminders(force: true);
+    notifyListeners();
+  }
+
+  /// `scheduleAllUpcomingDoses` (:158-165): one daily reminder per dose. A dose already taken
+  /// today starts tomorrow, so it does not nag after you took it (Swift did not skip it).
+  List<ReminderRequest> buildReminders() {
+    final out = <ReminderRequest>[];
+    for (final dose in todaySchedule) {
+      final med = medicineById(dose.medicineId);
+      if (med == null) continue;
+      out.add(
+        ReminderRequest(
+          id: reminderIdFor(dose.id),
+          doseId: dose.id,
+          medicineId: med.id,
+          medicineName: med.name,
+          // Swift body: "Routine adherence protects your vital health. Take with water."
+          title: '💊 Time for your ${med.name} (${med.dosage})',
+          body:
+              '${dose.timeString} • ${dose.doseDescription}. Tap Taken or Skip.',
+          hour: dose.scheduledTime.hour,
+          minute: dose.scheduledTime.minute,
+          startTomorrow: dose.isTaken,
+        ),
+      );
+    }
+    return out;
+  }
+
+  void _syncReminders({bool force = false}) {
+    final next = buildReminders();
+    if (!force && listEquals(next, _lastReminders)) return;
+    _lastReminders = next;
+    unawaited(_reminders.scheduleAll(next));
+  }
+
+  @override
+  void notifyListeners() {
+    super.notifyListeners();
+    _syncReminders();
+  }
+
+  /// "Fire Real Notification (2s)" / "Test Push" (`sendImmediateDoseAlert`, :55-90): a reminder for
+  /// the next pending dose after [delay]. Swift's text claimed "optimal therapeutic blood levels".
+  Future<void> fireTestReminder({
+    Duration delay = const Duration(seconds: 2),
+  }) async {
+    final next = nextMedicine();
+    final med = next == null ? null : medicineById(next.medicineId);
+    final doseId = next?.id ?? newId();
+    final name = next?.medicineName ?? 'Metformin 500 mg';
+    await _reminders.fireTest(
+      ReminderRequest(
+        id: reminderIdFor('test-$doseId'),
+        doseId: doseId,
+        medicineId: med?.id ?? '',
+        medicineName: name,
+        title: '💊 Medicine Due Now: $name',
+        body:
+            '${next?.doseDescription ?? '1 tablet after food'}. This is a test reminder: choose Taken or Skip.',
+        hour: now.hour,
+        minute: now.minute,
+      ),
+      delay,
+    );
+    reminderStatus = await _reminders.status();
+    notifyListeners();
+  }
+
+  /// `handleNotificationDoseAction` (DataStore.swift:153-196), with two fixes. Swift acted on the
+  /// **first pending dose** when the id was not found (it could mark a different medicine as
+  /// taken); here an unknown dose is ignored. Swift's Skip also un-took a dose that was already
+  /// taken; here Skip never changes a taken dose.
+  void handleReminderResponse(ReminderResponse r) {
+    if (r.action == ReminderAction.open) {
+      selectedTab = 1; // tapping the reminder opens the schedule
+      return;
+    }
+    final index = todaySchedule.indexWhere((d) => d.id == r.doseId);
+    if (index < 0) return;
+    final dose = todaySchedule[index];
+    if (r.action == ReminderAction.taken) {
+      if (dose.isTaken) return;
+      toggleDoseTaken(dose.id);
+      notifications.insert(
+        0,
+        AppNotification(
+          title: 'Dose Taken: ${dose.medicineName}',
+          message:
+              'Marked as taken from the reminder. Current stock: ${medicineById(dose.medicineId)?.stockCount ?? 0} pills.',
+          type: NotificationType.doseReminder,
+          timestamp: now,
+          relatedMedicineId: dose.medicineId,
+        ),
+      );
+      unreadNotificationsCount++;
+      Haptics.success();
+    } else {
+      notifications.insert(
+        0,
+        AppNotification(
+          title: 'Dose Skipped: ${dose.medicineName}',
+          message:
+              'This dose was skipped from the reminder. Please follow your doctor\'s advice for the next dose.',
+          type: NotificationType.healthAlert,
+          timestamp: now,
+          relatedMedicineId: dose.medicineId,
+        ),
+      );
+      unreadNotificationsCount++;
+      Haptics.warning();
+    }
+    _write(kNotifications, notifications);
+    notifyListeners();
   }
 
   // MARK: - Day rollover (fix Q5 b; the Swift app never resets the schedule)
@@ -773,7 +913,7 @@ class AppStore extends ChangeNotifier {
   }
 
   /// `addMedicine` (DataStore.swift:325-364): one medicine plus one daily dose at [time].
-  /// The OS reminder (`scheduleMedicineReminder`, :351-355) is added with notifications in slice S13.
+  /// The OS reminder is created by [notifyListeners] -> [_syncReminders].
   void addMedicine({
     required String name,
     required String dosage,
@@ -826,7 +966,7 @@ class AppStore extends ChangeNotifier {
   }
 
   /// `addScheduledMedicine` (DataStore.swift:285-320): one dose per entry in [times]; an empty list
-  /// stocks the medicine without scheduling anything (SOS medicines). Reminders are S13.
+  /// stocks the medicine without scheduling anything (SOS medicines).
   void addScheduledMedicine({
     required String name,
     required String dosage,

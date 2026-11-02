@@ -4,7 +4,7 @@
 
 ## Now
 - **Builder:** Codex (took over from Claude after S7)
-- **Current slice:** S12 Prescription scanner (real reader), built; awaiting owner test with real prescriptions
+- **Current slice:** S13 Notifications, WIP (handed to Codex); not verified
 - **Current step:** S10 complete; analyze clean, full suite 164 passed / 1 skipped, six S10 render cases passed. Android/web builds and USB reinstall succeeded without launch. Staged secret scan and whitespace checks clean; committing this slice, then waiting for owner approval.
 - **State of the repo:** VERIFIED branch `flutter-port`, clean at start of S10.
 
@@ -23,8 +23,8 @@
 | S9 | Emergency SOS | approved | `b56aaeb` | 147 passed, 1 skipped | installed, not launched | yes |
 | S10 | Govt Schemes, Insurance, Savings, Diet | complete; awaiting approval | this slice commit | 164 passed, 1 skipped | reinstalled, not launched | pending |
 | S11 | Backend AI proxy + Voice assistant | approved | `984dba7` | 195 + 22 pytest | installed, not launched | yes |
-| S12 | Prescription scanner (real reader; demo samples removed) | awaiting review | this commit | 226 + 56 pytest | installed, not launched | pending |
-| S13 | Notifications (Android reminders) | not started | | | | |
+| S12 | Prescription scanner (real reader; demo samples removed) | approved | `20535a3` | 226 + 56 pytest | installed, not launched | yes |
+| S13 | Notifications (Android reminders) | WIP, unverified (Codex continuing) | WIP commit | not run | | |
 | Hardening | Browsers, CORS, run guide, Docker | not started | | | | |
 
 ## Open questions for the owner
@@ -36,6 +36,8 @@
 - None currently identified.
 
 ## Log (newest first)
+- 2026-11-03 (Claude): S13 started and PAUSED mid-way at the owner's request: Codex continues from migration/CODEX_CONTINUE_S13.md, Claude reviews afterwards. Uncommitted-then-WIP-committed: reminder service layer (reminders.dart, reminders_android.dart, reminders_web.dart), packages flutter_local_notifications 22.3.3 / timezone 0.11.2 / flutter_timezone 5.1.1, store reminder methods (+142 lines). NOT RUN: format, analyze, tests, Android gradle/manifest setup, wiring in main.dart, UI, in-app alert, phone install. Nothing of S13 is verified.
+- 2026-11-03 (Claude): Owner approved S12 (20535a3). Starting S13 notifications.
 - 2026-11-03 (Claude): S12 built as a REAL reader at the owner's request (all demo/sample data removed from the Flutter app). New Backend/vision.py (`POST /ai/prescription`: Gemini + Groq readers, Gemini reconciliation, deterministic dose slots, disagreement flags, model fallback) applied on the owner's direct request (diff in migration/proposed/backend_vision.diff). VERIFIED: pytest 56 passed, flutter analyze clean, flutter test 226 passed / 1 skipped, APK installed. Real-key test on 4 synthetic handwriting-font pages OK; real handwriting accuracy NOT RUN (owner will test). S12 awaiting owner test and approval.
 - 2026-11-03 (Claude): Owner approved S11 (984dba7). Starting S12 prescription scanner.
 - 2026-11-03 (Claude): S11 Flutter voice assistant built. VERIFIED: flutter analyze clean, flutter test 195 passed / 1 skipped, pytest 22 passed, APK + web builds OK, APK installed on the phone with `adb reverse 8000` (not launched). Real keys (Backend/.env, git-ignored): /ai/chat answered in all 10 languages, Hindi chest-pain flagged Emergency, /ai/transcribe returned the exact English sentence. Fixed a Latin-1 decoding bug in ApiClient. NOT RUN: mic, speech output and language voices on the phone. S11 awaiting owner phone check and approval.
