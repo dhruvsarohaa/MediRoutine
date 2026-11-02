@@ -10,3 +10,9 @@ xcuserdata/
 
 # API keys (never commit)
 MediRoutine/Secrets.plist
+
+# Large iOS screen recordings (keep locally; commit extracted frames instead)
+migration/screenshots/ios-video/*.mp4
+migration/screenshots/ios-video/*.mov
+migration/screenshots/ios-video/*.m4v
+migration/screenshots/ios-video/*.webm

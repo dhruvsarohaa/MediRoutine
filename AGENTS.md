@@ -6,6 +6,8 @@ This repo holds the original SwiftUI app **MediRoutine** (`MediRoutine/`), its P
 
 **Working directories (the folder is nested twice):** `C:\Users\dsaro\Downloads\xcoderzzz-perf-smoothness\` is NOT a git repo. The **repo root** is `C:\Users\dsaro\Downloads\xcoderzzz-perf-smoothness\xcoderzzz-perf-smoothness\` (run `git` here). The **Flutter root** is `...\xcoderzzz-perf-smoothness\flutter_app\` (run `flutter`, `dart`, tests and `adb install` here). Docs are in `migration\`. Flutter SDK: `C:\Users\dsaro\Downloads\flutter`; Android SDK: `C:\Users\dsaro\Android\Sdk`. Full table in `migration/HANDOFF_CODEX.md` §1a.
 
+UI references: screenshots in `migration/screenshots/ios/`, videos in `migration/screenshots/ios-video/`, index of what each shows in `migration/screenshots/REFERENCE_INDEX.md` (keep it updated; never rename or delete references). Start prompt: `migration/CODEX_START_PROMPT.md`.
+
 Hard rules (full list in the handoff, §2):
 - Work only on branch `flutter-port`. One slice per gate; wait for the owner's "approved" before the next slice.
 - Never force-push, delete files, or rewrite git history without the owner's explicit approval.

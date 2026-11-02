@@ -221,7 +221,10 @@ features/<screen>/             one folder per screen: schedule, home, notificati
 | `migration/04_flutter_skeleton.md` | Phase 3 skeleton |
 | `migration/05_slice_s1…s7_*.md` | One doc per slice (S7 is the newest and best template) |
 | `migration/proposed/*.diff` | Approved/proposed diffs to `Backend/` |
-| `migration/screenshots/ios/` | The 19 iOS reference screenshots (light mode only) |
+| `migration/screenshots/ios/` | The 19 iOS reference screenshots (light mode only); new ones continue at `20_` |
+| `migration/screenshots/ios-video/` | iOS screen recordings (git-ignored) and extracted `frames/` (committed) |
+| `migration/screenshots/REFERENCE_INDEX.md` | Which picture/video shows what, which slice, which render to compare. Keep it updated |
+| `migration/CODEX_START_PROMPT.md` | The prompt the owner pastes into Codex to start |
 | `migration/screenshots/flutter/` | Flutter parity renders and phone/web captures |
 | `migration/setup_prereqs.md` | Toolchain setup (VS Code only) |
 | `PERF_LOG.md` | Original perf notes from the iOS repo |

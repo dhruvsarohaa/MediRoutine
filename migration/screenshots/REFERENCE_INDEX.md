@@ -1,0 +1,49 @@
+# UI reference index (screenshots and videos of the iOS app)
+
+This is the single list Codex and the owner use to know **which picture shows what**. Codex must read it before porting any screen, and must update it whenever new files are added.
+
+## Where files go
+| Kind | Folder | Naming |
+|---|---|---|
+| iOS screenshots (the parity reference) | `migration/screenshots/ios/` | `NN_screen_state[_dark].jpg|png`, continue numbering after the last file (next is `20_`). Example: `20_family_member_profile.png`, `21_home_dark.png` |
+| iOS screen recordings | `migration/screenshots/ios-video/` | `NN_flow_name.mp4|mov`. **Not committed** (git-ignored, too big). Keep the file locally |
+| Frames taken from a video | `migration/screenshots/ios-video/frames/<video_name>/` | `f001.png`, `f002.png`… plus a one-line note per frame in the table below. These **are** committed |
+| Our Flutter renders and phone/web captures | `migration/screenshots/flutter/` | `sN_screen_state.png` (made by `flutter test --tags golden …` or by hand) |
+
+Never rename or delete an existing reference file (ask the owner first). Add new ones.
+
+## How Codex looks at them
+- Open the image file directly (image attach/view) and compare with the matching Flutter render in `migration/screenshots/flutter/`.
+- A video cannot be "watched". Ask the owner for 3-8 key frames per video, or, if `ffmpeg` is available (it was **not** installed on 2026-11-02; ask before installing anything), extract frames:
+  `ffmpeg -i migration/screenshots/ios-video/NN_name.mp4 -vf fps=2 migration/screenshots/ios-video/frames/NN_name/f%03d.png`
+  Then describe each frame's behaviour (animation, transition, timing) in the "Videos" table, and port the behaviour, not just the still look.
+- Every parity claim in a slice doc must name the reference file it was compared with.
+
+## Screenshots (iOS, light mode unless stated)
+| File | Screen / state | Slice | Flutter render to compare |
+|---|---|---|---|
+| `01_home.jpg` | Home dashboard | S4 (done) | `flutter/s4_home.png` |
+| `02_scanner_scanning.jpg` | Prescription scanner, scanning | S12 | |
+| `03_scanner_idle.jpg` | Prescription scanner, idle | S12 | |
+| `04_schedule.jpg` | Schedule tab | S1 (done) | `flutter/s1_schedule.png` |
+| `05_doctors.jpg` | Doctors tab | S6 (done) | `flutter/s6_doctors.png` |
+| `06_profile_telemetry.jpg` | Profile, Health Telemetry | S7 (done) | `flutter/s7_profile_telemetry.png` |
+| `07_profile_account.jpg` | Profile, Account & Care | S7 (done) | `flutter/s7_profile_account.png` |
+| `08_sos.jpg` | Emergency SOS sheet | S9 | |
+| `09_notification_center.jpg` | Notification Center | S5 (done) | `flutter/s5_notification_center.png` |
+| `10_add_medicine.jpg` | Add Medicine sheet | S2 (done) | `flutter/s2_add_medicine.png` |
+| `11_family.jpg` | Family tab | S8 | |
+| `12_otp_link.jpg` | Family OTP link modal | S8 | |
+| `13_add_member.jpg` | Add family member | S8 | |
+| `14_govt_schemes.jpg` | Govt Health Schemes | S10 | |
+| `15_vault.jpg` | Medical History Vault | S6 (done) | `flutter/s6_vault.png` |
+| `16_insurance.jpg` | Insurance Vault | S10 | |
+| `17_savings.jpg` | Medicine Savings guide | S10 | |
+| `18_diet.jpg` | Diet Plan | S10 | |
+| `19_voice_assistant.jpg` | Voice Health Assistant | S11 | |
+| *(add new rows here)* | | | |
+
+## Videos
+| File | What it shows (flow, duration) | Key frames folder | Slice | Behaviour notes (animations, timings, transitions) |
+|---|---|---|---|---|
+| *(none yet; add rows here)* | | | | |
