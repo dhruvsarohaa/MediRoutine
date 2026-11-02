@@ -544,17 +544,18 @@ void main() {
       expect(store.selectedTab, 3);
     });
 
-    testWidgets(
-      'Emergency row says the SOS slice, Wearable rows open the sheet',
-      (tester) async {
-        await pumpApp(tester);
-        await tapKey(tester, 'profile-seg-account');
-        await tapKey(tester, 'profile-sos');
-        expect(find.textContaining('slice S9'), findsOneWidget);
-        await tapKey(tester, 'profile-wearable-card');
-        expect(find.byKey(const Key('wb-simulated')), findsOneWidget);
-      },
-    );
+    testWidgets('Emergency row opens SOS, Wearable rows open the sheet', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await tapKey(tester, 'profile-seg-account');
+      await tapKey(tester, 'profile-sos');
+      expect(find.text('Emergency Help'), findsOneWidget);
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      await tapKey(tester, 'profile-wearable-card');
+      expect(find.byKey(const Key('wb-simulated')), findsOneWidget);
+    });
 
     testWidgets(
       'Reset to Default Demo Data asks first and says exactly what is replaced',

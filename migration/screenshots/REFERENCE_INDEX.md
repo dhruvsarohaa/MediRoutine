@@ -29,7 +29,7 @@ Never rename or delete an existing reference file (ask the owner first). Add new
 | `05_doctors.jpg` | Doctors tab | S6 (done) | `flutter/s6_doctors.png` |
 | `06_profile_telemetry.jpg` | Profile, Health Telemetry | S7 (done) | `flutter/s7_profile_telemetry.png` |
 | `07_profile_account.jpg` | Profile, Account & Care | S7 (done) | `flutter/s7_profile_account.png` |
-| `08_sos.jpg` | Emergency SOS sheet | S9 | |
+| `08_sos.jpg` | Emergency SOS sheet | S9 | `flutter/s9_sos.png` (countdown/Medical Info: `s9_countdown.png`, `s9_medical_info.png`; no iOS references for those states) |
 | `09_notification_center.jpg` | Notification Center | S5 (done) | `flutter/s5_notification_center.png` |
 | `10_add_medicine.jpg` | Add Medicine sheet | S2 (done) | `flutter/s2_add_medicine.png` |
 | `11_family.jpg` | Family tab | S8 | `flutter/s8_family.png` |

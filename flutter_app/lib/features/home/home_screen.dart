@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../emergency/emergency_sheet.dart';
+
 import '../../core/platform/haptics.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/medicine_form_icon.dart';
@@ -438,7 +440,7 @@ class _HomeScreenState extends State<HomeScreen> {
             key: const Key('home-sos'),
             onTap: () {
               Haptics.warning();
-              _later('Emergency SOS', 'S9');
+              showEmergencyHelp(context);
             },
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),

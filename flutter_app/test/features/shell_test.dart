@@ -38,6 +38,17 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('SOS launch option opens emergency sheet once', (tester) async {
+    await pumpApp(
+      tester,
+      launch: const LaunchOptions(noSplash: true, sos: true),
+    );
+    expect(find.text('Emergency Help'), findsOneWidget);
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(find.text('Emergency Help'), findsNothing);
+  });
+
   testWidgets(
     'splash shows the taglines, then the shell after 1.8 s (+0.5 s fade)',
     (tester) async {

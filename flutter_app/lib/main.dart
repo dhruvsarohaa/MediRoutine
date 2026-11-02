@@ -7,6 +7,7 @@ import 'core/config/app_config.dart';
 import 'core/config/launch_options.dart';
 import 'core/theme/app_theme.dart';
 import 'features/schedule/add_medicine_sheet.dart';
+import 'features/emergency/emergency_sheet.dart';
 import 'features/shell/main_shell.dart';
 import 'features/shell/splash_screen.dart';
 import 'store/app_store.dart';
@@ -70,12 +71,18 @@ class _MediRoutineAppState extends State<MediRoutineApp> {
     _openLaunchSheets();
   }
 
-  /// -addMed opens the Add Medicine sheet (DataStore.swift:139-141).
+  /// Launch sheets: SOS takes priority over Add Medicine when both flags are set.
   void _openLaunchSheets() {
-    if (!widget.launch.addMedicine) return;
+    if (!widget.launch.addMedicine && !widget.launch.sos) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final ctx = _navigatorKey.currentContext;
-      if (ctx != null) showAddMedicineSheet(ctx);
+      final ctx = _navigatorKey.currentState?.overlay?.context;
+      if (ctx != null) {
+        if (widget.launch.sos) {
+          showEmergencyHelp(ctx);
+        } else {
+          showAddMedicineSheet(ctx);
+        }
+      }
     });
   }
 

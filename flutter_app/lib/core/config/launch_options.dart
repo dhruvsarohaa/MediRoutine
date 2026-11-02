@@ -9,13 +9,14 @@ import '../../store/app_store.dart';
 /// | `-dark`        | `DARK=true`                |
 /// | `-tab N`       | `TAB=N`                    |
 /// | `-addMed`      | `ADD_MED=true`             |
-/// | `-sos`         | added with the SOS sheet (S9) |
+/// | `-sos`         | `SOS=true`                |
 class LaunchOptions {
   const LaunchOptions({
     this.noSplash = false,
     this.dark = false,
     this.tab,
     this.addMedicine = false,
+    this.sos = false,
   });
 
   const LaunchOptions.fromEnvironment()
@@ -24,12 +25,14 @@ class LaunchOptions {
       tab = const bool.hasEnvironment('TAB')
           ? const int.fromEnvironment('TAB')
           : null,
-      addMedicine = const bool.fromEnvironment('ADD_MED');
+      addMedicine = const bool.fromEnvironment('ADD_MED'),
+      sos = const bool.fromEnvironment('SOS');
 
   final bool noSplash;
   final bool dark;
   final int? tab;
   final bool addMedicine;
+  final bool sos;
 
   /// Same order and effect as `DataStore.init` (:132-144): `-dark` sets (and persists) dark mode.
   void applyTo(AppStore store) {

@@ -1,6 +1,6 @@
 # Slice S8: Family
 
-**Status: ready for owner review with documented visual differences.** Swift references: `MediRoutine/Views/FamilySyncView.swift`, `FamilyMemberProfileView.swift`, `ViewModels/DataStore.swift:458-495`, `Models/Models.swift:470-499`. Flutter: `flutter_app/lib/features/family/family_screen.dart`, `lib/store/app_store.dart`.
+**Status: approved by owner at `77001a5` (2026-11-02).** Swift references: `MediRoutine/Views/FamilySyncView.swift`, `FamilyMemberProfileView.swift`, `ViewModels/DataStore.swift:458-495`, `Models/Models.swift:470-499`. Flutter: `flutter_app/lib/features/family/family_screen.dart`, `lib/store/app_store.dart`.
 
 ## Family member profile audit
 

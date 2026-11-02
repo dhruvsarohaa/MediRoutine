@@ -10,6 +10,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mediroutine/core/api/api_client.dart';
 import 'package:mediroutine/core/config/launch_options.dart';
+import 'package:mediroutine/core/platform/emergency_location.dart';
+import 'package:mediroutine/features/emergency/emergency_sheet.dart';
 import 'package:mediroutine/core/widgets/sheet_scaffold.dart';
 import 'package:mediroutine/features/doctors/book_doctor_sheet.dart';
 import 'package:mediroutine/features/language/language_sheet.dart';
@@ -273,6 +275,38 @@ void main() {
     await tester.tap(find.byKey(const Key('pulse-toggle')));
     await tester.pump(const Duration(seconds: 5));
     await snap('s7_pulse_scanner_result');
+  });
+
+  testWidgets('S9 Emergency Help (compare 08_sos.jpg)', (tester) async {
+    await pumpApp(tester, const LaunchOptions(noSplash: true));
+    await tester.pumpAndSettle();
+    showIosSheet(
+      tester.element(find.byType(MainShell)),
+      (_) => EmergencySheet(
+        locate: () async => const EmergencyLocation(LocationState.unavailable),
+        launcher: (_) async => false,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await snap('s9_sos');
+    await tester.tap(find.byKey(const Key('sos-start')));
+    await tester.pump();
+    await snap('s9_countdown');
+    await tester.tap(find.text('CANCEL'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Medical Info'),
+      150,
+      scrollable: find
+          .descendant(
+            of: find.byType(EmergencySheet),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.tap(find.text('Medical Info'));
+    await tester.pumpAndSettle();
+    await snap('s9_medical_info');
   });
 
   testWidgets('S8 Family screens', (tester) async {

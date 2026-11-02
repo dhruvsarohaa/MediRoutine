@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../emergency/emergency_sheet.dart';
+
 import '../../core/api/api_client.dart';
 import '../../core/platform/haptics.dart';
 import '../../core/theme/app_theme.dart';
@@ -882,14 +884,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     ),
   );
 
-  void _later(String what, String slice) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text('$what arrives in slice $slice of the port.')),
-      );
-  }
-
   Future<void> _confirmReset(AppStore store) async {
     final yes = await showDialog<bool>(
       context: context,
@@ -994,7 +988,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   title: 'Emergency Help & SOS',
                   // Swift: "112 / 108 direct dispatch"
                   subtitle: 'Emergency numbers 112 / 108',
-                  onTap: () => _later('Emergency SOS', 'S9'),
+                  onTap: () => showEmergencyHelp(context),
                 ),
                 _linkRow(
                   key: const Key('profile-privacy'),

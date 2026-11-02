@@ -181,7 +181,6 @@ void main() {
   ) async {
     await pumpHome(tester);
     for (final (key, slice) in [
-      ('home-sos', 'S9'),
       ('tile-govt', 'S10'),
       ('home-ask-voice', 'S11'),
     ]) {
@@ -189,6 +188,14 @@ void main() {
       await tester.pump();
       expect(find.textContaining('slice $slice'), findsOneWidget, reason: key);
     }
+  });
+
+  testWidgets('Home SOS entry opens Emergency Help', (tester) async {
+    await pumpHome(tester);
+    await tester.tap(find.byKey(const Key('home-sos')));
+    await tester.pumpAndSettle();
+    expect(find.text('Emergency Help'), findsOneWidget);
+    expect(find.byKey(const Key('sos-start')), findsOneWidget);
   });
 
   test(

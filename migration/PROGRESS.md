@@ -4,9 +4,9 @@
 
 ## Now
 - **Builder:** Codex (took over from Claude after S7)
-- **Current slice:** S8 Family, awaiting owner review
-- **Current step:** Revised S8 sheet inputs built, tested, rendered and reinstalled; awaiting owner review. S1–S7 detailed checklist remains partially unverified.
-- **State of the repo:** VERIFIED branch `flutter-port`; sheet input revision committed together with this log.
+- **Current slice:** S9 Emergency SOS, awaiting owner approval
+- **Current step:** S9 implemented, tested, rendered and reinstalled (including final permission-status correction); awaiting owner review after this revision's commit. S10 not started.
+- **State of the repo:** VERIFIED branch `flutter-port`; S9 work and this log committed together.
 
 ## Slice board
 | Slice | Scope | Status | Commit | Tests | Phone | Owner approval |
@@ -19,8 +19,8 @@
 | S5 | Notification Center | done | `f56ac7e` | 66 | installed | yes |
 | S6 | Doctors + Vault | done | `14f3e83` | 81 | installed | yes |
 | S7 | Profile, vitals, simulated pulse + wearable | done | `f96b687` | 117 | installed | yes |
-| S8 | Family + member profile + OTP | sheet revision awaiting review | this revision | 126 passed, 1 skipped | reinstalled, not launched | not approved |
-| S9 | Emergency SOS | not started | | | | |
+| S8 | Family + member profile + OTP | approved | `77001a5` | 126 passed, 1 skipped | reinstalled, not launched | yes |
+| S9 | Emergency SOS | awaiting review | this revision | 147 passed, 1 skipped | installed, not launched | pending |
 | S10 | Govt Schemes, Insurance, Savings, Diet | not started | | | | |
 | S11 | Backend AI proxy + Voice assistant | not started | | | | |
 | S12 | Prescription scanner | not started | | | | |
@@ -36,6 +36,15 @@
 - None currently identified.
 
 ## Log (newest first)
+- 2026-11-02 (Codex): VERIFIED corrected S9 APK reinstall returned Success; no app launch/input. Final full tests 147 passed / 1 skipped and analyze clean. Preparing secret scan and commit on flutter-port; S10 remains gated.
+- 2026-11-02 (Codex): VERIFIED final permission-status correction: analyze clean, full suite 147 passed / 1 skipped. Rebuilding Android/web and reinstalling the corrected APK; render UI unchanged.
+- 2026-11-02 (Codex): Final review corrected undetermined permission to unavailable rather than denied. Strengthened exact-state assertions; rerunning checks/builds and reinstalling final correction before commit.
+- 2026-11-02 (Codex): VERIFIED S9 debug APK reinstall returned Success; no app launch/input. Full tests 147 passed / 1 skipped; analyze clean; three renders inspected and copied; Android/web builds successful. Slice doc and STATUS updated. Preparing secret scan and slice commit, then waiting for owner approval.
+- 2026-11-02 (Codex): VERIFIED full test suite 147 passed / 1 skipped; analyze clean. Debug APK built; web build with SOS=true and NO_SPLASH=true succeeded (existing flutter_tts Wasm dry-run warnings). Copying reviewed renders and installing APK without launch.
+- 2026-11-02 (Codex): VERIFIED nine SOS widget tests pass (including foreground cancellation), ten state/location/SMS tests passed in targeted run. Full run initially exposed a test scroll-settling issue; corrected and rerunning full checks before builds.
+- 2026-11-02 (Codex): S9 SOS/countdown/Medical Info renders generated and visually inspected; reference comparison shows the same hierarchy with softened copy and an unavailable location state. Targeted tests exposed test-helper/scroll-finder issues, now corrected; preparing full analysis/tests and Android/web builds.
+- 2026-11-02 (Codex): S9 first pass implemented: pure countdown state machine, injected foreground location adapter, SOS/medical/contact sheets, Home/Profile entry points and SOS launch option. Geolocator resolved to 14.0.1; verified installed API signatures. Analyze and targeted tests in progress.
+- 2026-11-02 (Codex): Owner approved S8 at `77001a5` and authorized S9. Read EmergencyHelpView and LocationService in full; S9 source/reference review in progress.
 - 2026-11-02 (Codex): VERIFIED latest debug APK build and `adb -s D6LJYHF6RWIBXWBI install -r` returned Success; no launch/input. Format/analyze clean; 126 tests passed / 1 skipped. Sheet revision ready for secret scan and commit, then owner review.
 - 2026-11-02 (Codex): VERIFIED format clean, analyze clean, full tests 126 passed / 1 skipped. Copying inspected S8 renders and building debug APK before USB reinstall.
 - 2026-11-02 (Codex): VERIFIED seven Family widget tests and S8 render generation pass. Inspected OTP/Add Member next to iOS 12/13: borderless fields, popup chevrons, mono section labels, equal-half toggle and bullet security card present. Starting format/analyze/full tests before APK build.
