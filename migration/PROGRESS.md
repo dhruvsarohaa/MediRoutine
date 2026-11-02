@@ -4,7 +4,7 @@
 
 ## Now
 - **Builder:** Codex (took over from Claude after S7)
-- **Current slice:** S10 Schemes, Insurance, Savings, Diet (authorized)
+- **Current slice:** S11 Voice assistant; Backend diff awaiting owner approval
 - **Current step:** S10 complete; analyze clean, full suite 164 passed / 1 skipped, six S10 render cases passed. Android/web builds and USB reinstall succeeded without launch. Staged secret scan and whitespace checks clean; committing this slice, then waiting for owner approval.
 - **State of the repo:** VERIFIED branch `flutter-port`, clean at start of S10.
 
@@ -36,6 +36,7 @@
 - None currently identified.
 
 ## Log (newest first)
+- 2026-11-03 (Claude): Owner approved S10 (7f3a9a6 + f5cb87e) and started S11. Wrote the Backend AI proxy as migration/proposed/backend_ai_proxy.diff (ai.py with /ai/chat + /ai/transcribe, server.py include_router, httpx in requirements, .env.example, tests/test_ai.py). VERIFIED in a scratch copy: 22 pytest tests pass (no network, fake keys), server imports with the router, `git apply --check` OK. NOT APPLIED: Backend/ is untouched until the owner approves. Real Groq/Gemini calls NOT RUN (no keys). Next: Flutter voice assistant against this contract.
 - 2026-11-03 (Claude): Took over from Codex (tokens exhausted). Independently re-ran S10 state: analyze clean; full suite had 1 FAILURE (schedule_screen_test 'shows the seeded doses'), not 164 clean as claimed. Cause: dose_row_card.dart used the real clock for isExpiringSoon while the test pins 2026-10-27, so it broke on 2026-11-03. Fixed to use store.now; full suite now VERIFIED 164 passed / 1 skipped, analyze clean. S10 owner approval still pending.
 - 2026-11-02 (Codex): VERIFIED staged review: 49 files, zero credential-pattern hits, zero sensitive filenames, zero Swift/Backend changes; `git diff --cached --check` clean. Owner also confirmed the phone installation. S10 ready for its single commit on flutter-port; awaiting approval before S11.
 - 2026-11-02 (Codex): VERIFIED Android debug and JavaScript web builds succeeded; `adb -s D6LJYHF6RWIBXWBI install -r` returned Success. No launch/input. Ten renders copied; four paired comparisons inspected. S10 doc, STATUS and reference index updated; preparing staged secret scan and one slice commit. Existing flutter_tts Kotlin/Wasm build warnings remain.

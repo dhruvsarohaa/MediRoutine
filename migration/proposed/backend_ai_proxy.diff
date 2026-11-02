@@ -1,0 +1,890 @@
+--- a/Backend/server.py
++++ b/Backend/server.py
+@@ -5,6 +5,8 @@
+   GET  /health        -> engine status
+   POST /add_episode   -> ingest text or JSON into the temporal knowledge graph
+   POST /search        -> hybrid (BM25 + embeddings + graph traversal) search, returns facts and nodes
++  POST /ai/chat       -> voice-assistant answer (Groq, then Gemini fallback), see ai.py
++  POST /ai/transcribe -> speech to text for the voice assistant, see ai.py
+ 
+ Graph database (GRAPH_DB env var)
+   kuzu      (default) embedded database stored in KUZU_PATH; no Docker or separate server needed
+@@ -27,6 +29,7 @@
+ from fastapi.middleware.cors import CORSMiddleware
+ from pydantic import BaseModel, Field
+ 
++from ai import router as ai_router
+ from graphiti_core import Graphiti
+ from graphiti_core.cross_encoder.gemini_reranker_client import GeminiRerankerClient
+ from graphiti_core.edges import EntityEdge
+@@ -114,6 +117,9 @@
+ )
+ 
+ 
++app.include_router(ai_router)
++
++
+ # MARK: - Request / response models
+ 
+ 
+--- a/Backend/requirements.txt
++++ b/Backend/requirements.txt
+@@ -1,4 +1,5 @@
+-graphiti-core[kuzu,falkordb,google-genai]==0.31.2
+-fastapi==0.162.0
+-uvicorn[standard]==0.54.0
+-python-dotenv>=1.0
++graphiti-core[kuzu,falkordb,google-genai]==0.31.2
++fastapi==0.162.0
++uvicorn[standard]==0.54.0
++python-dotenv>=1.0
++httpx>=0.27
+--- a/Backend/.env.example
++++ b/Backend/.env.example
+@@ -15,6 +15,13 @@
+ 
+ DEFAULT_GROUP_ID=mediroutine
+ 
++# Voice assistant proxy (ai.py). GEMINI_API_KEY above is used as the fallback provider.
++# Groq is tried first when this is set; leave it as is to run Gemini-only.
++# GROQ_API_KEY=YOUR_GROQ_API_KEY
++# GROQ_CHAT_MODEL=openai/gpt-oss-120b
++# GROQ_WHISPER_MODEL=whisper-large-v3-turbo
++# GEMINI_CHAT_MODEL=gemini-3.8-flash
++
+ # CORS for the Flutter web app (server.py). Comma-separated exact origins, e.g. http://localhost:5000
+ # CORS_ORIGINS=
+ # Regex of allowed origins; default allows any localhost / 127.0.0.1 port. Set empty to disable.
+--- /dev/null
++++ b/Backend/ai.py
+@@ -0,0 +1,446 @@
++"""
++MediRoutine voice-assistant AI proxy.
++
++A direct port of the iOS app's GroqService, GeminiService, VoicePrompt, AssistantReply.parse and
++EmergencyDetector (MediRoutine/Services/VoiceAssistant*.swift), so API keys stay on the server and
++never ship inside the Flutter app. No prompt or safety-rule changes.
++
++Endpoints (mounted by server.py)
++  POST /ai/chat        -> {answer, category, is_emergency, action, language_code}
++  POST /ai/transcribe  -> {text}       (audio sent as base64 JSON, so no extra multipart dependency)
++
++Providers
++  Groq first (only if GROQ_API_KEY is set), Gemini as the fallback (GEMINI_API_KEY). With no Groq key the
++  server works Gemini-only, like the Swift fallback in VoiceAssistantEngine.swift:166-199.
++"""
++
++from __future__ import annotations
++
++import base64
++import json
++import logging
++import os
++from typing import Any, Literal
++
++import httpx
++from fastapi import APIRouter, HTTPException
++from pydantic import BaseModel, Field
++
++log = logging.getLogger("mediroutine.ai")
++
++# Language codes of the app's AppLanguage enum (AppLanguage.code), same order as the app.
++LANGUAGE_CODES = ["en-IN", "hi-IN", "ta-IN", "te-IN", "bn-IN", "mr-IN", "gu-IN", "kn-IN", "ml-IN", "pa-IN"]
++
++CATEGORIES = [
++    "Drug Interaction",
++    "Missed Dose",
++    "Diet",
++    "Side Effects",
++    "Cost Saving",
++    "Insurance",
++    "General Health",
++    "Emergency",
++]
++
++MAX_HISTORY_TURNS = 8
++
++
++def groq_key() -> str | None:
++    return _clean_key(os.getenv("GROQ_API_KEY"))
++
++
++def gemini_key() -> str | None:
++    return _clean_key(os.getenv("GEMINI_API_KEY"))
++
++
++def _clean_key(value: str | None) -> str | None:
++    """None for missing, empty or placeholder ("YOUR_...") values, like VoiceAPIKeys.value(for:)."""
++    if value is None:
++        return None
++    trimmed = value.strip()
++    if not trimmed or trimmed.startswith("YOUR_"):
++        return None
++    return trimmed
++
++
++# MARK: - Prompt (VoicePrompt.system, VoiceAssistantModels.swift:157-182)
++
++
++def build_system_prompt(language_code: str, health_context: str) -> str:
++    language_codes = ", ".join(LANGUAGE_CODES)
++    prompt = f"""You are MediRoutine Voice AI, a friendly health companion inside a medicine-reminder app for people in India.
++Your answers are read aloud, so keep them short (2 to 4 sentences), warm, and in plain spoken language.
++
++Rules:
++- Reply in the same language the user spoke. If unclear, reply in the app language: {language_code}.
++- Plain text only. No markdown, bullet points, emojis, or symbols.
++- You give general health information only. Never diagnose, never prescribe, and never give or change medicine doses. For dose or treatment decisions, tell the user to ask their doctor or pharmacist.
++- If the user describes a possible emergency (chest pain, trouble breathing, stroke signs, fainting, heavy bleeding, overdose, thoughts of self-harm), set is_emergency to true and tell them to call 112 or go to the nearest hospital immediately.
++- If you are not sure, say so and suggest consulting a doctor.
++
++Respond with ONLY a JSON object, no other text, in exactly this shape:
++{{"answer": "<spoken answer>", "category": "<one of: {", ".join(CATEGORIES)}>", "is_emergency": <true or false>, "action": "<one short next step, or empty string>", "language_code": "<language of your answer, one of: {language_codes}>"}}"""
++    context = health_context.strip()
++    if context:
++        prompt += f"\n\nUser's health context (use only when relevant):\n{context}"
++    return prompt
++
++
++# MARK: - Reply parsing (AssistantReply.parse, VoiceAssistantModels.swift:117-153)
++
++
++def strip_markdown(text: str) -> str:
++    """Text is shown and read aloud, so remove markdown symbols the model may add anyway."""
++    for token in ("**", "__", "`", "#", "* "):
++        text = text.replace(token, "")
++    return text.strip()
++
++
++def parse_reply(raw: str) -> dict[str, Any]:
++    """Parses the model's JSON output. Falls back to treating the whole text as the answer."""
++    text = raw.strip()
++    start, end = text.find("{"), text.rfind("}")
++    if start != -1 and end != -1 and start < end:
++        text = text[start : end + 1]
++    try:
++        payload = json.loads(text)
++    except (ValueError, TypeError):
++        payload = None
++    if isinstance(payload, dict):
++        answer = payload.get("answer")
++        if isinstance(answer, str) and answer.strip():
++            action = payload.get("action")
++            action = action.strip() if isinstance(action, str) else ""
++            category = payload.get("category")
++            if category not in CATEGORIES:
++                category = "General Health"
++            is_emergency = payload.get("is_emergency")
++            language_code = payload.get("language_code")
++            return {
++                "answer": strip_markdown(answer.strip()),
++                "category": category,
++                "is_emergency": is_emergency if isinstance(is_emergency, bool) else False,
++                "action": strip_markdown(action) if action else None,
++                "language_code": language_code if isinstance(language_code, str) else None,
++            }
++    return {
++        "answer": strip_markdown(raw.strip()),
++        "category": "General Health",
++        "is_emergency": False,
++        "action": None,
++        "language_code": None,
++    }
++
++
++# MARK: - Emergency detection (EmergencyDetector, deterministic safety net independent of the LLM)
++
++EMERGENCY_PHRASES = [
++    "chest pain", "heart attack", "can't breathe", "cannot breathe", "trouble breathing",
++    "difficulty breathing", "shortness of breath", "unconscious", "fainted", "stroke",
++    "heavy bleeding", "bleeding heavily", "overdose", "suicide", "kill myself", "seizure",
++    "सीने में दर्द", "सांस नहीं", "साँस नहीं", "बेहोश", "दिल का दौरा", "आत्महत्या", "खून बह",
++]
++
++
++def contains_emergency(text: str) -> bool:
++    lower = text.lower()
++    return any(phrase in lower for phrase in EMERGENCY_PHRASES)
++
++
++def apply_safety_net(question: str, parsed: dict[str, Any]) -> dict[str, Any]:
++    """Never rely only on the model to flag an emergency (VoiceAssistantEngine.swift:203-209)."""
++    if contains_emergency(question) or parsed["is_emergency"]:
++        parsed["is_emergency"] = True
++        parsed["category"] = "Emergency"
++        if "112" not in parsed["answer"]:
++            parsed["answer"] += " Please call 112 for emergency help."
++    return parsed
++
++
++# MARK: - Providers
++
++
++class ProviderError(Exception):
++    pass
++
++
++def _error_message(response: httpx.Response) -> str:
++    """Both Groq and Gemini use {"error": {"message": "..."}}."""
++    try:
++        message = response.json()["error"]["message"]
++        if isinstance(message, str):
++            return message
++    except Exception:
++        pass
++    return response.text[:200]
++
++
++async def _post(client: httpx.AsyncClient, service: str, url: str, **kwargs: Any) -> dict[str, Any]:
++    try:
++        response = await client.post(url, **kwargs)
++    except httpx.HTTPError as error:
++        raise ProviderError(f"Could not reach {service}: {type(error).__name__}") from error
++    if not 200 <= response.status_code < 300:
++        raise ProviderError(f"{service} returned an error ({response.status_code}): {_error_message(response)}")
++    try:
++        return response.json()
++    except ValueError as error:
++        raise ProviderError(f"{service} returned an empty response.") from error
++
++
++class GroqProvider:
++    name = "Groq"
++    whisper_model = os.getenv("GROQ_WHISPER_MODEL", "whisper-large-v3-turbo")
++    # llama-3.3-70b is no longer served to the owner's account; gpt-oss-120b was verified live in the iOS app.
++    chat_model = os.getenv("GROQ_CHAT_MODEL", "openai/gpt-oss-120b")
++    base_url = "https://api.groq.com/openai/v1"
++
++    def available(self) -> bool:
++        return groq_key() is not None
++
++    async def transcribe(self, client: httpx.AsyncClient, audio: bytes, mime_type: str) -> str:
++        key = groq_key()
++        if key is None:
++            raise ProviderError("Groq API key is missing.")
++        data = await _post(
++            client,
++            self.name,
++            f"{self.base_url}/audio/transcriptions",
++            headers={"Authorization": f"Bearer {key}"},
++            data={"model": self.whisper_model, "response_format": "json", "temperature": "0"},
++            files={"file": ("audio" + _extension(mime_type), audio, mime_type)},
++            timeout=45,
++        )
++        text = str(data.get("text", "")).strip()
++        if not text:
++            raise ProviderError("Groq returned an empty response.")
++        return text
++
++    async def complete(
++        self, client: httpx.AsyncClient, system: str, history: list[dict[str, str]], user_text: str
++    ) -> str:
++        key = groq_key()
++        if key is None:
++            raise ProviderError("Groq API key is missing.")
++        messages = [{"role": "system", "content": system}, *history, {"role": "user", "content": user_text}]
++        data = await _post(
++            client,
++            self.name,
++            f"{self.base_url}/chat/completions",
++            headers={"Authorization": f"Bearer {key}"},
++            json={
++                "model": self.chat_model,
++                "messages": messages,
++                "temperature": 0.3,
++                # gpt-oss is a reasoning model: reasoning tokens count toward the limit, so leave headroom.
++                "max_tokens": 1200,
++                "reasoning_effort": "low",
++                "response_format": {"type": "json_object"},
++            },
++            timeout=30,
++        )
++        try:
++            content = str(data["choices"][0]["message"]["content"]).strip()
++        except (KeyError, IndexError, TypeError):
++            content = ""
++        if not content:
++            raise ProviderError("Groq returned an empty response.")
++        return content
++
++
++class GeminiProvider:
++    name = "Gemini"
++    # gemini-2.5-flash is closed to new users; gemini-3.8-flash was verified live in the iOS app.
++    model = os.getenv("GEMINI_CHAT_MODEL", os.getenv("LLM_MODEL", "gemini-3.8-flash"))
++    base_url = "https://generativelanguage.googleapis.com/v1beta"
++
++    def available(self) -> bool:
++        return gemini_key() is not None
++
++    async def _generate(self, client: httpx.AsyncClient, payload: dict[str, Any], timeout: float) -> str:
++        key = gemini_key()
++        if key is None:
++            raise ProviderError("Gemini API key is missing.")
++        # The key goes in a header (not the URL) so it never ends up in logs or error messages.
++        data = await _post(
++            client,
++            self.name,
++            f"{self.base_url}/models/{self.model}:generateContent",
++            headers={"x-goog-api-key": key, "Content-Type": "application/json"},
++            json=payload,
++            timeout=timeout,
++        )
++        try:
++            parts = data["candidates"][0]["content"]["parts"]
++            text = "".join(p.get("text", "") for p in parts).strip()
++        except (KeyError, IndexError, TypeError, AttributeError):
++            text = ""
++        if not text:
++            raise ProviderError("Gemini returned an empty response.")
++        return text
++
++    async def transcribe(self, client: httpx.AsyncClient, audio: bytes, mime_type: str) -> str:
++        payload = {
++            "contents": [
++                {
++                    "parts": [
++                        {
++                            "text": "Transcribe this audio exactly as spoken, in the original spoken language and script. Output only the transcript, nothing else."
++                        },
++                        {"inline_data": {"mime_type": mime_type, "data": base64.b64encode(audio).decode()}},
++                    ]
++                }
++            ],
++            "generationConfig": {"temperature": 0, "thinkingConfig": {"thinkingBudget": 0}},
++        }
++        return await self._generate(client, payload, 45)
++
++    async def complete(
++        self, client: httpx.AsyncClient, system: str, history: list[dict[str, str]], user_text: str
++    ) -> str:
++        contents = [
++            {"role": "user" if turn["role"] == "user" else "model", "parts": [{"text": turn["content"]}]}
++            for turn in history
++        ]
++        contents.append({"role": "user", "parts": [{"text": user_text}]})
++        payload = {
++            "systemInstruction": {"parts": [{"text": system}]},
++            "contents": contents,
++            "generationConfig": {
++                "temperature": 0.3,
++                "maxOutputTokens": 1024,
++                "responseMimeType": "application/json",
++                "thinkingConfig": {"thinkingBudget": 0},
++            },
++        }
++        return await self._generate(client, payload, 30)
++
++
++def _extension(mime_type: str) -> str:
++    return {
++        "audio/wav": ".wav",
++        "audio/webm": ".webm",
++        "audio/ogg": ".ogg",
++        "audio/mp4": ".m4a",
++        "audio/mpeg": ".mp3",
++    }.get(mime_type.split(";")[0].strip(), ".wav")
++
++
++def providers() -> list[Any]:
++    """Groq first, Gemini second; a provider without a key is skipped (the Swift app tried it and got missingAPIKey)."""
++    return [p for p in (GroqProvider(), GeminiProvider()) if p.available()]
++
++
++# MARK: - Orchestration
++
++
++async def transcribe_audio(client: httpx.AsyncClient, audio: bytes, mime_type: str) -> str:
++    last_error: Exception | None = None
++    for provider in providers():
++        try:
++            text = await provider.transcribe(client, audio, mime_type)
++            if text:
++                return text
++        except ProviderError as error:
++            last_error = error
++            log.warning("transcribe via %s failed: %s", provider.name, error)
++    raise ProviderError(str(last_error) if last_error else "No AI provider is configured.")
++
++
++async def chat_answer(
++    client: httpx.AsyncClient,
++    question: str,
++    history: list[dict[str, str]],
++    language_code: str,
++    health_context: str,
++) -> dict[str, Any]:
++    system = build_system_prompt(language_code, health_context)
++    trimmed = history[-MAX_HISTORY_TURNS * 2 :]
++    raw: str | None = None
++    last_error: Exception | None = None
++    for provider in providers():
++        try:
++            raw = await provider.complete(client, system, trimmed, question)
++            break
++        except ProviderError as error:
++            last_error = error
++            log.warning("chat via %s failed: %s", provider.name, error)
++    if raw is None:
++        raise ProviderError(str(last_error) if last_error else "No AI provider is configured.")
++    parsed = apply_safety_net(question, parse_reply(raw))
++    if parsed["language_code"] not in LANGUAGE_CODES:
++        parsed["language_code"] = language_code if language_code in LANGUAGE_CODES else None
++    return parsed
++
++
++# MARK: - HTTP API
++
++router = APIRouter(prefix="/ai", tags=["ai"])
++
++
++class ChatTurn(BaseModel):
++    role: Literal["user", "assistant"]
++    content: str = Field(max_length=4000)
++
++
++class ChatRequest(BaseModel):
++    question: str = Field(min_length=1, max_length=2000)
++    history: list[ChatTurn] = Field(default_factory=list, max_length=40)
++    language_code: str = "en-IN"
++    health_context: str = Field(default="", max_length=4000)
++
++
++class ChatResponse(BaseModel):
++    answer: str
++    category: str
++    is_emergency: bool
++    action: str | None = None
++    language_code: str | None = None
++
++
++class TranscribeRequest(BaseModel):
++    audio_base64: str = Field(min_length=1, max_length=14_000_000)
++    mime_type: str = "audio/wav"
++
++
++class TranscribeResponse(BaseModel):
++    text: str
++
++
++@router.post("/chat", response_model=ChatResponse)
++async def chat(request: ChatRequest) -> ChatResponse:
++    if not providers():
++        raise HTTPException(status_code=503, detail="No AI provider is configured on the server.")
++    question = request.question.strip()
++    if not question:
++        raise HTTPException(status_code=422, detail="question must not be empty")
++    try:
++        async with httpx.AsyncClient() as client:
++            result = await chat_answer(
++                client,
++                question,
++                [{"role": t.role, "content": t.content} for t in request.history],
++                request.language_code,
++                request.health_context,
++            )
++    except ProviderError as error:
++        raise HTTPException(status_code=502, detail=f"The assistant is unavailable right now. {error}") from error
++    return ChatResponse(**result)
++
++
++@router.post("/transcribe", response_model=TranscribeResponse)
++async def transcribe(request: TranscribeRequest) -> TranscribeResponse:
++    if not providers():
++        raise HTTPException(status_code=503, detail="No AI provider is configured on the server.")
++    try:
++        audio = base64.b64decode(request.audio_base64, validate=True)
++    except ValueError as error:
++        raise HTTPException(status_code=422, detail="audio_base64 is not valid base64") from error
++    if not audio:
++        raise HTTPException(status_code=422, detail="audio is empty")
++    try:
++        async with httpx.AsyncClient() as client:
++            text = await transcribe_audio(client, audio, request.mime_type)
++    except ProviderError as error:
++        raise HTTPException(status_code=502, detail=f"The assistant is unavailable right now. {error}") from error
++    return TranscribeResponse(text=text)
+--- /dev/null
++++ b/Backend/tests/test_ai.py
+@@ -0,0 +1,381 @@
++"""Tests for ai.py: ports of MediRoutineTests/VoiceAssistantTests.swift. No network, no real keys."""
++
++from __future__ import annotations
++
++import asyncio
++import base64
++import json
++import os
++import sys
++
++import httpx
++import pytest
++from fastapi import FastAPI
++from fastapi.testclient import TestClient
++
++sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
++
++import ai  # noqa: E402
++
++FAKE_GROQ = "FAKE_GROQ_KEY_FOR_TESTS"
++FAKE_GEMINI = "FAKE_GEMINI_KEY_FOR_TESTS"
++
++
++def run(coro):
++    return asyncio.run(coro)
++
++
++@pytest.fixture(autouse=True)
++def clean_env(monkeypatch):
++    monkeypatch.delenv("GROQ_API_KEY", raising=False)
++    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
++
++
++def both_keys(monkeypatch):
++    monkeypatch.setenv("GROQ_API_KEY", FAKE_GROQ)
++    monkeypatch.setenv("GEMINI_API_KEY", FAKE_GEMINI)
++
++
++def groq_chat_body(content: str) -> dict:
++    return {"choices": [{"message": {"content": content}}]}
++
++
++def gemini_body(text: str) -> dict:
++    return {"candidates": [{"content": {"parts": [{"text": text}]}}]}
++
++
++GOOD_JSON = json.dumps(
++    {
++        "answer": "Take it with food.",
++        "category": "Diet",
++        "is_emergency": False,
++        "action": "Ask your pharmacist",
++        "language_code": "hi-IN",
++    }
++)
++
++
++def client_for(handler) -> httpx.AsyncClient:
++    return httpx.AsyncClient(transport=httpx.MockTransport(handler))
++
++
++# MARK: parsing
++
++
++def test_parses_structured_json():
++    r = ai.parse_reply(GOOD_JSON)
++    assert r == {
++        "answer": "Take it with food.",
++        "category": "Diet",
++        "is_emergency": False,
++        "action": "Ask your pharmacist",
++        "language_code": "hi-IN",
++    }
++
++
++def test_parses_json_inside_code_fences_and_strips_markdown():
++    raw = '```json\n{"answer": "**Drink** water # now", "category": "Nonsense", "is_emergency": true, "action": ""}\n```'
++    r = ai.parse_reply(raw)
++    assert r["answer"] == "Drink water  now"
++    assert r["category"] == "General Health"  # unknown category falls back
++    assert r["is_emergency"] is True
++    assert r["action"] is None  # empty action becomes None
++
++
++def test_plain_text_falls_back_to_answer():
++    r = ai.parse_reply("  Just rest and drink water.  ")
++    assert r["answer"] == "Just rest and drink water."
++    assert r["category"] == "General Health"
++    assert r["is_emergency"] is False and r["action"] is None and r["language_code"] is None
++
++
++def test_json_without_answer_falls_back_to_raw_text():
++    r = ai.parse_reply('{"category": "Diet"}')
++    assert r["answer"] == '{"category": "Diet"}'
++
++
++# MARK: prompt and safety
++
++
++def test_emergency_detector_catches_english_and_hindi():
++    for text in ["I have chest pain", "CAN'T BREATHE", "he is unconscious", "मुझे सीने में दर्द है", "वह बेहोश हो गया"]:
++        assert ai.contains_emergency(text), text
++    for text in ["Can I take paracetamol with metformin?", "What should I eat?"]:
++        assert not ai.contains_emergency(text), text
++
++
++def test_system_prompt_includes_language_safety_and_context():
++    prompt = ai.build_system_prompt("ta-IN", "Takes Metformin 500 mg")
++    assert "app language: ta-IN" in prompt
++    assert "Never diagnose, never prescribe" in prompt
++    assert "call 112" in prompt
++    assert "Takes Metformin 500 mg" in prompt
++    assert "en-IN, hi-IN, ta-IN, te-IN, bn-IN, mr-IN, gu-IN, kn-IN, ml-IN, pa-IN" in prompt
++    assert "Drug Interaction, Missed Dose, Diet, Side Effects, Cost Saving, Insurance, General Health, Emergency" in prompt
++    assert "health context" not in ai.build_system_prompt("en-IN", "   ")
++
++
++def test_missing_or_placeholder_key_is_rejected(monkeypatch):
++    assert ai.groq_key() is None
++    monkeypatch.setenv("GROQ_API_KEY", "YOUR_GROQ_API_KEY")
++    monkeypatch.setenv("GEMINI_API_KEY", "   ")
++    assert ai.groq_key() is None and ai.gemini_key() is None
++    assert ai.providers() == []
++    monkeypatch.setenv("GEMINI_API_KEY", f"  {FAKE_GEMINI} ")
++    assert ai.gemini_key() == FAKE_GEMINI
++    assert [p.name for p in ai.providers()] == ["Gemini"]  # Gemini-only without a Groq key
++
++
++def test_safety_net_forces_emergency_and_112_even_if_model_misses_it():
++    parsed = ai.apply_safety_net("I have chest pain", ai.parse_reply(GOOD_JSON))
++    assert parsed["is_emergency"] is True
++    assert parsed["category"] == "Emergency"
++    assert parsed["answer"].endswith("Please call 112 for emergency help.")
++    again = ai.apply_safety_net("chest pain", parsed)
++    assert again["answer"].count("112") == 1  # not appended twice
++
++
++# MARK: providers (request shape)
++
++
++def test_groq_chat_sends_expected_request_and_parses_reply(monkeypatch):
++    both_keys(monkeypatch)
++    seen = {}
++
++    def handler(request: httpx.Request) -> httpx.Response:
++        seen["url"] = str(request.url)
++        seen["auth"] = request.headers["authorization"]
++        seen["body"] = json.loads(request.content)
++        return httpx.Response(200, json=groq_chat_body(GOOD_JSON))
++
++    async def go():
++        async with client_for(handler) as client:
++            return await ai.chat_answer(
++                client, "Can I take paracetamol?", [{"role": "user", "content": "hi"}, {"role": "assistant", "content": "hello"}], "en-IN", ""
++            )
++
++    result = run(go())
++    assert seen["url"] == "https://api.groq.com/openai/v1/chat/completions"
++    assert seen["auth"] == f"Bearer {FAKE_GROQ}"
++    body = seen["body"]
++    assert body["model"] == "openai/gpt-oss-120b"
++    assert body["response_format"] == {"type": "json_object"}
++    assert body["messages"][0]["role"] == "system"
++    assert [m["role"] for m in body["messages"][1:]] == ["user", "assistant", "user"]
++    assert body["messages"][-1]["content"] == "Can I take paracetamol?"
++    assert result["answer"] == "Take it with food." and result["category"] == "Diet"
++
++
++def test_gemini_chat_uses_header_key_and_parses_parts(monkeypatch):
++    monkeypatch.setenv("GEMINI_API_KEY", FAKE_GEMINI)
++    seen = {}
++
++    def handler(request: httpx.Request) -> httpx.Response:
++        seen["url"] = str(request.url)
++        seen["key_header"] = request.headers["x-goog-api-key"]
++        seen["body"] = json.loads(request.content)
++        return httpx.Response(200, json={"candidates": [{"content": {"parts": [{"text": GOOD_JSON[:20]}, {"text": GOOD_JSON[20:]}]}}]})
++
++    async def go():
++        async with client_for(handler) as client:
++            return await ai.chat_answer(client, "Hello", [{"role": "assistant", "content": "earlier"}], "en-IN", "ctx")
++
++    result = run(go())
++    assert FAKE_GEMINI not in seen["url"]  # key never in the URL
++    assert seen["key_header"] == FAKE_GEMINI
++    assert seen["url"].endswith(":generateContent")
++    body = seen["body"]
++    assert body["contents"][0] == {"role": "model", "parts": [{"text": "earlier"}]}
++    assert body["contents"][-1] == {"role": "user", "parts": [{"text": "Hello"}]}
++    assert "ctx" in body["systemInstruction"]["parts"][0]["text"]
++    assert body["generationConfig"]["responseMimeType"] == "application/json"
++    assert result["answer"] == "Take it with food."
++
++
++def test_groq_transcribe_sends_multipart_audio(monkeypatch):
++    both_keys(monkeypatch)
++    seen = {}
++
++    def handler(request: httpx.Request) -> httpx.Response:
++        seen["url"] = str(request.url)
++        seen["ctype"] = request.headers["content-type"]
++        seen["body"] = request.content
++        return httpx.Response(200, json={"text": " नमस्ते "})
++
++    async def go():
++        async with client_for(handler) as client:
++            return await ai.transcribe_audio(client, b"RIFFfakewav", "audio/wav")
++
++    assert run(go()) == "नमस्ते"
++    assert seen["url"].endswith("/audio/transcriptions")
++    assert seen["ctype"].startswith("multipart/form-data")
++    assert b"whisper-large-v3-turbo" in seen["body"] and b"RIFFfakewav" in seen["body"]
++
++
++def test_gemini_transcribe_sends_inline_audio(monkeypatch):
++    monkeypatch.setenv("GEMINI_API_KEY", FAKE_GEMINI)
++    seen = {}
++
++    def handler(request: httpx.Request) -> httpx.Response:
++        seen["body"] = json.loads(request.content)
++        return httpx.Response(200, json=gemini_body("hello there"))
++
++    async def go():
++        async with client_for(handler) as client:
++            return await ai.transcribe_audio(client, b"abc", "audio/webm")
++
++    assert run(go()) == "hello there"
++    part = seen["body"]["contents"][0]["parts"][1]["inline_data"]
++    assert part == {"mime_type": "audio/webm", "data": base64.b64encode(b"abc").decode()}
++
++
++# MARK: orchestration
++
++
++def test_falls_back_to_gemini_when_groq_fails_and_surfaces_server_message(monkeypatch):
++    both_keys(monkeypatch)
++    calls = []
++
++    def handler(request: httpx.Request) -> httpx.Response:
++        calls.append(request.url.host)
++        if request.url.host == "api.groq.com":
++            return httpx.Response(429, json={"error": {"message": "rate limited"}})
++        return httpx.Response(200, json=gemini_body(GOOD_JSON))
++
++    async def go():
++        async with client_for(handler) as client:
++            return await ai.chat_answer(client, "Hello", [], "en-IN", "")
++
++    assert run(go())["answer"] == "Take it with food."
++    assert calls == ["api.groq.com", "generativelanguage.googleapis.com"]
++
++
++def test_all_providers_failing_raises_with_last_message(monkeypatch):
++    both_keys(monkeypatch)
++
++    def handler(request: httpx.Request) -> httpx.Response:
++        return httpx.Response(500, json={"error": {"message": "boom"}})
++
++    async def go():
++        async with client_for(handler) as client:
++            return await ai.chat_answer(client, "Hello", [], "en-IN", "")
++
++    with pytest.raises(ai.ProviderError) as info:
++        run(go())
++    assert "Gemini returned an error (500): boom" in str(info.value)
++
++
++def test_network_failure_is_a_provider_error(monkeypatch):
++    monkeypatch.setenv("GEMINI_API_KEY", FAKE_GEMINI)
++
++    def handler(request: httpx.Request) -> httpx.Response:
++        raise httpx.ConnectError("no route", request=request)
++
++    async def go():
++        async with client_for(handler) as client:
++            return await ai.chat_answer(client, "Hello", [], "en-IN", "")
++
++    with pytest.raises(ai.ProviderError, match="Could not reach Gemini"):
++        run(go())
++
++
++def test_emergency_is_forced_even_if_model_misses_it(monkeypatch):
++    monkeypatch.setenv("GEMINI_API_KEY", FAKE_GEMINI)
++
++    def handler(request: httpx.Request) -> httpx.Response:
++        return httpx.Response(200, json=gemini_body(GOOD_JSON))
++
++    async def go():
++        async with client_for(handler) as client:
++            return await ai.chat_answer(client, "My father has chest pain", [], "en-IN", "")
++
++    r = run(go())
++    assert r["is_emergency"] is True and r["category"] == "Emergency" and "112" in r["answer"]
++
++
++def test_history_is_trimmed_to_the_last_8_turns(monkeypatch):
++    monkeypatch.setenv("GEMINI_API_KEY", FAKE_GEMINI)
++    seen = {}
++
++    def handler(request: httpx.Request) -> httpx.Response:
++        seen["n"] = len(json.loads(request.content)["contents"])
++        return httpx.Response(200, json=gemini_body(GOOD_JSON))
++
++    history = [{"role": "user" if i % 2 == 0 else "assistant", "content": f"m{i}"} for i in range(30)]
++
++    async def go():
++        async with client_for(handler) as client:
++            await ai.chat_answer(client, "q", history, "en-IN", "")
++
++    run(go())
++    assert seen["n"] == 16 + 1
++
++
++def test_unsupported_language_code_in_reply_falls_back_to_request_language(monkeypatch):
++    monkeypatch.setenv("GEMINI_API_KEY", FAKE_GEMINI)
++    odd = json.dumps({"answer": "ok", "category": "Diet", "is_emergency": False, "action": "", "language_code": "xx-XX"})
++
++    def handler(request: httpx.Request) -> httpx.Response:
++        return httpx.Response(200, json=gemini_body(odd))
++
++    async def go():
++        async with client_for(handler) as client:
++            return await ai.chat_answer(client, "q", [], "ta-IN", "")
++
++    assert run(go())["language_code"] == "ta-IN"
++
++
++# MARK: HTTP API
++
++
++def api() -> TestClient:
++    app = FastAPI()
++    app.include_router(ai.router)
++    return TestClient(app)
++
++
++def test_api_returns_503_without_any_key():
++    r = api().post("/ai/chat", json={"question": "hello"})
++    assert r.status_code == 503
++    assert api().post("/ai/transcribe", json={"audio_base64": "AAAA"}).status_code == 503
++
++
++def test_api_validates_input(monkeypatch):
++    monkeypatch.setenv("GEMINI_API_KEY", FAKE_GEMINI)
++    c = api()
++    assert c.post("/ai/chat", json={"question": ""}).status_code == 422
++    assert c.post("/ai/chat", json={"question": "x" * 2001}).status_code == 422
++    assert c.post("/ai/chat", json={"question": "hi", "history": [{"role": "system", "content": "x"}]}).status_code == 422
++    assert c.post("/ai/transcribe", json={"audio_base64": "***not base64***"}).status_code == 422
++    assert c.post("/ai/chat", json={"question": "   "}).status_code == 422
++
++
++def test_api_chat_success_and_provider_failure(monkeypatch):
++    monkeypatch.setenv("GEMINI_API_KEY", FAKE_GEMINI)
++
++    async def fake_ok(client, question, history, language_code, health_context):
++        return {"answer": "A", "category": "Diet", "is_emergency": False, "action": None, "language_code": language_code}
++
++    monkeypatch.setattr(ai, "chat_answer", fake_ok)
++    r = api().post("/ai/chat", json={"question": "hi", "language_code": "hi-IN"})
++    assert r.status_code == 200 and r.json()["answer"] == "A" and r.json()["language_code"] == "hi-IN"
++
++    async def fake_fail(*args, **kwargs):
++        raise ai.ProviderError("Gemini returned an error (500): boom")
++
++    monkeypatch.setattr(ai, "chat_answer", fake_fail)
++    r = api().post("/ai/chat", json={"question": "hi"})
++    assert r.status_code == 502 and "boom" in r.json()["detail"]
++    assert FAKE_GEMINI not in r.text
++
++
++def test_api_transcribe_success(monkeypatch):
++    monkeypatch.setenv("GEMINI_API_KEY", FAKE_GEMINI)
++
++    async def fake(client, audio, mime_type):
++        assert audio == b"hello" and mime_type == "audio/webm"
++        return "text"
++
++    monkeypatch.setattr(ai, "transcribe_audio", fake)
++    r = api().post("/ai/transcribe", json={"audio_base64": base64.b64encode(b"hello").decode(), "mime_type": "audio/webm"})
++    assert r.status_code == 200 and r.json() == {"text": "text"}
