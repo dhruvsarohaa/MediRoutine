@@ -46,6 +46,8 @@ You confirmed that prescriptions 2 and 3 in `MediRoutine/Services/SamplePrescrip
   - **(A)** Remove the two prescriptions from `SamplePrescriptions.swift` in a new commit. This is the approved-diff route for the Swift app, but the data **stays in git history**.
   - **(B)** Also rewrite this local, unpushed history so no commit contains them. This breaks rule 5's "never rewrite history", so it needs your explicit OK.
   - **(C)** Leave the Swift source as is; the Flutter port never includes them.
+- **Update 2026-11-02:** you first chose (B), then said **"keep the old prescriptions also"** before anything ran. The rewrite was **cancelled**. History, branches and `SamplePrescriptions.swift` are unchanged (verified: 7 commits as before, no `refs/original`). The prepared script and cleaned file exist only in Claude's scratchpad.
+- **Pending clarification:** whether the two real-patient prescriptions should also go into the **Flutter port**. Rule 7 says to use fake data for demos, so until you confirm they stay out of the port.
 
 ## Phase 2 answers (details in `03_port_plan.md` §7)
 - Q3: no unreachable screens.
