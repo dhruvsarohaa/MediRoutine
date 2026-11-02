@@ -38,6 +38,9 @@ class FirestoreSyncService extends SyncService {
   final _known = <String, Map<String, String>>{};
   final _initialDone = <String>{};
 
+  /// Collections whose latest snapshot came from the phone's cache, not the server.
+  final _fromCache = <String>{};
+
   @override
   SyncState get state => _state;
   @override
@@ -74,7 +77,6 @@ class FirestoreSyncService extends SyncService {
     try {
       await _uid();
       _listen();
-      _set(SyncState.live);
     } on Object catch (e) {
       _set(SyncState.offline, _explain(e));
     }
@@ -173,6 +175,7 @@ class FirestoreSyncService extends SyncService {
     }
     _subs.clear();
     _initialDone.clear();
+    _fromCache.clear();
   }
 
   void _listen() {
@@ -181,7 +184,9 @@ class FirestoreSyncService extends SyncService {
       _subs.add(
         _family
             .collection(name)
-            .snapshots()
+            // Metadata changes tell us when the server is (un)reachable: Firestore retries a lost
+            // connection silently, so without them the app would keep saying "Live" while offline.
+            .snapshots(includeMetadataChanges: true)
             .listen(
               (snap) => _onSnapshot(name, snap),
               onError: (Object e) => _set(SyncState.offline, _explain(e)),
@@ -191,7 +196,20 @@ class FirestoreSyncService extends SyncService {
   }
 
   void _onSnapshot(String name, QuerySnapshot<Map<String, dynamic>> snap) {
-    if (_state != SyncState.live) _set(SyncState.live);
+    if (snap.metadata.isFromCache) {
+      _fromCache.add(name);
+    } else {
+      _fromCache.remove(name);
+    }
+    final next = _fromCache.isEmpty ? SyncState.live : SyncState.offline;
+    if (_state != next) {
+      _set(
+        next,
+        next == SyncState.offline
+            ? 'Cannot reach the cloud from this phone. Check its internet (or Private DNS / VPN).'
+            : null,
+      );
+    }
     final initial = _initialDone.add(name);
     final known = _known.putIfAbsent(name, () => {});
     final upserts = <Map<String, dynamic>>[];
