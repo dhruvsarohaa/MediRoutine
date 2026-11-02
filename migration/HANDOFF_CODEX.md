@@ -15,6 +15,58 @@ The owner has an iOS app, **MediRoutine** (SwiftUI, in `MediRoutine/`), plus a s
 
 The owner reviews and approves **one slice at a time**. They answer in chat with phrases like "Approved, start S8". Do not start a new slice without that.
 
+## 1a. Exact working directories (read this before running anything)
+
+**The folder is nested twice, and only the inner one is the git repo.** Running git or Flutter from the wrong level fails.
+
+```
+C:\Users\dsaro\Downloads\xcoderzzz-perf-smoothness\                      <- OUTER folder. NOT a git repo. Contains only the inner folder. Do not work here.
+└─ xcoderzzz-perf-smoothness\                                            <- REPO ROOT (git root, branch flutter-port). Run git commands here.
+   ├─ AGENTS.md  PERF_LOG.md  .gitignore  .gitattributes
+   ├─ .vscode\            launch.json (4 run configs), tasks.json (adb reverse 8000)
+   ├─ flutter_app\        <- FLUTTER ROOT. Run flutter / dart / adb install from here
+   │   ├─ lib\  test\  assets\fonts\nunito\  tool\ (gen_translations.py, gen_seed_documents.py)
+   │   ├─ android\  web\  pubspec.yaml  analysis_options.yaml  dart_test.yaml
+   │   ├─ test\golden\renders\          generated parity PNGs (committed)
+   │   └─ build\, .dart_tool\           generated, git-ignored (do not commit)
+   ├─ migration\          docs: STATUS.md, HANDOFF_CODEX.md, 00-05 docs, proposed\*.diff
+   │   └─ screenshots\ios\ (19 iOS references)   screenshots\flutter\ (our renders/captures)
+   ├─ Backend\            Python FastAPI/Graphiti server (do not edit without an approved diff)
+   ├─ MediRoutine\  MediRoutine.xcodeproj\  MediRoutineTests\  MediRoutineUITests\   <- the Swift app (read-only reference)
+```
+Same paths in Git Bash form: `/c/Users/dsaro/Downloads/xcoderzzz-perf-smoothness/xcoderzzz-perf-smoothness` (repo root) and `.../flutter_app`.
+
+| What | Run it from | Example |
+|---|---|---|
+| `git status`, `git add`, `git commit` | repo root | `cd /c/Users/dsaro/Downloads/xcoderzzz-perf-smoothness/xcoderzzz-perf-smoothness` |
+| `flutter analyze`, `flutter test`, `flutter build …`, `dart format lib test` | `flutter_app\` | `cd flutter_app` |
+| Golden renders | `flutter_app\` | `flutter test --tags golden --run-skipped --update-goldens test/golden` |
+| Copying renders for docs | repo root | `cp flutter_app/test/golden/renders/s8_*.png migration/screenshots/flutter/` |
+| Backend server | repo root, venv **outside** the repo | see below |
+| Generator scripts | `flutter_app\` | `python tool/gen_translations.py <Swift LanguageManager.swift> <output .dart>` (paths are arguments; read each script before running, same for `gen_seed_documents.py`) |
+
+**Tools outside the repo (VERIFIED present on 2026-11-02):**
+| Tool | Path |
+|---|---|
+| Flutter SDK (3.47.9) | `C:\Users\dsaro\Downloads\flutter` (`bin\flutter.bat`); on the user PATH |
+| Android SDK | `C:\Users\dsaro\Android\Sdk` (`platform-tools\adb.exe`, `cmdline-tools\latest`, `platforms\android-36`, `build-tools\36.1.0`) |
+| JDK 21 | `C:\Program Files\Microsoft\jdk-21.0.13.21-hotspot` (set with `flutter config --jdk-dir`) |
+| Command-line tools download (original zip) | `C:\Users\dsaro\Downloads\commandlinetools-win-15859902_latest` |
+
+**Backend working directory.** `Backend\` is the source folder; keep its runtime files **outside the repo**. My earlier venv and Kuzu data lived in a temporary scratch folder that may be gone, so recreate them, e.g. under `%TEMP%\mediroutine-backend\`:
+```bash
+cd /c/Users/dsaro/Downloads/xcoderzzz-perf-smoothness/xcoderzzz-perf-smoothness
+uv venv --python 3.12 "$TEMP/mediroutine-backend/venv312"
+uv pip install --python "$TEMP/mediroutine-backend/venv312/Scripts/python.exe" -r Backend/requirements.txt
+GEMINI_API_KEY=FAKE_PLACEHOLDER_NOT_A_REAL_KEY KUZU_PATH="$TEMP/mediroutine-backend/data/a.kuzu" \
+  "$TEMP/mediroutine-backend/venv312/Scripts/uvicorn.exe" server:app --app-dir Backend --host 127.0.0.1 --port 8000
+```
+Never create `Backend/.env` yourself (the owner adds the real key). Use the fake key only in the process environment. Never commit a venv, `.kuzu` data, logs, or `build/`.
+
+**Phone / web ports:** backend `http://127.0.0.1:8000` (phone via `adb reverse tcp:8000 tcp:8000`, which `.vscode/tasks.json` does for the Android USB config); web build served from `flutter_app\build\web` on port `5173`. The app reads the backend URL from `--dart-define API_BASE_URL=…` (default `http://localhost:8000`).
+
+---
+
 ## 2. Rules you must keep (from the owner's original mission)
 
 1. **Stop at each gate and wait** for the owner's "approved". One slice (UI + state + models + tests) per gate.
@@ -182,9 +234,65 @@ features/<screen>/             one folder per screen: schedule, home, notificati
 - SOS and voice-assistant texts over-claim in Swift; soften and flag for professional review.
 - Do not add medical advice text of your own.
 
-## 11. First steps for Codex
+## 11. Verify everything built so far (S1-S7) before writing new code
 
-1. `git status` and `git log --oneline -5` on `flutter-port`; confirm the working tree is clean.
-2. Run `flutter analyze` and `flutter test` in `flutter_app/` and compare with §4.
-3. Read `migration/STATUS.md` and `05_slice_s7_profile_vitals.md`.
+Do this first, independently. Don't trust the numbers in this file: re-run everything and write what you actually saw into a new section "Codex verification of S1-S7" at the end of `migration/STATUS.md` (use VERIFIED / NOT RUN labels). If anything differs from what is claimed here, **report it to the owner and stop** instead of silently fixing it.
+
+### 11.1 Repo and history
+```bash
+git branch --show-current            # expect: flutter-port
+git status --short                   # expect: empty
+git log --oneline | head -12         # expect these slice commits (newest first):
+#   f96b687 S7 Profile/vitals    14f3e83 S6 Doctors/Vault   f56ac7e S5 Notifications
+#   adbd14d S4 Home              bfc74a8 S3 Shell/i18n      cc81cb0 S2 Add Medicine
+#   3dafc68 S1 Schedule          0c374de Phase 3 skeleton
+git diff main --stat -- Backend MediRoutine MediRoutineTests MediRoutineUITests   # expect: only the approved Backend changes (see below)
+```
+Approved changes outside `flutter_app/`/`migration/`/`AGENTS.md` (VERIFIED with `git diff main --stat`: 3 files, +25/-5): `Backend/server.py` and `Backend/.env.example` (configurable CORS for localhost, commit `f7fae10`) and `Backend/regulations.py` (logging fix, commit `30f6b24`). Anything else under `Backend/`, `MediRoutine*/` is a violation: report it.
+
+### 11.2 Static checks and tests (from `flutter_app/`)
+```bash
+flutter pub get
+flutter analyze                      # expect: No issues found!
+flutter test                         # expect: all pass, ~117 tests, 1 skipped (golden file)
+```
+Expected test files: `test/core/api/api_client_test.dart`, `test/core/i18n_test.dart`, `test/models/{models,vital}_test.dart`, `test/store/app_store_test.dart`, `test/features/{add_medicine_sheet,doctors_vault,home_screen,notification_center,profile_vitals,schedule_screen,shell}_test.dart`, `test/widget_test.dart`. If the count dropped or a file is missing, something was lost.
+
+### 11.3 Slice-by-slice checklist (what must be true in the code)
+| Slice | Verify (read the file, then run the named test) |
+|---|---|
+| Phase 3 | `lib/core/api/api_client.dart` is the only HTTP client; `features/health/health_check_screen.dart` reachable from Profile → Account & Care → "Developer: backend check"; `AndroidManifest` (debug) allows cleartext, main has `INTERNET`; `.vscode/launch.json` has 4 configs |
+| S1 Schedule | Q5 fixes exist **with tests** in `test/store/app_store_test.dart`: `markAllDosesTaken` decrements by `quantityPerDose` (not 1), day rollover via `mr_lastScheduleDate`, reseed only never-saved collections. Persistence round-trip under the `mr_*` keys |
+| S2 Add Medicine | `features/schedule/add_medicine_sheet.dart`; Repeat picker shown but not saved (exact Swift port); `test/features/add_medicine_sheet_test.dart` |
+| S3 Shell | `features/shell/*` (splash, glass dock, tabs 0-6), dark mode persists, `tr()` falls back regional → Hindi → key, 9 languages / 227 phrases (`tool/gen_translations.py`), launch flags (`NO_SPLASH`, `DARK`, `TAB`, `ADD_MED`) in `launch_options.dart` |
+| S4 Home | `features/home/*`; greeting hours; `nextMedicine`; heartbeat/ECG animations check `Motion.of` |
+| S5 Notifications | Bell → Notification Center; "Done" resets the badge only; Quick Refill / Reorder add +30 and renew expiry; "Fire Real Notification" is a placeholder for S13 |
+| S6 Doctors/Vault | `bookAppointment` moves the slot on a **copy** (no shared lists), token format `TOKEN-#XXXX-NN`; import cancelled = no-op; summary text has no "Verified by…"/"Encrypted & Patient-Authorized" lines; the doctor "verified" check is still present (owner decision pending) |
+| S7 Profile | `calculateStatus` boundaries in `test/models/vital_test.dart`; **pulse scanner and wearable never call `addVital`** (grep: `addVital(` must appear only in `app_store.dart`, `add_vital_sheet.dart`, tests); labels "SIMULATED" present; reset dialog lists everything it replaces |
+
+### 11.4 Cross-cutting invariants (grep these)
+```bash
+grep -rn "package:flutter/material.dart" lib          # expect: none (we use package:material_ui)
+grep -rniE "AIza|gsk_|sk-[A-Za-z0-9]{20}" lib test ../migration ../Backend   # expect only: the scan-pattern text in ../migration/00_recon.md and this file, and the key-shape regex in ../Backend/regulations.py; never a real key
+git ls-files | grep -iE "\.env$|secrets|\.jks|keystore"  # expect: none (only .env.example is OK)
+grep -rn "Secure Enclave\|encrypted medical\|direct dispatch\|Verified by MediRoutine" lib   # expect: only code comments quoting the old Swift text (profile_screen.dart, app_store.dart), never user-visible strings
+```
+Also confirm: only `provider` for state, only `http` for HTTP, no router/state packages in `pubspec.yaml`.
+
+### 11.5 Optional run-time checks (ask the owner before touching the phone)
+- **Web:** `flutter build web --dart-define API_BASE_URL=http://localhost:8000`, serve `build/web` (e.g. `python -m http.server 5173`), open it, click through tabs 0-6, the Home bell, Add Medicine, Doctors booking, Vault, Profile (both sections, Log Vital, Pulse, wearable). Console must show no errors.
+- **Parity renders:** `flutter test --tags golden --run-skipped --update-goldens test/golden`, then compare `test/golden/renders/*.png` with `migration/screenshots/ios/` (Home `01`, Schedule `04`, Doctors `05`, Profile `06/07`, Notification Center `09`, Add Medicine `10`, Vault `15`). Differences that are expected: Nunito vs SF Rounded, Material vs SF icons, softened wording, Devanagari boxes in renders only. `git status` afterwards: regenerated PNGs should be unchanged or trivially different; don't commit churn.
+- **Phone:** the S7 APK was already installed on the owner's phone. Re-install only if you changed code (`adb -s D6LJYHF6RWIBXWBI install -r …`); never launch or send input to it without the owner's OK.
+- **Backend:** `Backend/` needs `GEMINI_API_KEY`; without a real key only `/health` and the failure paths are verifiable (see `01_backend_run.md`). Success-path `/add_episode` and `/search` are **NOT RUN** until the owner adds the key.
+
+### 11.6 What to write down
+A short table in `migration/STATUS.md`: each check above → VERIFIED / FAILED / NOT RUN, with the command output summary (counts, not full logs). Commit it on `flutter-port` ("Record Codex verification of S1-S7"). Then continue with §12.
+
+---
+
+## 12. First steps for Codex
+
+1. Do the full verification in §11 (repo state, analyze, tests, checklist, invariants) and record it in `STATUS.md`.
+2. Read `migration/STATUS.md` and `05_slice_s7_profile_vitals.md`.
+3. If §11 found a problem, report it to the owner and stop.
 4. S7 is approved. The owner has not yet answered the doctor "verified" check question (§4). Wait for their "Approved, start S8" message in Codex, then start **S8** following §7. Do not start S8 on your own.
