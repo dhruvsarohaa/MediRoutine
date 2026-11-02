@@ -300,6 +300,50 @@ class AppStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  // MARK: - Notification Center actions (Views/NotificationCenterView.swift)
+
+  /// Card "1-Tap Quick Refill" / "Reorder Fresh Batch" marks its notification read (:147-149).
+  void markNotificationRead(String id) {
+    for (final n in notifications) {
+      if (n.id == id) n.isRead = true;
+    }
+    _write(kNotifications, notifications);
+    notifyListeners();
+  }
+
+  /// "Dismiss" (:152-155). As in Swift, the unread counter is not recomputed.
+  void dismissNotification(String id) {
+    notifications.removeWhere((n) => n.id == id);
+    Haptics.light();
+    _write(kNotifications, notifications);
+    notifyListeners();
+  }
+
+  /// "Clear All" (:170-174).
+  void clearAllNotifications() {
+    notifications.clear();
+    unreadNotificationsCount = 0;
+    Haptics.medium();
+    _write(kNotifications, notifications);
+    notifyListeners();
+  }
+
+  /// "Done" resets the bell badge (:181-183). The notifications themselves stay unread.
+  void markNotificationsSeen() {
+    unreadNotificationsCount = 0;
+    notifyListeners();
+  }
+
+  /// Refill Stock sheet "+30 Refill" (:342-348): refill, then **always** set expiry to now + 6 months.
+  void refillAndRenewBatch(String medicineId) {
+    refillMedicine(medicineId, amount: 30);
+    final med = medicineById(medicineId);
+    if (med == null) return;
+    med.expiryDate = addMonths(now, 6);
+    _write(kMedicines, medicines);
+    notifyListeners();
+  }
+
   /// `addMedicine` (DataStore.swift:325-364): one medicine plus one daily dose at [time].
   /// The OS reminder (`scheduleMedicineReminder`, :351-355) is added with notifications in slice S13.
   void addMedicine({

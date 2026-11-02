@@ -128,7 +128,7 @@ void main() {
 
   testWidgets('screens from later slices say which slice brings them', (tester) async {
     await pumpHome(tester);
-    for (final (key, slice) in [('home-sos', 'S9'), ('home-bell', 'S5'), ('tile-govt', 'S10'), ('home-ask-voice', 'S11')]) {
+    for (final (key, slice) in [('home-sos', 'S9'), ('tile-govt', 'S10'), ('home-ask-voice', 'S11')]) {
       await tester.tap(find.byKey(Key(key)));
       await tester.pump();
       expect(find.textContaining('slice $slice'), findsOneWidget, reason: key);

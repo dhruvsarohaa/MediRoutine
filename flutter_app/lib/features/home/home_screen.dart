@@ -9,6 +9,7 @@ import '../../models/medicine.dart';
 import '../../models/scheduled_dose.dart';
 import '../../store/app_store.dart';
 import '../language/language_sheet.dart';
+import '../notifications/notification_center_sheet.dart';
 import '../schedule/dose_row_card.dart';
 import 'heartbeat_card.dart';
 
@@ -509,7 +510,7 @@ class _HomeScreenState extends State<HomeScreen> {
             key: const Key('home-bell'),
             onTap: () {
               Haptics.light();
-              _later('Notification Center', 'S5');
+              showNotificationCenter(context);
             },
             child: SizedBox(
               width: 36,

@@ -9,7 +9,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mediroutine/core/api/api_client.dart';
 import 'package:mediroutine/core/config/launch_options.dart';
+import 'package:mediroutine/core/widgets/sheet_scaffold.dart';
 import 'package:mediroutine/features/language/language_sheet.dart';
+import 'package:mediroutine/features/notifications/notification_center_sheet.dart';
+import 'package:mediroutine/features/notifications/refill_inventory_sheet.dart';
 import 'package:mediroutine/features/schedule/add_medicine_sheet.dart';
 import 'package:mediroutine/features/shell/main_shell.dart';
 import 'package:mediroutine/main.dart';
@@ -74,6 +77,22 @@ void main() {
     await pumpApp(tester, const LaunchOptions(noSplash: true, dark: true));
     await tester.pumpAndSettle();
     await snap('s4_home_dark');
+  });
+
+  testWidgets('S5 Notification Center (compare 09_notification_center.jpg)', (tester) async {
+    await pumpApp(tester, const LaunchOptions(noSplash: true));
+    await tester.pumpAndSettle();
+    showNotificationCenter(tester.element(find.byType(MainShell)));
+    await tester.pumpAndSettle();
+    await snap('s5_notification_center');
+  });
+
+  testWidgets('S5 Refill Stock sheet', (tester) async {
+    await pumpApp(tester, const LaunchOptions(noSplash: true));
+    await tester.pumpAndSettle();
+    showIosSheet(tester.element(find.byType(MainShell)), (_) => const RefillInventorySheet());
+    await tester.pumpAndSettle();
+    await snap('s5_refill_stock');
   });
 
   testWidgets('S1 Schedule in the shell (compare 04_schedule.jpg)', (tester) async {
