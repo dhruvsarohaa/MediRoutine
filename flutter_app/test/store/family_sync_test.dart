@@ -207,6 +207,49 @@ void main() {
     expect(b.familyMembers.where((m) => m.name == 'Madhav'), hasLength(1));
   });
 
+  test(
+    'the sample family is removed once, on both phones and in the cloud',
+    () async {
+      final code = await a.createFamily();
+      await b.joinFamily(code);
+      a.addFamilyMember(
+        name: 'Rohan',
+        relation: 'Uncle',
+        age: 40,
+        condition: 'General',
+        phone: '1',
+      ); // a real Rohan stays
+      a.removeDemoFamilyOnce();
+      for (final s in [a, b]) {
+        expect([
+          for (final m in s.familyMembers) '${m.name}/${m.relation}',
+        ], unorderedEquals(['Ayush/You', 'Rohan/Uncle']));
+        expect(s.medicines.any((m) => m.name == 'Metformin'), isFalse);
+        expect(
+          s.todaySchedule.any((d) => d.assignedMemberName == 'Rohan'),
+          isFalse,
+        );
+        expect(
+          s.emergencyContacts.any((c) => c.phone == '+91 98200 11223'),
+          isFalse,
+        );
+      }
+      final family = cloud.families[code]!;
+      expect(family['family']!.length, 2);
+      expect(family['medicines']!.length, a.medicines.length);
+      // runs only once: adding the sample-looking member back is kept
+      a.addFamilyMember(
+        name: 'Aarav',
+        relation: 'Brother',
+        age: 10,
+        condition: 'Allergy',
+        phone: '2',
+      );
+      a.removeDemoFamilyOnce();
+      expect(a.familyMembers.any((m) => m.name == 'Aarav'), isTrue);
+    },
+  );
+
   group('invite codes', () {
     test('generated codes are 8 valid characters and round-trip', () {
       final code = generateFamilyCode(Random(3));

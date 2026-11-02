@@ -60,6 +60,8 @@ Future<void> main() async {
     },
   );
   await _attachFamilySync(store);
+  // After sync is attached, so the sample family is also deleted from the family's cloud copy.
+  store.removeDemoFamilyOnce();
   runApp(
     MediRoutineApp(
       store: store,

@@ -127,6 +127,27 @@ class FakeSyncService extends SyncService {
     }
   }
 
+  @override
+  void remove(String collection, Iterable<String> ids) {
+    final code = _code;
+    if (code == null) return;
+    final list = ids.toList();
+    for (final id in list) {
+      _known[collection]?.remove(id);
+      cloud.families[code]?[collection]?.remove(id);
+    }
+    for (final other in cloud.services) {
+      if (other == this || other._code != code) continue;
+      other._deliver(
+        RemoteChange(
+          collection: collection,
+          upserts: const [],
+          removedIds: list,
+        ),
+      );
+    }
+  }
+
   void _deliver(RemoteChange change) {
     final known = _known.putIfAbsent(change.collection, () => {});
     for (final r in change.upserts) {

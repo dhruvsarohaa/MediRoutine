@@ -300,6 +300,58 @@ class AppStore extends ChangeNotifier {
     );
   }
 
+  static const kDemoFamilyRemoved = 'mr_demoFamilyRemoved';
+
+  /// The sample family that came with the app (seed_data.dart): name, relation, age.
+  static const _demoMembers = {
+    ('Rohan', 'Father', 58),
+    ('Sunita', 'Mother', 52),
+    ('Aarav', 'Brother', 10),
+  };
+
+  /// Owner decision (2026-11-03): real family sync replaces the sample family. Once per phone, removes
+  /// the sample members, their medicines and doses, and the sample "Rohan" emergency contact, here and
+  /// in the family's cloud copy. Only exact sample entries are touched (name, relation and age; the
+  /// contact by its sample number), so real people with the same first name stay.
+  void removeDemoFamilyOnce() {
+    if (_prefs.getBool(kDemoFamilyRemoved) ?? false) return;
+    final demo = familyMembers
+        .where((m) => _demoMembers.contains((m.name, m.relation, m.age)))
+        .toList();
+    final names = {for (final m in demo) m.name};
+    final meds = medicines
+        .where((m) => names.contains(m.assignedMemberName))
+        .toList();
+    final medIds = {for (final m in meds) m.id};
+    final doses = todaySchedule
+        .where(
+          (d) =>
+              medIds.contains(d.medicineId) ||
+              names.contains(d.assignedMemberName),
+        )
+        .toList();
+    final contacts = emergencyContacts
+        .where((c) => c.name == 'Rohan' && c.phone == '+91 98200 11223')
+        .toList();
+
+    familyMembers.removeWhere(demo.contains);
+    medicines.removeWhere(meds.contains);
+    todaySchedule.removeWhere(doses.contains);
+    emergencyContacts.removeWhere(contacts.contains);
+    _sync.remove('family', [for (final m in demo) m.id]);
+    _sync.remove('medicines', medIds);
+    _sync.remove('schedule', [for (final d in doses) d.id]);
+    _sync.remove('contacts', [for (final c in contacts) c.id]);
+
+    updateAdherence();
+    _write(kFamily, familyMembers);
+    _write(kMedicines, medicines);
+    _write(kSchedule, todaySchedule);
+    _write(kContacts, emergencyContacts);
+    _prefs.setBool(kDemoFamilyRemoved, true);
+    notifyListeners();
+  }
+
   Future<void> leaveFamily() async {
     await _sync.leaveFamily();
     notifyListeners();

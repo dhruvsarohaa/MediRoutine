@@ -83,6 +83,10 @@ abstract class SyncService extends ChangeNotifier {
   /// Tells the service which JSON the phone now holds for records it just applied from the cloud, so
   /// they are not sent back.
   void acknowledge(String collection, Map<String, String> jsonById);
+
+  /// Deletes these records from the family in the cloud, whether or not this phone has seen them
+  /// there yet.
+  void remove(String collection, Iterable<String> ids) {}
 }
 
 /// Sync that is not available (tests, web, no Firebase).

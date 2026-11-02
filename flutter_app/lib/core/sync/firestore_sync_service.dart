@@ -283,6 +283,16 @@ class FirestoreSyncService extends SyncService {
   }
 
   @override
+  void remove(String collection, Iterable<String> ids) {
+    if (_code == null) return;
+    final known = _known.putIfAbsent(collection, () => {});
+    for (final id in ids) {
+      known.remove(id);
+      unawaited(_guard(_family.collection(collection).doc(id).delete()));
+    }
+  }
+
+  @override
   void acknowledge(String collection, Map<String, String> jsonById) {
     _known.putIfAbsent(collection, () => {}).addAll(jsonById);
   }
