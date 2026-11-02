@@ -1,6 +1,6 @@
 # Migration STATUS
 
-**Current phase:** 2 (Swift inventory and port plan) is complete and waiting for "approved" plus answers to Q1-Q10 in `03_port_plan.md` §6. Phase 3 is blocked on the Flutter SDK, Android SDK and JDK install (`setup_prereqs.md`).
+**Current phase:** 2 is complete and all questions are answered. Phase 3 setup is in progress: the Android SDK licenses are waiting for you to accept them in a terminal, then the SDK packages get installed.
 **Project root:** `C:\Users\dsaro\Downloads\xcoderzzz-perf-smoothness\xcoderzzz-perf-smoothness\`
 **Branch:** `flutter-port`. `main` = `efa663b` (unmodified original). No remote.
 
@@ -22,7 +22,14 @@
 
 ## Key facts to carry forward
 - Windows 11, Git Bash + PowerShell 5.1, git 2.55, Python 3.14.3/3.13/3.12 (uv), uv 0.12.21, Java 27.0.1 (`JAVA_HOME`), WSL2, VS Code 1.143.1.
-- **Not installed yet:** the Flutter SDK (the extension download failed or wasn't done), Android cmdline-tools, JDK 21, Docker.
+- **Toolchain (2026-11-02, VERIFIED):**
+  - **Flutter 3.47.9 / Dart 3.13.7** stable at `C:\Users\dsaro\Downloads\flutter`. It's on your user PATH; VS Code `dart.flutterSdkPath` points to it.
+  - **JDK 21.0.13** at `C:\Program Files\Microsoft\jdk-21.0.13.21-hotspot`, installed by Claude at your request, and set via `flutter config --jdk-dir`. Side effect of the MSI: **machine** `JAVA_HOME` changed from JDK 11 to JDK 21, and its `bin` was added to the machine PATH. Your **user** `JAVA_HOME` (JDK 27) is unchanged and takes priority.
+  - **Android cmdline-tools 22.0**, copied from your verified download (SHA-256 matches Google's) to `C:\Users\dsaro\Android\Sdk\cmdline-tools\latest`, and set via `flutter config --android-sdk`.
+  - **Pending:** licenses (yours to accept), then `platform-tools`, `platforms;android-36` and `build-tools;36.1.0`.
+  - Flutter 3.47.9 Android defaults: compileSdk/targetSdk 36, minSdk 24, NDK 28.2.13676358, Gradle 9.3.1, AGP 9.1.0 (`flutter_tools` sources).
+  - `flutter doctor`: Chrome and Edge OK. Visual Studio is missing, which only matters for Windows desktop (out of scope).
+- **Not installed:** Docker.
 - Flutter stable = 3.47.9 / Dart 3.13.7 (official manifest, 2026-10-29).
 - Backend: `GET /health`, `POST /add_episode`, `POST /search`. No auth, CORS for localhost, needs `GEMINI_API_KEY`. Success responses have not been captured yet (no real key).
 - Swift app: 23 view files (2 unreachable: `HealthTrackerView`, `ReportsView`), one `DataStore` (~50 `@Published`, 18 `mr_*` UserDefaults keys), no third-party dependencies, and no SwiftData/CloudKit/HealthKit/StoreKit/widgets.

@@ -31,7 +31,7 @@ winget install --id Microsoft.OpenJDK.21 --exact
 ```
 (`winget show` → "Microsoft Build of OpenJDK with Hotspot 21", 21.0.13.1021, VERIFIED.) **Do not change `JAVA_HOME`.** Point only Flutter at it:
 ```bash
-flutter config --jdk-dir="C:\Program Files\Microsoft\jdk-21.0.13.11-hotspot"
+flutter config --jdk-dir="C:\Program Files\Microsoft\jdk-21.0.13.21-hotspot"
 ```
 The install folder above is an ASSUMPTION; check the real folder name under `C:\Program Files\Microsoft\` and use that.
 
@@ -49,7 +49,7 @@ Layout, per https://developer.android.com/tools/sdkmanager:
 
 Install packages (API 36, as the Flutter Android setup page requires):
 ```powershell
-$env:JAVA_HOME = "C:\Program Files\Microsoft\jdk-21.0.13.11-hotspot"   # this terminal only
+$env:JAVA_HOME = "C:\Program Files\Microsoft\jdk-21.0.13.21-hotspot"   # this terminal only
 & "$env:USERPROFILE\Android\Sdk\cmdline-tools\latest\bin\sdkmanager.bat" "platform-tools" "platforms;android-36" "build-tools;36.0.0"
 ```
 Then tell Flutter where the SDK is and accept the licenses. **You read and accept them yourself:**
