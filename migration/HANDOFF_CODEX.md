@@ -187,4 +187,4 @@ features/<screen>/             one folder per screen: schedule, home, notificati
 1. `git status` and `git log --oneline -5` on `flutter-port`; confirm the working tree is clean.
 2. Run `flutter analyze` and `flutter test` in `flutter_app/` and compare with §4.
 3. Read `migration/STATUS.md` and `05_slice_s7_profile_vitals.md`.
-4. Wait for the owner's approval of S7 (and their answer on the doctor "verified" check), then start **S8** following §7. Do not start S8 on your own.
+4. S7 is approved. The owner has not yet answered the doctor "verified" check question (§4). Wait for their "Approved, start S8" message in Codex, then start **S8** following §7. Do not start S8 on your own.
