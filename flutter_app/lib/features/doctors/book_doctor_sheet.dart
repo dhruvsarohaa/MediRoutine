@@ -159,7 +159,7 @@ class _BookDoctorSheetState extends State<BookDoctorSheet> {
                       for (final m in store.familyMembers)
                         PopupMenuItem(
                           value: m.name,
-                          child: Text('${m.name} (${m.relation})'),
+                          child: Text(context.read<AppStore>().memberLabel(m)),
                         ),
                     ],
                     child: Row(
@@ -172,7 +172,7 @@ class _BookDoctorSheetState extends State<BookDoctorSheet> {
                             );
                             return m.isEmpty
                                 ? _patient
-                                : '${m.first.name} (${m.first.relation})';
+                                : context.read<AppStore>().memberLabel(m.first);
                           }(),
                           style: const TextStyle(
                             fontSize: 17,

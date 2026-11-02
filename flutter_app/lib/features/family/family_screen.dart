@@ -148,7 +148,7 @@ class FamilyScreen extends StatelessWidget {
                   context: context,
                   builder: (ctx) => AlertDialog(
                     title: const Text('Remove member?'),
-                    content: Text(member.displayNameWithRelation),
+                    content: Text(store.memberLabel(member)),
                     actions: [
                       PillButton(
                         label: 'Cancel',
@@ -188,7 +188,7 @@ class FamilyScreen extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              member.displayNameWithRelation,
+                              store.memberLabel(member),
                               style: const TextStyle(
                                 fontSize: 17,
                                 fontWeight: FontWeight.bold,
@@ -342,7 +342,7 @@ class _MemberProfileState extends State<_MemberProfile> {
           ),
           const SizedBox(height: 12),
           Text(
-            m.displayNameWithRelation,
+            context.read<AppStore>().memberLabel(m),
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900),
           ),

@@ -60,6 +60,9 @@ abstract class SyncService extends ChangeNotifier {
   /// Last problem to show the user (null when fine).
   String? get lastError;
 
+  /// When a change from another phone last arrived (null: none yet since the app started).
+  DateTime? get lastReceived => null;
+
   /// Restores a family joined earlier and starts listening. [onRemote] receives changes made on other
   /// phones.
   Future<void> start({required void Function(RemoteChange change) onRemote});

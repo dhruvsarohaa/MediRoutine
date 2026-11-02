@@ -276,6 +276,30 @@ class AppStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// True when [m] is the person using this phone (their name matches this phone's name).
+  bool isThisPhone(FamilyMember m) =>
+      m.name.trim().toLowerCase() == userName.trim().toLowerCase();
+
+  /// "Name (relation)", where "You" belongs only to this phone's person. The family list is shared,
+  /// so the seed's "Ayush (You)" must not read "You" on everyone's phone.
+  String memberLabel(FamilyMember m) {
+    if (isThisPhone(m)) return '${m.name} (You)';
+    return '${m.name} (${m.relation == 'You' ? 'Family' : m.relation})';
+  }
+
+  /// Puts this phone's person in the shared family list if they are not in it yet, so the other
+  /// phones see them.
+  void ensureThisPhoneInFamily() {
+    if (userName.trim().isEmpty || familyMembers.any(isThisPhone)) return;
+    addFamilyMember(
+      name: userName.trim(),
+      relation: 'Family',
+      age: 0,
+      condition: 'General',
+      phone: '',
+    );
+  }
+
   Future<void> leaveFamily() async {
     await _sync.leaveFamily();
     notifyListeners();

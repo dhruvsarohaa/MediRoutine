@@ -28,7 +28,8 @@ class FamilyMember {
   String phoneNumber;
   List<VitalRecord> vitals;
 
-  String get subtitle => 'Age $age • $primaryCondition';
+  String get subtitle =>
+      age > 0 ? 'Age $age • $primaryCondition' : primaryCondition;
 
   String get displayNameWithRelation => '$name ($relation)';
 

@@ -187,6 +187,26 @@ void main() {
     expect(solo.createFamily(), throwsA(isA<SyncException>()));
   });
 
+  test('"You" follows each phone; a joining phone adds its person', () async {
+    a.userName = 'Ayush';
+    b.userName = 'Madhav';
+    await b.joinFamily(await a.createFamily());
+    b.ensureThisPhoneInFamily();
+    final madhav = a.familyMembers.firstWhere((m) => m.name == 'Madhav');
+    final ayush = a.familyMembers.firstWhere((m) => m.name == 'Ayush');
+    expect(a.memberLabel(ayush), 'Ayush (You)');
+    expect(
+      b.memberLabel(ayush),
+      'Ayush (Family)',
+    ); // seed relation "You" is not Madhav
+    expect(b.memberLabel(madhav), 'Madhav (You)');
+    expect(a.memberLabel(madhav), 'Madhav (Family)');
+    expect(madhav.subtitle, 'General'); // no "Age 0"
+    // calling it again does not add a duplicate
+    b.ensureThisPhoneInFamily();
+    expect(b.familyMembers.where((m) => m.name == 'Madhav'), hasLength(1));
+  });
+
   group('invite codes', () {
     test('generated codes are 8 valid characters and round-trip', () {
       final code = generateFamilyCode(Random(3));

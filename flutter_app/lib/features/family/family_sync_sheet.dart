@@ -246,6 +246,14 @@ class _FamilySyncSheetState extends State<FamilySyncSheet> {
                     key: const Key('family-sync-status'),
                     style: TextStyle(fontSize: 13, color: p.text),
                   ),
+                  const SizedBox(height: 6),
+                  Text(
+                    sync.lastReceived == null
+                        ? 'No change from another phone since the app opened.'
+                        : 'Last change from another phone: ${TimeOfDay.fromDateTime(sync.lastReceived!).format(context)}',
+                    key: const Key('family-last-received'),
+                    style: TextStyle(fontSize: 12, color: p.secondary),
+                  ),
                   const SizedBox(height: 8),
                   Text(
                     'Shared: medicines, today\'s doses (taken or skipped), family members and '
@@ -264,7 +272,10 @@ class _FamilySyncSheetState extends State<FamilySyncSheet> {
                     foreground: AppColors.cyberCyan,
                     background: AppColors.cyberCyan.withValues(alpha: .15),
                     onTap: () {
-                      if (_saveName(store)) setState(() => _error = null);
+                      if (_saveName(store)) {
+                        store.ensureThisPhoneInFamily();
+                        setState(() => _error = null);
+                      }
                     },
                   ),
                   const SizedBox(height: 8),
@@ -319,7 +330,10 @@ class _FamilySyncSheetState extends State<FamilySyncSheet> {
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     onTap: () {
                       if (_busy || !_saveName(store)) return;
-                      _run(() async => store.createFamily());
+                      _run(() async {
+                        await store.createFamily();
+                        store.ensureThisPhoneInFamily();
+                      });
                     },
                   ),
                 ],
@@ -371,7 +385,10 @@ class _FamilySyncSheetState extends State<FamilySyncSheet> {
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     onTap: () {
                       if (_busy || !_saveName(store)) return;
-                      _run(() => store.joinFamily(_code.text));
+                      _run(() async {
+                        await store.joinFamily(_code.text);
+                        store.ensureThisPhoneInFamily();
+                      });
                     },
                   ),
                 ],

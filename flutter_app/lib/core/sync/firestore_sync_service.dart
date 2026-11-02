@@ -44,6 +44,9 @@ class FirestoreSyncService extends SyncService {
   String? get familyCode => _code;
   @override
   String? get lastError => _error;
+  DateTime? _lastReceived;
+  @override
+  DateTime? get lastReceived => _lastReceived;
 
   void _set(SyncState s, [String? error]) {
     _state = s;
@@ -208,6 +211,7 @@ class FirestoreSyncService extends SyncService {
       upserts.add(data);
     }
     if (upserts.isEmpty && removed.isEmpty) return;
+    if (!initial) _lastReceived = DateTime.now();
     _onRemote?.call(
       RemoteChange(
         collection: name,
