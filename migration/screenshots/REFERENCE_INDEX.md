@@ -41,9 +41,10 @@ Never rename or delete an existing reference file (ask the owner first). Add new
 | `17_savings.jpg` | Medicine Savings guide | S10 | |
 | `18_diet.jpg` | Diet Plan | S10 | |
 | `19_voice_assistant.jpg` | Voice Health Assistant | S11 | |
+| `20_scanner_import_all_partial.jpg` | Cropped capture (owner's screen share) showing the bottom of the Prescription Scanner result: red **"1-Tap Import All"** button, **"Scan via Camera"** and a photos button, over the Fortis sample prescription. Part of the image is an unrelated Claude desktop error window on the left; ignore it. Use only for the scanner import button | S12 | |
 | *(add new rows here)* | | | |
 
 ## Videos
 | File | What it shows (flow, duration) | Key frames folder | Slice | Behaviour notes (animations, timings, transitions) |
 |---|---|---|---|---|
-| *(none yet; add rows here)* | | | | |
+| `01_whatsapp_2026-11-02_19-21-14.mp4` (11.8 MB, local only, git-ignored) | **Not reviewed yet.** The owner supplied it on 2026-11-02 as a screen recording of the iOS app; its content and length are unknown until frames are extracted or the owner describes it | not extracted (ffmpeg not installed) | to be assigned | Ask the owner what flow it shows and for 3-8 key frames, or ask before installing ffmpeg |
