@@ -8,9 +8,12 @@ import '../../core/api/api_client.dart';
 import '../../core/platform/haptics.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/motion.dart';
+import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/sheet_scaffold.dart';
 import '../../models/voice_interaction.dart';
 import '../../store/app_store.dart';
+import 'agent/agent_tools.dart';
+import 'agent/voice_agent.dart';
 import 'voice_assistant_controller.dart';
 import 'voice_platform.dart';
 
@@ -57,16 +60,55 @@ class _VoiceAssistantSheetState extends State<VoiceAssistantSheet> {
     super.initState();
     final store = context.read<AppStore>();
     _ownsController = widget.controller == null;
+    final api = AiApi(context.read<ApiClient>());
+    final tools = AgentTools(store);
     _c =
         widget.controller ??
         VoiceAssistantController(
-          api: AiApi(context.read<ApiClient>()),
+          api: api,
           recorder: RecordPackageRecorder(),
           speaker: FlutterTtsSpeaker(),
           language: store.currentLanguage,
           onInteraction: store.addVoiceInteraction,
+          // The assistant can look up and change the app's data (changes are confirmed first).
+          agent: VoiceAgent(api: api, tools: tools, confirm: _confirm),
+          userName: () => store.userName,
+          onFinished: () {
+            // It opened a screen for the user: get out of the way.
+            if (tools.openedScreen && mounted) Navigator.of(context).maybePop();
+          },
         );
     _c.addListener(_onChange);
+  }
+
+  /// "Mark Paracetamol (08:00 AM) as taken?" with Yes / No; dismissing counts as No.
+  Future<bool> _confirm(String question) async {
+    if (!mounted) return false;
+    final p = Palette.of(context);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Confirm'),
+        content: Text(question, key: const Key('agent-confirm-text')),
+        actions: [
+          PillButton(
+            key: const Key('agent-confirm-no'),
+            label: 'No',
+            foreground: p.text,
+            background: p.card,
+            onTap: () => Navigator.pop(ctx, false),
+          ),
+          PillButton(
+            key: const Key('agent-confirm-yes'),
+            label: 'Yes',
+            foreground: Colors.white,
+            background: AppColors.cyberCyan,
+            onTap: () => Navigator.pop(ctx, true),
+          ),
+        ],
+      ),
+    );
+    return ok ?? false;
   }
 
   void _onChange() {

@@ -7,6 +7,7 @@ import '../../core/api/ai_api.dart';
 import '../../core/api/api_client.dart';
 import '../../models/app_language.dart';
 import '../../models/voice_interaction.dart';
+import 'agent/voice_agent.dart';
 import 'voice_logic.dart';
 import 'voice_platform.dart';
 
@@ -28,7 +29,19 @@ class VoiceAssistantController extends ChangeNotifier {
     required this.onInteraction,
     DateTime Function()? clock,
     this.autoSpeakReplies = true,
+    this.agent,
+    this.userName,
+    this.onFinished,
   }) : _clock = clock ?? DateTime.now;
+
+  /// Tool-calling assistant (can read and change the app's data). Null: plain question answering.
+  final VoiceAgent? agent;
+
+  /// This phone's user name, for the assistant.
+  final String Function()? userName;
+
+  /// Called after an answer is ready (the sheet closes itself when the assistant opened a screen).
+  final void Function()? onFinished;
 
   final AiApi api;
   final VoiceRecorder recorder;
@@ -178,11 +191,22 @@ class VoiceAssistantController extends ChangeNotifier {
     _set(VoiceState.thinking);
     AssistantReply parsed;
     try {
-      parsed = await api.chat(
-        question: question,
-        history: List.of(_history),
-        languageCode: language.code,
-      );
+      final outcome = await _askAgent(question);
+      if (outcome != null) {
+        parsed = AssistantReply(
+          answer: outcome.answer,
+          category: outcome.isEmergency ? 'Emergency' : 'General Health',
+          isEmergency: outcome.isEmergency,
+          action: outcome.actions.isEmpty ? null : outcome.actions.join('; '),
+          languageCode: outcome.languageCode,
+        );
+      } else {
+        parsed = await api.chat(
+          question: question,
+          history: List.of(_history),
+          languageCode: language.code,
+        );
+      }
     } on ApiException catch (e) {
       if (turn != _turn) return;
       if (EmergencyDetector.contains(question)) {
@@ -235,6 +259,7 @@ class VoiceAssistantController extends ChangeNotifier {
 
     if (!autoSpeakReplies) {
       _set(VoiceState.idle);
+      onFinished?.call();
       return;
     }
     final code = speechLanguageCode(parsed.languageCode, language);
@@ -242,11 +267,31 @@ class VoiceAssistantController extends ChangeNotifier {
     final spoke = await speaker.speak(answer, code, () {
       if (turn == _turn && _state == VoiceState.speaking) {
         _set(VoiceState.idle);
+        onFinished?.call();
       }
     });
     if (!spoke && turn == _turn) {
       notice = 'No voice for this language is installed on this device, so the answer is shown as text only.';
       _set(VoiceState.idle);
+    }
+  }
+
+  /// The tool-calling assistant, or null to use plain answering (no agent, or a server without
+  /// `/ai/agent` yet).
+  Future<AgentOutcome?> _askAgent(String question) async {
+    final agent = this.agent;
+    if (agent == null) return null;
+    try {
+      return await agent.ask(
+        question: question,
+        history: List.of(_history),
+        languageCode: language.code,
+        now: _clock(),
+        userName: userName?.call() ?? '',
+      );
+    } on ApiException catch (e) {
+      if (e.statusCode == 404) return null;
+      rethrow;
     }
   }
 

@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:intl/intl.dart';
+
 import '../../features/scanner/scanner_models.dart';
 import 'api_client.dart';
 
@@ -46,6 +48,56 @@ class AssistantReply {
   }
 }
 
+/// An action the assistant asked for (`ToolCall`, Backend/agent.py).
+class AgentToolCall {
+  const AgentToolCall(this.id, this.name, this.arguments);
+  final String id;
+  final String name;
+  final Map<String, dynamic> arguments;
+}
+
+/// One response of `POST /ai/agent`: either an [answer], or [toolCalls] to run and send back with
+/// [assistantMessage].
+class AgentStep {
+  const AgentStep({
+    this.answer,
+    this.toolCalls = const [],
+    this.assistantMessage,
+    this.isEmergency = false,
+    this.languageCode,
+  });
+
+  final String? answer;
+  final List<AgentToolCall> toolCalls;
+  final Map<String, dynamic>? assistantMessage;
+  final bool isEmergency;
+  final String? languageCode;
+
+  factory AgentStep.fromJson(Map<String, dynamic> j) {
+    final calls = [
+      for (final c in (j['tool_calls'] as List?) ?? const [])
+        if (c is Map<String, dynamic>)
+          AgentToolCall(
+            '${c['id']}',
+            '${c['name']}',
+            (c['arguments'] as Map?)?.cast<String, dynamic>() ?? {},
+          ),
+    ];
+    final answer = (j['answer'] as String?)?.trim();
+    if (calls.isEmpty && (answer == null || answer.isEmpty)) {
+      throw ApiException('The assistant returned an empty answer.');
+    }
+    return AgentStep(
+      answer: calls.isEmpty ? answer : null,
+      toolCalls: calls,
+      assistantMessage: (j['assistant_message'] as Map?)
+          ?.cast<String, dynamic>(),
+      isEmergency: j['is_emergency'] as bool? ?? false,
+      languageCode: j['language_code'] as String?,
+    );
+  }
+}
+
 /// Client for the backend's AI proxy. The API keys stay on the server.
 class AiApi {
   AiApi(this._client);
@@ -63,6 +115,22 @@ class AiApi {
       'language_code': languageCode,
     }, timeout: const Duration(seconds: 60));
     return AssistantReply.fromJson(json);
+  }
+
+  /// One round of the tool-calling assistant (`POST /ai/agent`).
+  Future<AgentStep> agentStep({
+    required List<Map<String, dynamic>> messages,
+    required String languageCode,
+    required DateTime now,
+    required String userName,
+  }) async {
+    final json = await _client.postJson('/ai/agent', {
+      'messages': messages,
+      'language_code': languageCode,
+      'now': DateFormat('EEEE d MMM yyyy, HH:mm').format(now),
+      'user_name': userName,
+    }, timeout: const Duration(seconds: 60));
+    return AgentStep.fromJson(json);
   }
 
   Future<String> transcribe(
