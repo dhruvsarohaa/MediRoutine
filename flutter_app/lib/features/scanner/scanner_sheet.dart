@@ -212,7 +212,7 @@ class _PrescriptionScannerSheetState extends State<PrescriptionScannerSheet>
           'Please check each name and strength against your prescription first. AI can misread handwriting.\n\n'
           '${other ? 'This prescription names "${scan.patientName}", but the medicines will be added for ${store.userName}.\n\n' : ''}'
           'They are added to the schedule and stock, with a Prescription entry in the Medical Vault. '
-          'Reminders are not set up yet.',
+          'Scheduled doses need Android notification permission. If it is off, request it from the Reminder Status card in Notification Center.',
           key: const Key('scanner-confirm-text'),
         ),
         actions: [

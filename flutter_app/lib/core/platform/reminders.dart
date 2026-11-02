@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:timezone/timezone.dart' as tz;
+
 /// A daily medicine reminder (`NotificationManager.scheduleDoseNotification`,
 /// Services/NotificationManager.swift:105-130): one notification per scheduled dose, repeating every
 /// day at the dose's hour and minute.
@@ -38,6 +40,8 @@ class ReminderRequest {
       other is ReminderRequest &&
       other.id == id &&
       other.doseId == doseId &&
+      other.medicineId == medicineId &&
+      other.medicineName == medicineName &&
       other.title == title &&
       other.body == body &&
       other.hour == hour &&
@@ -45,8 +49,17 @@ class ReminderRequest {
       other.startTomorrow == startTomorrow;
 
   @override
-  int get hashCode =>
-      Object.hash(id, doseId, title, body, hour, minute, startTomorrow);
+  int get hashCode => Object.hash(
+    id,
+    doseId,
+    medicineId,
+    medicineName,
+    title,
+    body,
+    hour,
+    minute,
+    startTomorrow,
+  );
 }
 
 /// What the user did with a reminder (`UNNotificationAction`s, NotificationManager.swift:24-37).
@@ -93,6 +106,7 @@ class ReminderStatus {
     required this.permission,
     this.exactAllowed = true,
     this.inTabOnly = false,
+    this.timeZoneReady = true,
   });
 
   /// Notifications are shown / reminders can fire.
@@ -104,9 +118,36 @@ class ReminderStatus {
   /// Web: reminders only fire while this browser tab is open.
   final bool inTabOnly;
 
+  /// Android: false means the device zone could not be read, so wall-clock reminders are paused.
+  final bool timeZoneReady;
+
   static const unsupported = ReminderStatus(
     permission: ReminderPermission.unsupported,
   );
+}
+
+/// Returns at most one reminder due in the current local minute and tracks each reminder by its
+/// local date/minute. Shared by web's in-tab delivery and Android's foreground alert callback.
+class ReminderDueQueue {
+  List<ReminderRequest> _reminders = const [];
+  final _firedMinute = <int, String>{};
+
+  void replace(List<ReminderRequest> reminders) {
+    _reminders = List.of(reminders);
+  }
+
+  ReminderRequest? takeDue(DateTime now) {
+    final stamp =
+        '${now.year}-${now.month}-${now.day} ${now.hour}:${now.minute}';
+    for (final reminder in _reminders) {
+      if (reminder.hour != now.hour || reminder.minute != now.minute) continue;
+      if (reminder.startTomorrow) continue;
+      if (_firedMinute[reminder.id] == stamp) continue;
+      _firedMinute[reminder.id] = stamp;
+      return reminder;
+    }
+    return null;
+  }
 }
 
 /// Platform side of reminders, behind an interface so the store can be tested without a device.
@@ -148,7 +189,8 @@ class NoopReminderService implements ReminderService {
   Future<ReminderStatus> status() async => ReminderStatus.unsupported;
 
   @override
-  Future<ReminderStatus> requestPermission() async => ReminderStatus.unsupported;
+  Future<ReminderStatus> requestPermission() async =>
+      ReminderStatus.unsupported;
 
   @override
   Future<void> scheduleAll(List<ReminderRequest> reminders) async =>
@@ -183,4 +225,32 @@ DateTime nextFireTime(
   final today = DateTime(now.year, now.month, now.day, hour, minute);
   if (!startTomorrow && today.isAfter(now)) return today;
   return DateTime(now.year, now.month, now.day + 1, hour, minute);
+}
+
+/// Calendar-based next time in a named zone. It keeps the requested wall-clock hour across DST
+/// changes and naturally handles month/year rollover.
+tz.TZDateTime nextZonedFireTime(
+  tz.TZDateTime now,
+  int hour,
+  int minute, {
+  bool startTomorrow = false,
+}) {
+  final location = now.location;
+  final today = tz.TZDateTime(
+    location,
+    now.year,
+    now.month,
+    now.day,
+    hour,
+    minute,
+  );
+  if (!startTomorrow && today.isAfter(now)) return today;
+  return tz.TZDateTime(
+    location,
+    now.year,
+    now.month,
+    now.day + 1,
+    hour,
+    minute,
+  );
 }

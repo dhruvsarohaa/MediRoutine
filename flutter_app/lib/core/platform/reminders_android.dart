@@ -19,6 +19,9 @@ class AndroidReminderService implements ReminderService {
   final FlutterLocalNotificationsPlugin _plugin;
   void Function(ReminderRequest due)? _onDue;
   final _timers = <Timer>[];
+  final ReminderDueQueue _dueQueue = ReminderDueQueue();
+  Timer? _foregroundTicker;
+  bool _timeZoneReady = false;
 
   static const _channelId = 'medicine_reminders';
 
@@ -27,6 +30,17 @@ class AndroidReminderService implements ReminderService {
         AndroidFlutterLocalNotificationsPlugin
       >();
 
+  Future<void> _setLocalTimeZone() async {
+    try {
+      final zone = await FlutterTimezone.getLocalTimezone();
+      tz.setLocalLocation(tz.getLocation(zone.identifier));
+      _timeZoneReady = true;
+    } on Object {
+      // Do not silently schedule wall-clock medicine reminders against the wrong zone.
+      _timeZoneReady = false;
+    }
+  }
+
   @override
   Future<void> init({
     required void Function(ReminderResponse response) onResponse,
@@ -34,12 +48,7 @@ class AndroidReminderService implements ReminderService {
   }) async {
     _onDue = onDue;
     tzdata.initializeTimeZones();
-    try {
-      final zone = await FlutterTimezone.getLocalTimezone();
-      tz.setLocalLocation(tz.getLocation(zone.identifier));
-    } on Object {
-      // keep the default (UTC): reminders would then follow UTC, so say so in the log
-    }
+    await _setLocalTimeZone();
     await _plugin.initialize(
       settings: const InitializationSettings(
         android: AndroidInitializationSettings('@mipmap/ic_launcher'),
@@ -64,6 +73,14 @@ class AndroidReminderService implements ReminderService {
       final parsed = ReminderResponse.parse(r.payload, r.actionId);
       if (parsed != null) onResponse(parsed);
     }
+    // UNUserNotificationCenter calls the app delegate when a reminder is delivered in the
+    // foreground, where Swift plays its chime and spoken reminder. Android's local-notification
+    // plugin has no delivery callback, so poll the same wall-clock minute while the process runs.
+    // The OS scheduled notification remains responsible for delivery if the process is stopped.
+    _foregroundTicker = Timer.periodic(
+      const Duration(seconds: 20),
+      (_) => unawaited(_checkForegroundDue()),
+    );
   }
 
   @override
@@ -75,11 +92,13 @@ class AndroidReminderService implements ReminderService {
           ? ReminderPermission.granted
           : ReminderPermission.denied,
       exactAllowed: exact,
+      timeZoneReady: _timeZoneReady,
     );
   }
 
   @override
   Future<ReminderStatus> requestPermission() async {
+    await _setLocalTimeZone();
     await _android?.requestNotificationsPermission();
     await _android?.requestExactAlarmsPermission();
     return status();
@@ -110,15 +129,24 @@ class AndroidReminderService implements ReminderService {
 
   @override
   Future<void> scheduleAll(List<ReminderRequest> reminders) async {
+    _dueQueue.replace(reminders);
     await _plugin.cancelAllPendingNotifications();
     final status = await this.status();
-    if (status.permission != ReminderPermission.granted) return;
+    if (status.permission != ReminderPermission.granted ||
+        !status.timeZoneReady) {
+      return;
+    }
     final mode = status.exactAllowed
         ? AndroidScheduleMode.exactAllowWhileIdle
         : AndroidScheduleMode.inexactAllowWhileIdle;
     final now = tz.TZDateTime.now(tz.local);
     for (final r in reminders) {
-      final next = nextFireTime(now, r.hour, r.minute, startTomorrow: r.startTomorrow);
+      final next = nextZonedFireTime(
+        now,
+        r.hour,
+        r.minute,
+        startTomorrow: r.startTomorrow,
+      );
       await _plugin.zonedSchedule(
         id: r.id,
         scheduledDate: tz.TZDateTime(
@@ -137,6 +165,16 @@ class AndroidReminderService implements ReminderService {
         matchDateTimeComponents: DateTimeComponents.time,
       );
     }
+  }
+
+  Future<void> _checkForegroundDue() async {
+    final current = await status();
+    if (current.permission != ReminderPermission.granted ||
+        !current.timeZoneReady) {
+      return;
+    }
+    final due = _dueQueue.takeDue(DateTime.now());
+    if (due != null) _onDue?.call(due);
   }
 
   @override
@@ -162,6 +200,7 @@ class AndroidReminderService implements ReminderService {
 
   @override
   Future<void> dispose() async {
+    _foregroundTicker?.cancel();
     for (final t in _timers) {
       t.cancel();
     }

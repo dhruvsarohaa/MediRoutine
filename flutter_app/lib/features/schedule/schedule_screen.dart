@@ -64,14 +64,6 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     }).toList();
   }
 
-  void _comingLater(String what, String slice) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text('$what arrives in slice $slice of the port.')),
-      );
-  }
-
   @override
   Widget build(BuildContext context) {
     final store = context.watch<AppStore>();
@@ -197,7 +189,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
             horizontal: 9,
             onTap: () {
               Haptics.medium();
-              _comingLater('Test Push (local notifications)', 'S13');
+              store.fireTestReminder();
             },
           ),
           const SizedBox(width: 8),

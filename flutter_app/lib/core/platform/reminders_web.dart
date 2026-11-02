@@ -10,9 +10,8 @@ class InTabReminderService implements ReminderService {
     : _clock = clock ?? DateTime.now;
 
   final DateTime Function() _clock;
-  List<ReminderRequest> _reminders = const [];
+  final ReminderDueQueue _dueQueue = ReminderDueQueue();
   Timer? _ticker;
-  final _firedMinute = <int, String>{};
   void Function(ReminderRequest due)? _onDue;
   final _timers = <Timer>[];
 
@@ -27,16 +26,8 @@ class InTabReminderService implements ReminderService {
 
   /// Fires reminders whose hour and minute is the current minute (once per day and minute).
   void check() {
-    final now = _clock();
-    final stamp = '${now.year}-${now.month}-${now.day} ${now.hour}:${now.minute}';
-    for (final r in _reminders) {
-      if (r.hour != now.hour || r.minute != now.minute) continue;
-      // A dose already taken today starts tomorrow.
-      if (r.startTomorrow) continue;
-      if (_firedMinute[r.id] == stamp) continue;
-      _firedMinute[r.id] = stamp;
-      _onDue?.call(r);
-    }
+    final due = _dueQueue.takeDue(_clock());
+    if (due != null) _onDue?.call(due);
   }
 
   @override
@@ -50,7 +41,7 @@ class InTabReminderService implements ReminderService {
 
   @override
   Future<void> scheduleAll(List<ReminderRequest> reminders) async =>
-      _reminders = List.of(reminders);
+      _dueQueue.replace(reminders);
 
   @override
   Future<void> fireTest(ReminderRequest reminder, Duration delay) async {

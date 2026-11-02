@@ -2,22 +2,29 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mediroutine/core/api/api_client.dart';
 import 'package:mediroutine/core/config/launch_options.dart';
+import 'package:mediroutine/core/platform/reminders.dart';
 import 'package:mediroutine/features/notifications/notification_center_sheet.dart';
 import 'package:mediroutine/main.dart';
 import 'package:mediroutine/models/app_notification.dart';
 import 'package:mediroutine/store/app_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/fake_reminder_service.dart';
+
 void main() {
   late AppStore store;
   const now = Duration.zero;
 
-  Future<void> openCenter(WidgetTester tester) async {
+  Future<void> openCenter(
+    WidgetTester tester, {
+    ReminderService? reminders,
+  }) async {
     SharedPreferences.setMockInitialValues({});
     store = AppStore(
       await SharedPreferences.getInstance(),
       clock: () => DateTime(2026, 10, 27, 14, 7).add(now),
     )..load();
+    if (reminders != null) await store.attachReminders(reminders);
     tester.view.physicalSize = const Size(390 * 3, 1800 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -137,6 +144,109 @@ void main() {
     expect(store.unreadNotificationsCount, 0);
     expect(find.byType(NotificationCenterSheet), findsNothing);
     expect(find.byKey(const Key('home-bell-badge')), findsNothing);
+  });
+
+  testWidgets('reminder status explains web tab-only behavior', (tester) async {
+    final service = FakeReminderService(
+      currentStatus: const ReminderStatus(
+        permission: ReminderPermission.granted,
+        inTabOnly: true,
+      ),
+    );
+    await openCenter(tester, reminders: service);
+    expect(find.text('Reminders'), findsOneWidget);
+    expect(
+      find.text(
+        'Reminders only work while this tab is open. Use the Android app for reminders when the app is closed.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('reminder-status-action')), findsNothing);
+  });
+
+  testWidgets('denied reminder status can request permission and refresh', (
+    tester,
+  ) async {
+    final service = FakeReminderService(
+      currentStatus: const ReminderStatus(
+        permission: ReminderPermission.denied,
+      ),
+      permissionResult: const ReminderStatus(
+        permission: ReminderPermission.granted,
+        exactAllowed: true,
+      ),
+    );
+    await openCenter(tester, reminders: service);
+    expect(find.text('Reminders are off'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('reminder-status-action')));
+    await tester.pumpAndSettle();
+    expect(service.permissionRequests, 1);
+    expect(find.text('Reminders are on'), findsOneWidget);
+  });
+
+  testWidgets('inexact status says reminders may be delayed', (tester) async {
+    await openCenter(
+      tester,
+      reminders: FakeReminderService(
+        currentStatus: const ReminderStatus(
+          permission: ReminderPermission.granted,
+          exactAllowed: false,
+        ),
+      ),
+    );
+    expect(
+      find.text('Reminders may arrive a few minutes late.'),
+      findsOneWidget,
+    );
+    expect(find.text('Allow exact alarms'), findsOneWidget);
+  });
+
+  testWidgets('exact reminders show as on without a permission action', (
+    tester,
+  ) async {
+    await openCenter(
+      tester,
+      reminders: FakeReminderService(
+        currentStatus: const ReminderStatus(
+          permission: ReminderPermission.granted,
+          exactAllowed: true,
+        ),
+      ),
+    );
+    expect(find.text('Reminders are on'), findsOneWidget);
+    expect(find.byKey(const Key('reminder-status-action')), findsNothing);
+  });
+
+  testWidgets('time zone setup failure pauses reminders and offers retry', (
+    tester,
+  ) async {
+    await openCenter(
+      tester,
+      reminders: FakeReminderService(
+        currentStatus: const ReminderStatus(
+          permission: ReminderPermission.granted,
+          timeZoneReady: false,
+        ),
+      ),
+    );
+    expect(
+      find.text(
+        'The device time zone could not be read. Reminders are paused.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Retry reminders'), findsOneWidget);
+  });
+
+  testWidgets('Fire Real Notification forwards a safe test reminder', (
+    tester,
+  ) async {
+    final service = FakeReminderService();
+    await openCenter(tester, reminders: service);
+    await tester.tap(find.byKey(const Key('notif-fire-real')));
+    await tester.pumpAndSettle();
+    expect(service.tests, hasLength(1));
+    expect(service.tests.single.body, contains('This is a test reminder.'));
   });
 
   testWidgets('Refill Stock sheet: +30 and batch expiry renewed to +6 months', (

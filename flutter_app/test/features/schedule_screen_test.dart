@@ -5,15 +5,21 @@ import 'package:mediroutine/store/app_store.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/fake_reminder_service.dart';
+
 void main() {
   late AppStore store;
 
-  Future<void> pumpSchedule(WidgetTester tester) async {
+  Future<void> pumpSchedule(
+    WidgetTester tester, {
+    FakeReminderService? reminders,
+  }) async {
     SharedPreferences.setMockInitialValues({});
     store = AppStore(
       await SharedPreferences.getInstance(),
       clock: () => DateTime(2026, 10, 27, 14, 7),
     )..load();
+    if (reminders != null) await store.attachReminders(reminders);
     tester.view.physicalSize = const Size(390 * 3, 1600 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -73,6 +79,17 @@ void main() {
     await tester.pump();
     expect(find.text('Thu, 29 Oct 2026'), findsOneWidget);
     expect(find.text('4 scheduled'), findsOneWidget);
+  });
+
+  testWidgets('Test Push forwards a safe reminder to the platform service', (
+    tester,
+  ) async {
+    final reminders = FakeReminderService();
+    await pumpSchedule(tester, reminders: reminders);
+    await tester.tap(find.text('Test Push'));
+    await tester.pumpAndSettle();
+    expect(reminders.tests, hasLength(1));
+    expect(reminders.tests.single.body, contains('This is a test reminder.'));
   });
 
   testWidgets(

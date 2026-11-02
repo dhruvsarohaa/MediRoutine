@@ -2,7 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/platform/haptics.dart';
+import '../../core/platform/reminders.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/sheet_scaffold.dart';
 import '../../models/app_notification.dart';
 import '../../store/app_store.dart';
@@ -60,7 +62,11 @@ class _NotificationCenterSheetState extends State<NotificationCenterSheet> {
       title: const Text('Stock Updated'),
       content: Text(message),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(c), child: const Text('OK')),
+        PillButton(
+          label: 'OK',
+          foreground: AppColors.primaryRed,
+          onTap: () => Navigator.pop(c),
+        ),
       ],
     ),
   );
@@ -94,6 +100,7 @@ class _NotificationCenterSheetState extends State<NotificationCenterSheet> {
       ),
       child: Column(
         children: [
+          _ReminderStatusCard(store: store),
           // Quick action bar (:41-97)
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
@@ -149,15 +156,7 @@ class _NotificationCenterSheetState extends State<NotificationCenterSheet> {
                       key: const Key('notif-fire-real'),
                       onTap: () {
                         Haptics.medium();
-                        ScaffoldMessenger.of(context)
-                          ..hideCurrentSnackBar()
-                          ..showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Real OS notifications (Take / Skip) arrive in slice S13 of the port.',
-                              ),
-                            ),
-                          );
+                        store.fireTestReminder();
                       },
                       child: Container(
                         padding: const EdgeInsets.symmetric(
@@ -268,6 +267,109 @@ class _NotificationCenterSheetState extends State<NotificationCenterSheet> {
                   ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _ReminderStatusCard extends StatelessWidget {
+  const _ReminderStatusCard({required this.store});
+
+  final AppStore store;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final status = store.reminderStatus;
+    final String message;
+    final String? action;
+    final IconData icon;
+    if (status.inTabOnly) {
+      message = 'Reminders only work while this tab is open. Use the Android app for reminders when the app is closed.';
+      action = null;
+      icon = Icons.language;
+    } else if (status.permission == ReminderPermission.granted &&
+        !status.timeZoneReady) {
+      message = 'The device time zone could not be read. Reminders are paused.';
+      action = 'Retry reminders';
+      icon = Icons.schedule;
+    } else if (status.permission == ReminderPermission.granted &&
+        status.exactAllowed) {
+      message = 'Reminders are on';
+      action = null;
+      icon = Icons.notifications_active;
+    } else if (status.permission == ReminderPermission.granted) {
+      message = 'Reminders may arrive a few minutes late.';
+      action = 'Allow exact alarms';
+      icon = Icons.alarm;
+    } else if (status.permission == ReminderPermission.denied) {
+      message = 'Reminders are off';
+      action = 'Allow reminders';
+      icon = Icons.notifications_off;
+    } else {
+      message = 'Reminders are not available on this platform.';
+      action = null;
+      icon = Icons.notifications_off;
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 8),
+      child: Container(
+        key: const Key('reminder-status-card'),
+        padding: const EdgeInsets.all(12),
+        decoration: liquidGlassDecoration(
+          radius: 16,
+          elevation: 2,
+          dark: p.isDark,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(icon, color: AppColors.cyberCyan, size: 20),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Reminders',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                          color: p.text,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        message,
+                        style: TextStyle(fontSize: 12, color: p.secondary),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            if (action != null) ...[
+              const SizedBox(height: 8),
+              Align(
+                alignment: Alignment.centerRight,
+                child: PillButton(
+                  key: const Key('reminder-status-action'),
+                  label: action,
+                  foreground: AppColors.primaryRed,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 7,
+                  ),
+                  onTap: store.requestReminderPermission,
+                ),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }

@@ -4,9 +4,9 @@
 
 ## Now
 - **Builder:** Codex (took over from Claude after S7)
-- **Current slice:** S13 Notifications, WIP (handed to Codex); not verified
-- **Current step:** S10 complete; analyze clean, full suite 164 passed / 1 skipped, six S10 render cases passed. Android/web builds and USB reinstall succeeded without launch. Staged secret scan and whitespace checks clean; committing this slice, then waiting for owner approval.
-- **State of the repo:** VERIFIED branch `flutter-port`, clean at start of S10.
+- **Current slice:** S13 Notifications / reminders (authorized; WIP `352a480`, verified work now in progress)
+- **Current step:** S13 implementation complete; owner approval pending. VERIFIED final format/analyze/test, web build, debug APK build, exact-source `adb install -r` Success on `D6LJYHF6RWIBXWBI`, staged whitespace check and secret scan. App not launched.
+- **State of the repo:** VERIFIED branch `flutter-port`, initial HEAD `352a480`; initial working tree clean. All S13 files are staged together for the single slice commit.
 
 ## Slice board
 | Slice | Scope | Status | Commit | Tests | Phone | Owner approval |
@@ -21,10 +21,10 @@
 | S7 | Profile, vitals, simulated pulse + wearable | done | `f96b687` | 117 | installed | yes |
 | S8 | Family + member profile + OTP | approved | `77001a5` | 126 passed, 1 skipped | reinstalled, not launched | yes |
 | S9 | Emergency SOS | approved | `b56aaeb` | 147 passed, 1 skipped | installed, not launched | yes |
-| S10 | Govt Schemes, Insurance, Savings, Diet | complete; awaiting approval | this slice commit | 164 passed, 1 skipped | reinstalled, not launched | pending |
+| S10 | Govt Schemes, Insurance, Savings, Diet | approved | `7f3a9a6` + `f5cb87e` | 164 passed, 1 skipped | reinstalled, not launched | yes |
 | S11 | Backend AI proxy + Voice assistant | approved | `984dba7` | 195 + 22 pytest | installed, not launched | yes |
 | S12 | Prescription scanner (real reader; demo samples removed) | approved | `20535a3` | 226 + 56 pytest | installed, not launched | yes |
-| S13 | Notifications (Android reminders) | WIP, unverified (Codex continuing) | WIP commit | not run | | |
+| S13 | Notifications (Android reminders) | awaiting owner approval | this S13 slice commit | 248 passed, 1 skipped | reinstalled, not launched | pending |
 | Hardening | Browsers, CORS, run guide, Docker | not started | | | | |
 
 ## Open questions for the owner
@@ -36,6 +36,25 @@
 - None currently identified.
 
 ## Log (newest first)
+- 2026-11-03 (Codex): S13 implementation complete, owner approval pending. VERIFIED final format, analyze clean, full suite 248 passed / 1 skipped, web/APK builds, exact APK install Success on `D6LJYHF6RWIBXWBI` (not launched), staged diff clean and secret scan clear. This is the single S13 slice commit.
+- 2026-11-03 (Codex): VERIFIED staged `git diff --check` clean; secret scan found no secret-like values/files in staged diff. Exact-source APK built successfully (27.6s); latest `adb install -r` is still waiting despite ADB reporting the phone connected. App not launched. Waiting for install response before commit.
+- 2026-11-03 (Codex): VERIFIED exact-source web build succeeded (95.7s) with API_BASE_URL define; three flutter_tts 4.2.5 Wasm dry-run warnings remain. Building exact APK candidate next.
+- 2026-11-03 (Codex): VERIFIED final `flutter test --reporter compact`: 248 passed, 1 skipped (41s), after wording and permission-check ordering corrections. Rebuilding final web/APK and reinstalling the exact source now.
+- 2026-11-03 (Codex): VERIFIED final `dart format lib test`: 111 files, 0 changes; `flutter analyze`: No issues found (6.9s). Starting final full test run after scanner permission copy and Android foreground monitor fixes.
+- 2026-11-03 (Codex): During final review, corrected scanner import permission copy to describe the permission requirement rather than promise a system prompt after every import. Android foreground monitor now checks current notification permission/time-zone readiness before consuming a due reminder. Final format/analyze/test/build/install rerun pending.
+- 2026-11-03 (Codex): VERIFIED final debug APK built with JDK 21.0.13; `adb install -r` returned `Success` on `D6LJYHF6RWIBXWBI`. App not launched and no input sent. Full suite 248 passed / 1 skipped, analyze clean, final web build succeeded. Slice doc, final scans and commit remain.
+- 2026-11-03 (Codex): VERIFIED final-source web build succeeded (79.8s) with API_BASE_URL define. Three optional Wasm dry-run warnings remain in flutter_tts 4.2.5; standard JavaScript build succeeded. Rebuilding debug APK for final install.
+- 2026-11-03 (Codex): VERIFIED final `flutter test --reporter compact`: 248 passed, 1 skipped (58s), after one-time permission request and scanner copy change. `flutter analyze`: clean. Rebuilding web/APK and reinstalling this final source next.
+- 2026-11-03 (Codex): VERIFIED final `flutter analyze`: No issues found (26.4s). Starting full suite after the one-time permission request hook and scanner confirmation copy change.
+- 2026-11-03 (Codex): VERIFIED final targeted `test/store/reminder_actions_test.dart`: 7 passed, including one-time permission request for the first scheduled add, no permission for stock-only SOS medicine, and persisted Taken action. Running analyze/full suite on this final code before rebuilding/reinstalling.
+- 2026-11-03 (Codex): VERIFIED final-source `flutter build web --dart-define API_BASE_URL=http://localhost:8000` succeeded (91.7s); optional Wasm dry-run still warns on three upstream flutter_tts 4.2.5 JS interop casts. Building final debug APK for reinstall.
+- 2026-11-03 (Codex): VERIFIED final-source `flutter analyze`: No issues found (114.3s); full `flutter test --reporter compact`: 247 passed, 1 skipped (1:19). The web prompt foreground handling and status-card heading were changed after the first builds/install; rebuilding final web/APK and reinstalling next.
+- 2026-11-03 (Codex): VERIFIED debug APK built with Android SDK `C:\Users\dsaro\Android\Sdk` and JDK 21.0.13; first Java 27 attempt failed, process-local JDK 21 retry succeeded. ADB saw `D6LJYHF6RWIBXWBI`; `adb install -r build/app/outputs/flutter-apk/app-debug.apk` returned `Success`. App not launched and no input sent. S13 docs/scans/commit remain.
+- 2026-11-03 (Codex): APK build FAILED at Gradle semantic analysis: Java class-file major 71 (Java 27) is unsupported by Gradle 9.3.1. The repository's documented JDK 21 is being selected process-locally for a retry; no project build config was changed for this issue.
+- 2026-11-03 (Codex): VERIFIED `flutter build web --dart-define API_BASE_URL=http://localhost:8000` succeeded. It emitted three flutter_tts 4.2.5 warnings in Flutter's optional Wasm dry-run; JavaScript output built to `build/web`. Building Android debug APK next.
+- 2026-11-03 (Codex): VERIFIED full `flutter test --reporter compact`: 245 passed, 1 skipped; `flutter analyze`: No issues found. Starting the web compile check.
+- 2026-11-03 (Codex): VERIFIED S13 targeted rerun: 30 tests passed across reminder core/store, web prompt, Notification Center and Schedule widgets; added no-medicine/stock-only and persisted Taken cases are included. `flutter analyze`: No issues found. Beginning full-suite run.
+- 2026-11-03 (Codex): VERIFIED S13 starting state: branch `flutter-port`, HEAD `352a480`, clean before mandated formatting. Read AGENTS, handoff, progress/status, S11/S12 slice docs and all eight WIP paths. `dart format lib test` formatted four S13 files; `flutter analyze` clean; baseline `flutter test --reporter compact` 226 passed / 1 skipped. Beginning completion of Android setup and app/UI wiring.
 - 2026-11-03 (Claude): S13 started and PAUSED mid-way at the owner's request: Codex continues from migration/CODEX_CONTINUE_S13.md, Claude reviews afterwards. Uncommitted-then-WIP-committed: reminder service layer (reminders.dart, reminders_android.dart, reminders_web.dart), packages flutter_local_notifications 22.3.3 / timezone 0.11.2 / flutter_timezone 5.1.1, store reminder methods (+142 lines). NOT RUN: format, analyze, tests, Android gradle/manifest setup, wiring in main.dart, UI, in-app alert, phone install. Nothing of S13 is verified.
 - 2026-11-03 (Claude): Owner approved S12 (20535a3). Starting S13 notifications.
 - 2026-11-03 (Claude): S12 built as a REAL reader at the owner's request (all demo/sample data removed from the Flutter app). New Backend/vision.py (`POST /ai/prescription`: Gemini + Groq readers, Gemini reconciliation, deterministic dose slots, disagreement flags, model fallback) applied on the owner's direct request (diff in migration/proposed/backend_vision.diff). VERIFIED: pytest 56 passed, flutter analyze clean, flutter test 226 passed / 1 skipped, APK installed. Real-key test on 4 synthetic handwriting-font pages OK; real handwriting accuracy NOT RUN (owner will test). S12 awaiting owner test and approval.

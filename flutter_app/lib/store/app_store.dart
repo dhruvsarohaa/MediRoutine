@@ -241,6 +241,8 @@ class AppStore extends ChangeNotifier {
   ReminderService _reminders = NoopReminderService();
   ReminderStatus reminderStatus = ReminderStatus.unsupported;
   List<ReminderRequest> _lastReminders = const [];
+  static const kReminderPermissionAsked = 'mr_reminderPermissionAsked';
+  bool _reminderPermissionRequestInFlight = false;
 
   /// Connects the platform reminder service, then schedules every dose.
   Future<void> attachReminders(
@@ -259,6 +261,37 @@ class AppStore extends ChangeNotifier {
     reminderStatus = await _reminders.requestPermission();
     _syncReminders(force: true);
     notifyListeners();
+  }
+
+  /// Called on app resume so alarms reflect today's schedule and current permission state.
+  Future<void> refreshReminders() async {
+    reminderStatus = await _reminders.status();
+    _syncReminders(force: true);
+    notifyListeners();
+  }
+
+  /// The first scheduled medicine asks for notification permission explicitly. Stock-only/SOS
+  /// medicines do not trigger a permission request because they create no dose reminder.
+  void _requestPermissionForFirstScheduledDose() {
+    if (_reminderPermissionRequestInFlight ||
+        _prefs.getBool(kReminderPermissionAsked) == true ||
+        buildReminders().isEmpty) {
+      return;
+    }
+    _reminderPermissionRequestInFlight = true;
+    unawaited(() async {
+      try {
+        final current = await _reminders.status();
+        reminderStatus = current;
+        if (current.permission == ReminderPermission.denied &&
+            !current.inTabOnly) {
+          await _prefs.setBool(kReminderPermissionAsked, true);
+          await requestReminderPermission();
+        }
+      } finally {
+        _reminderPermissionRequestInFlight = false;
+      }
+    }());
   }
 
   /// `scheduleAllUpcomingDoses` (:158-165): one daily reminder per dose. A dose already taken
@@ -316,8 +349,9 @@ class AppStore extends ChangeNotifier {
         medicineId: med?.id ?? '',
         medicineName: name,
         title: '💊 Medicine Due Now: $name',
-        body:
-            '${next?.doseDescription ?? '1 tablet after food'}. This is a test reminder: choose Taken or Skip.',
+        body: next == null
+            ? 'This is a test reminder. Choose Taken or Skip.'
+            : '${next.doseDescription}. This is a test reminder. Choose Taken or Skip.',
         hour: now.hour,
         minute: now.minute,
       ),
@@ -360,8 +394,7 @@ class AppStore extends ChangeNotifier {
         0,
         AppNotification(
           title: 'Dose Skipped: ${dose.medicineName}',
-          message:
-              'This dose was skipped from the reminder. Please follow your doctor\'s advice for the next dose.',
+          message: 'Marked as skipped from the reminder.',
           type: NotificationType.healthAlert,
           timestamp: now,
           relatedMedicineId: dose.medicineId,
@@ -963,6 +996,7 @@ class AppStore extends ChangeNotifier {
     _write(kFamily, familyMembers);
     _write(kStats, adherenceStats);
     notifyListeners();
+    _requestPermissionForFirstScheduledDose();
   }
 
   /// `addScheduledMedicine` (DataStore.swift:285-320): one dose per entry in [times]; an empty list
@@ -1016,6 +1050,7 @@ class AppStore extends ChangeNotifier {
     _write(kFamily, familyMembers);
     _write(kStats, adherenceStats);
     notifyListeners();
+    if (times.isNotEmpty) _requestPermissionForFirstScheduledDose();
   }
 
   /// `importScannedMedicines` (AIPrescriptionScannerView.swift): the **ticked** medicines of a scan

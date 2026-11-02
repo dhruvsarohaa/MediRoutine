@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -5,23 +8,50 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'core/api/api_client.dart';
 import 'core/config/app_config.dart';
 import 'core/config/launch_options.dart';
+import 'core/platform/reminder_alert.dart';
+import 'core/platform/reminders.dart';
+import 'core/platform/reminders_android.dart';
+import 'core/platform/reminders_web.dart';
 import 'core/theme/app_theme.dart';
+import 'features/notifications/in_tab_reminder_prompt.dart';
 import 'features/schedule/add_medicine_sheet.dart';
 import 'features/emergency/emergency_sheet.dart';
 import 'features/shell/main_shell.dart';
 import 'features/shell/splash_screen.dart';
 import 'store/app_store.dart';
 
+final GlobalKey<NavigatorState> _appNavigatorKey = GlobalKey<NavigatorState>();
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   const launch = LaunchOptions.fromEnvironment();
   final store = AppStore(await SharedPreferences.getInstance())..load();
   launch.applyTo(store);
+  final ReminderService reminders = kIsWeb
+      ? InTabReminderService()
+      : defaultTargetPlatform == TargetPlatform.android
+      ? AndroidReminderService()
+      : NoopReminderService();
+  await store.attachReminders(
+    reminders,
+    onDue: (due) {
+      final foreground =
+          WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
+      if (foreground) {
+        unawaited(playReminderAlert(due.medicineName, store.currentLanguage));
+      }
+      if (kIsWeb) {
+        final context = _appNavigatorKey.currentContext;
+        if (context != null) unawaited(showInTabReminderPrompt(context, due));
+      }
+    },
+  );
   runApp(
     MediRoutineApp(
       store: store,
       api: ApiClient(baseUrl: AppConfig.apiBaseUrl),
       launch: launch,
+      navigatorKey: _appNavigatorKey,
     ),
   );
 }
@@ -34,6 +64,7 @@ class MediRoutineApp extends StatefulWidget {
     required this.store,
     required this.api,
     this.launch = const LaunchOptions(),
+    this.navigatorKey,
   });
 
   final AppStore store;
@@ -41,6 +72,7 @@ class MediRoutineApp extends StatefulWidget {
   /// Backend client; used by the backend-check screen and, later, the AI slice (S11).
   final ApiClient api;
   final LaunchOptions launch;
+  final GlobalKey<NavigatorState>? navigatorKey;
 
   @override
   State<MediRoutineApp> createState() => _MediRoutineAppState();
@@ -50,14 +82,19 @@ class _MediRoutineAppState extends State<MediRoutineApp> {
   late final AppLifecycleListener _lifecycle;
   late bool _splashFinished =
       widget.launch.noSplash; // -noSplash (MediRoutineApp.swift:6)
-  final _navigatorKey = GlobalKey<NavigatorState>();
+  late final _navigatorKey = widget.navigatorKey ?? GlobalKey<NavigatorState>();
 
   @override
   void initState() {
     super.initState();
     // Day-rollover fix (Q5 b): also check when the app comes back to the foreground.
-    _lifecycle = AppLifecycleListener(onResume: widget.store.checkDayRollover);
+    _lifecycle = AppLifecycleListener(onResume: _onResume);
     if (_splashFinished) _openLaunchSheets();
+  }
+
+  void _onResume() {
+    widget.store.checkDayRollover(notify: false);
+    unawaited(widget.store.refreshReminders());
   }
 
   @override
