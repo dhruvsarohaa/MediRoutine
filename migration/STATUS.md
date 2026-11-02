@@ -19,9 +19,9 @@
 - **App id:** `com.mediroutine.mediroutine`. Dart package: `mediroutine`.
 - **Base URL:** `--dart-define API_BASE_URL`, default `http://localhost:8000` (web, and the phone via `adb reverse`). The phone over Wi-Fi uses the LAN IP.
 - **Android network access:** `INTERNET` in the main manifest. Cleartext HTTP in the **debug** manifest only.
-- **Packages so far:** `material_ui`, `http`, `provider`, `shared_preferences`, `intl`, `uuid`.
+- **Packages so far:** `material_ui`, `http`, `provider`, `shared_preferences`, `intl`, `uuid`. **Assets:** Nunito fonts.
 - S1: Schedule is the home screen until the app shell (S3). The Phase 3 backend-check screen stays in code and tests.
-- S1: drawn pill/capsule icons (Material has none). The font is the device default; a rounded font is pending your decision.
+- S1: drawn pill/capsule icons (Material has none). Font: bundled **Nunito** (SIL OFL), set app-wide (your choice), as the SF Pro Rounded stand-in.
 
 ## Decisions
 - 2026-11-02: `git init -b main` (approved). All migration work happens on `flutter-port`.

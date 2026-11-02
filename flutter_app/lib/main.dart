@@ -53,6 +53,8 @@ class _MediRoutineAppState extends State<MediRoutineApp> {
         title: 'MediRoutine',
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
+          // SwiftUI `.design(.rounded)` throughout the iOS app -> bundled Nunito (pubspec.yaml).
+          fontFamily: AppFonts.rounded,
           colorScheme: ColorScheme.fromSeed(seedColor: AppColors.primaryRed),
           scaffoldBackgroundColor: AppColors.screenBackgroundLight,
         ),

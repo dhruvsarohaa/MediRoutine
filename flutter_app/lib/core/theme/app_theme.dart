@@ -1,5 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
+/// Font families. iOS uses SF Pro Rounded (`design: .rounded`); Nunito is the bundled stand-in.
+class AppFonts {
+  const AppFonts._();
+
+  static const rounded = 'Nunito';
+}
+
 /// Colours from `enum AppTheme` (Services/AppTheme.swift:3-79).
 class AppColors {
   const AppColors._();

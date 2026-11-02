@@ -73,7 +73,8 @@ flutter test     ->  00:02 +31: All tests passed!
 ## 4. Runs
 
 - **Android phone (VERIFIED):** RMX5110, Android 16. Debug APK built and installed. The app opens straight to Schedule with the seeded data.
-  - Screenshots: `screenshots/flutter/s1_schedule_android_top.png`, `s1_schedule_android_bottom.png`
+  - Screenshots: `screenshots/flutter/s1_schedule_android_top_before_font.png` (device font) and `s1_schedule_android_bottom.png` (Nunito).
+  - A Nunito header capture was **not taken**: you were using the phone, and my scroll swipes landed in another app. I stopped sending input and deleted that capture.
   - `pm clear` is blocked by the phone vendor (SecurityException), but the earlier build stored nothing, so this was a true first run.
 - **Web (VERIFIED):** `flutter build web` → `√ Built build\web`. Served on `localhost:5173` and viewed at 390×844 in the built-in browser: `screenshots/flutter/s1_schedule_web_390px.png` (small capture because the pane is small). Taps on web are covered by widget tests; manual tapping in the browser was NOT RUN.
 - **No backend call** on this screen. The Swift Schedule tab is purely local, so there is nothing to call. The API client from Phase 3 is unchanged.
@@ -95,7 +96,7 @@ flutter test     ->  00:02 +31: All tests passed!
 - Drawn **pill/capsule icons** replace the Material bottle (SF `pills.fill` / `capsule.fill`)
 
 **Known differences (no exact parity):**
-- **Font:** iOS uses SF Pro Rounded, which Apple's licence doesn't allow shipping on Android/web, so the device font (Roboto-like) is used. A free rounded font (e.g. Nunito) would get closer; that's your call (question below).
+- **Font: resolved (2026-11-02, your choice).** iOS uses SF Pro Rounded, which Apple's licence doesn't allow shipping on Android/web. The app now bundles **Nunito** (SIL OFL 1.1). It is 6 static TTFs, weights 400–900, from Google Fonts v32 (`fonts.gstatic.com/s/nunito/v32/...`), about 125 KB each and all valid TrueType. They live in `flutter_app/assets/fonts/nunito/` with `OFL.txt`, are set app-wide via `ThemeData(fontFamily: 'Nunito')`, and make no runtime downloads. The monospaced time stays monospace, as in iOS. Analyze is clean and 31/31 tests pass after the change. Screenshots: `s1_schedule_android_bottom.png` is with Nunito; `s1_schedule_android_top_before_font.png` is from before the change.
 - **Width:** your phone is 360 dp wide vs about 393–402 pt on current iPhones, so long dose descriptions wrap ("After / food"). At 390 px on web they fit on one line like iOS.
 - **Icons:** Material icons replace SF Symbols for search, clock, calendar, bell and person.
 - **Liquid Glass:** approximated with a white 86% card, hairline border and soft shadow; there's no real refraction.
