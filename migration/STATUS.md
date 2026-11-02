@@ -47,7 +47,12 @@ You confirmed that prescriptions 2 and 3 in `MediRoutine/Services/SamplePrescrip
   - **(B)** Also rewrite this local, unpushed history so no commit contains them. This breaks rule 5's "never rewrite history", so it needs your explicit OK.
   - **(C)** Leave the Swift source as is; the Flutter port never includes them.
 - **Update 2026-11-02:** you first chose (B), then said **"keep the old prescriptions also"** before anything ran. The rewrite was **cancelled**. History, branches and `SamplePrescriptions.swift` are unchanged (verified: 7 commits as before, no `refs/original`). The prepared script and cleaned file exist only in Claude's scratchpad.
-- **Pending clarification:** whether the two real-patient prescriptions should also go into the **Flutter port**. Rule 7 says to use fake data for demos, so until you confirm they stay out of the port.
+- **Decided 2026-11-02 (your choice, after the risk was stated):** the real-patient prescriptions **are included in the Flutter port** too, as in the Swift app. Safeguards I'll apply in S12, with the exact text shown for your OK:
+  - a visible "DEMO – not your prescription" label on every scan result
+  - a confirm step before any import into the schedule
+  - no change to the prescription contents themselves
+
+  This also settles Q1: the scanner **is ported**, with all 6 samples (3 in `SamplePrescriptions.swift` + 3 fictional in `AIPrescriptionScannerView.swift:33-160`).
 
 ## Phase 2 answers (details in `03_port_plan.md` §7)
 - Q3: no unreachable screens.
@@ -55,8 +60,7 @@ You confirmed that prescriptions 2 and 3 in `MediRoutine/Services/SamplePrescrip
 - Q6: soften the over-claiming text.
 - Q7: 19 iOS screenshots saved in `screenshots/ios/`.
 - Q10: Graphiti later.
-- **Still open:**
-  - Q1 main choice (demo-label vs skip)
+- **Still open** (Q1 settled: scanner ported with all samples):
   - Q2 ("yes" is ambiguous)
   - Q8 (AI proxy + Groq key)
   - Q9 (brand names)

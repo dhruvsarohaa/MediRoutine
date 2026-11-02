@@ -141,7 +141,8 @@ Decided 2026-11-02: keys stay on the server. This is a direct port of `GroqServi
 
 | Q | Your answer | Effect on the plan |
 |---|---|---|
-| Q1 extra | **Yes, prescriptions 2 and 3 are real people** | 🛑 Real patient data is committed in this local repo (all 7 commits). The Flutter port will **never** include them. Removing them from the repo needs your decision (see the open item below). The main Q1 choice (demo-label vs skip) is still unanswered |
+| Q1 extra | **Yes, prescriptions 2 and 3 are real people** | You chose to **keep them** in the Swift repo (the history rewrite was cancelled before it ran) **and include them in Flutter** (2026-11-02). |
+| Q1 | (settled by the above) | The scanner **is ported** in S12 with all 6 samples, plus a "DEMO – not your prescription" label on results and a confirm step before import. Prescription contents are unchanged |
 | Q2 | "yes" | **Ambiguous.** I offered three options. Pending clarification; my default reading is to port with a visible **"Simulated"** label and keep simulated values out of vitals history |
 | Q3 | **No** | `HealthTrackerView` and `ReportsView` are not ported. Their reused parts (`AddVitalSheetView`, `DynamicVitalCard`, `DynamicSplineChart`) still are |
 | Q4 | (not answered) | Default: dead `askVoiceAssistant` is not ported |
