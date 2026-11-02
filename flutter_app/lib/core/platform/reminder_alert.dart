@@ -3,16 +3,19 @@ import 'package:flutter/services.dart';
 import '../../core/i18n/language_manager.dart';
 import '../../models/app_language.dart';
 
-/// The iOS app uses a custom two-note WAV (`AlertSoundPlayer.swift`). Flutter uses
-/// the platform alert sound, then the existing language/TTS service.
+/// Android notification channels play the alert sound. Other supported platforms use
+/// Flutter's platform alert sound here, followed by the existing language/TTS service.
 Future<void> playReminderAlert(
   String medicineName,
-  AppLanguage language,
-) async {
-  try {
-    await SystemSound.play(SystemSoundType.alert);
-  } on Object {
-    // Speech remains available if the platform does not provide an alert sound.
+  AppLanguage language, {
+  bool playChime = true,
+}) async {
+  if (playChime) {
+    try {
+      await SystemSound.play(SystemSoundType.alert);
+    } on Object {
+      // Speech remains available if the platform does not provide an alert sound.
+    }
   }
   try {
     await LanguageManager.shared.speak(

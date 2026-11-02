@@ -1,6 +1,6 @@
 # Migration STATUS
 
-**S8:** Approved at `77001a5`. **S9:** Approved at `b56aaeb` (2026-11-02). **S10:** Approved at `7f3a9a6` + `f5cb87e` (owner confirmation, 2026-11-03). **S13:** Implementation and verification complete; the slice commit is included in this revision and owner approval is pending. VERIFIED final format/analyze, full suite 248 passed / 1 skipped, web and Android builds succeeded, and exact-source APK installation returned Success on `D6LJYHF6RWIBXWBI`; app not launched. Staged diff whitespace and secret scan are clean. See `05_slice_s13_notifications.md` for behavior, wording, test/build output and device limits. S10 verification: analyze clean, full suite 164 passed / 1 skipped, six render cases / ten PNGs reviewed against iOS 14/16/17/18, Android and JavaScript web builds succeeded; APK installed on `D6LJYHF6RWIBXWBI`, no launch/input. See the S10 slice doc for differences and unverified source claims.
+**S8:** Approved at `77001a5`. **S9:** Approved at `b56aaeb` (2026-11-02). **S10:** Approved at `7f3a9a6` + `f5cb87e` (owner confirmation, 2026-11-03). **S13:** Implementation and verification complete; owner approval pending. Sound follow-up: new Android channel `medicine_reminders_v2` explicitly enables sound; Android foreground callback avoids adding a second chime. `flutter analyze` is clean, arm64 debug APK build succeeded, and `adb install -r` returned Success on `D6LJYHF6RWIBXWBI`; app not launched. The previous S13 full suite was 248 passed / 1 skipped; it has not been rerun for this follow-up. No real scheduled delivery has been verified on-device yet. See `05_slice_s13_notifications.md` for behavior, wording, verification and device limits. S10 verification: analyze clean, full suite 164 passed / 1 skipped, six render cases / ten PNGs reviewed against iOS 14/16/17/18, Android and JavaScript web builds succeeded; APK installed on `D6LJYHF6RWIBXWBI`, no launch/input. See the S10 slice doc for differences and unverified source claims.
 
 ## Codex verification of S1-S7 (2026-11-02; stopped at discrepancy)
 
@@ -18,7 +18,7 @@
 
 2026-11-02 follow-up: VERIFIED targeted evidence for S1 persistence and three Q5 tests (`test/store/app_store_test.dart:91`, `:175`, `:184`, `:206`), S2 Repeat picker (`add_medicine_sheet.dart:324`), S3 translation tests and launch flags (`i18n_test.dart:12`, `launch_options.dart:22`), S4 motion gating (`home_screen.dart:683`, `heartbeat_card.dart:81`), S6 booking and cancelled import tests (`doctors_vault_test.dart:109`, `:361`), and S7 vital boundary and simulation tests (`vital_test.dart:9`, `profile_vitals_test.dart:361`). The initial 117-pass suite ran these tests before S8 changes. UNVERIFIED: remaining detailed checklist items have not all been independently reviewed. Grep rerun found no Material imports or tracked secret filenames, only expected `addVital` sites and old-claim comments; secret-pattern hits remain restricted to the three previously recorded files.
 
-**Current phase:** 5, S13 Notifications / reminders complete, awaiting owner approval. S8-S12 approved; S10 approved at `7f3a9a6` + `f5cb87e`.
+**Current phase:** 5, S13 Notifications / reminders complete; sound follow-up installed and awaiting owner verification/approval. S8-S12 approved; S10 approved at `7f3a9a6` + `f5cb87e`.
 **Project root:** `C:\Users\dsaro\Downloads\xcoderzzz-perf-smoothness\xcoderzzz-perf-smoothness\`
 **Branch:** `flutter-port`. `main` = `efa663b` (unmodified original). No remote.
 
@@ -40,7 +40,7 @@
 | 5 Slice S8 | `05_slice_s8_family.md`, `features/family` | 126 tests, renders, installed on phone. Approved at `77001a5` |
 | 5 Slice S9 | `05_slice_s9_emergency_sos.md`, `features/emergency`, `core/platform/emergency_location.dart` | 147 tests, analyze clean, renders reviewed, Android/web builds and APK installation verified; approved at `b56aaeb` |
 | 5 Slice S10 | `05_slice_s10_welfare_insurance_savings_diet.md`, `features/{schemes,insurance,savings,diet}` | 164 tests passed / 1 skipped, analyze clean, 10 renders reviewed plus 4 paired comparisons, Android/web builds and APK install verified; approved at `7f3a9a6` + `f5cb87e` |
-| 5 Slice S13 | `05_slice_s13_notifications.md`, `core/platform/reminders*`, Notification Center, Schedule and scanner permission copy | 248 tests passed / 1 skipped, analyze clean, web + Android builds and exact-source APK install verified; app not launched; owner approval pending |
+| 5 Slice S13 | `05_slice_s13_notifications.md`, `core/platform/reminders*`, Notification Center, Schedule and scanner permission copy | 248 passed / 1 skipped before sound follow-up; follow-up analyze clean and arm64 APK installed; app not launched; owner verification/approval pending |
 | Handoff | `HANDOFF_CODEX.md`, `/AGENTS.md` | Written for Codex: done / left / rules / commands |
 
 ## Phase 3 decisions

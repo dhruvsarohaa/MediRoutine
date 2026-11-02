@@ -61,6 +61,12 @@ adb install -r app-debug.apk                   -> Success (D6LJYHF6RWIBXWBI)
 
 The web compiler reports three optional Wasm dry-run warnings in `flutter_tts` 4.2.5 (`JSAny?` casts); the standard JavaScript build succeeds. The APK was built with Android SDK `C:\Users\dsaro\Android\Sdk` and JDK 21.0.13. The app was not launched and no phone input was sent.
 
+### Owner-reported sound issue and follow-up (2026-11-03)
+
+The owner observed that Schedule reminders appeared without sound while Fire Notification sounded. Code inspection showed that Fire also called the app-level `SystemSound.alert`, while scheduled reminders depended on Android's persistent notification channel. Android can retain a channel's sound setting after app updates, so this follow-up changes the channel ID from `medicine_reminders` to `medicine_reminders_v2` and explicitly enables `playSound` for the channel and notification details. Android's foreground callback no longer adds another app-level chime; the notification channel supplies the sound and the callback continues to speak the reminder.
+
+For this follow-up, `dart format` completed and `flutter analyze` reported no issues. The arm64 debug APK built successfully and `adb install -r` returned Success on `D6LJYHF6RWIBXWBI`; the app was not launched. The earlier full test count above (248 passed / 1 skipped) predates this sound change and was not rerun. Real scheduled sound remains NOT RUN until the owner checks a scheduled reminder on the phone.
+
 ### Automated coverage
 
 - Stable notification ID, local date rollover/equality, start-tomorrow, spring/fall DST wall-clock behavior, and response parsing for Taken/Skip/open/null/malformed payloads.

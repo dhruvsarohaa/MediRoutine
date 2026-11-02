@@ -4,9 +4,9 @@
 
 ## Now
 - **Builder:** Codex (took over from Claude after S7)
-- **Current slice:** S13 Notifications / reminders (authorized; WIP `352a480`, verified work now in progress)
-- **Current step:** S13 implementation complete; owner approval pending. VERIFIED final format/analyze/test, web build, debug APK build, exact-source `adb install -r` Success on `D6LJYHF6RWIBXWBI`, staged whitespace check and secret scan. App not launched.
-- **State of the repo:** VERIFIED branch `flutter-port`, initial HEAD `352a480`; initial working tree clean. All S13 files are staged together for the single slice commit.
+- **Current slice:** S13 Notifications / reminders (owner review follow-up)
+- **Current step:** Scheduled Android reminder sound fix installed. VERIFIED code creates a new sound-enabled Android notification channel (`medicine_reminders_v2`) and avoids a second in-app chime on Android; `flutter analyze` is clean, arm64 debug APK built successfully in 46.5s, and `adb install -r` returned Success on `D6LJYHF6RWIBXWBI`. App not launched. Previous S13 full suite: 248 passed / 1 skipped; not rerun for this follow-up. Real scheduled delivery remains NOT RUN.
+- **State of the repo:** VERIFIED branch `flutter-port`, follow-up started from clean HEAD `e5b5fae`.
 
 ## Slice board
 | Slice | Scope | Status | Commit | Tests | Phone | Owner approval |
@@ -24,7 +24,7 @@
 | S10 | Govt Schemes, Insurance, Savings, Diet | approved | `7f3a9a6` + `f5cb87e` | 164 passed, 1 skipped | reinstalled, not launched | yes |
 | S11 | Backend AI proxy + Voice assistant | approved | `984dba7` | 195 + 22 pytest | installed, not launched | yes |
 | S12 | Prescription scanner (real reader; demo samples removed) | approved | `20535a3` | 226 + 56 pytest | installed, not launched | yes |
-| S13 | Notifications (Android reminders) | awaiting owner approval | this S13 slice commit | 248 passed, 1 skipped | reinstalled, not launched | pending |
+| S13 | Notifications (Android reminders) | awaiting owner verification/approval | `408395f` + sound follow-up | 248 passed, 1 skipped before follow-up | reinstalled, not launched | pending |
 | Hardening | Browsers, CORS, run guide, Docker | not started | | | | |
 
 ## Open questions for the owner
@@ -36,6 +36,9 @@
 - None currently identified.
 
 ## Log (newest first)
+- 2026-11-03 (Codex): VERIFIED `adb install -r build/app/outputs/flutter-apk/app-debug.apk` returned `Success` on `D6LJYHF6RWIBXWBI`. The app was not launched and no phone input was sent; waiting for owner to check a real scheduled reminder. Secret scan, final diff check and commit remain.
+- 2026-11-03 (Codex): VERIFIED revised `flutter build apk --debug --target-platform android-arm64` succeeded (46.5s) with process-local JDK 21 and Android SDK. Installing this build on `D6LJYHF6RWIBXWBI` next; app will not be launched.
+- 2026-11-03 (Codex): S13 sound follow-up: VERIFIED cause path in code: Fire Test also played an app-level `SystemSound.alert`, while scheduled reminders relied on Android's persistent notification channel. Changed channel ID to `medicine_reminders_v2` with `playSound: true`; Android foreground callback now speaks without adding a duplicate chime. `dart format` completed; `flutter analyze` clean. APK build/install, staged secret scan and commit pending; no tests rerun and no device launch/input.
 - 2026-11-03 (Claude): Independent review of Codex's S13 (408395f). VERIFIED by Claude: branch flutter-port, tree clean, diff 352a480..408395f = 21 files, all under flutter_app/ and migration/ (no Backend/Swift changes, no deletions); Gradle desugaring + manifest (RECEIVE_BOOT_COMPLETED, SCHEDULE_EXACT_ALARM, 3 receivers) match the plugin README; flutter analyze clean; flutter test 248 passed / 1 skipped (own run); no key values in tracked files. Code read: reminder service, store hooks, main.dart wiring, permission-once logic. NOT RUN by anyone: real notification delivery, permission prompts, actions, reboot, Doze on the phone. Minor note: the Android foreground check polls plugin status every 20 s while the app runs.
 - 2026-11-03 (Codex): S13 implementation complete, owner approval pending. VERIFIED final format, analyze clean, full suite 248 passed / 1 skipped, web/APK builds, exact APK install Success on `D6LJYHF6RWIBXWBI` (not launched), staged diff clean and secret scan clear. This is the single S13 slice commit.
 - 2026-11-03 (Codex): VERIFIED staged `git diff --check` clean; secret scan found no secret-like values/files in staged diff. Exact-source APK built successfully (27.6s); latest `adb install -r` is still waiting despite ADB reporting the phone connected. App not launched. Waiting for install response before commit.

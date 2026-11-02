@@ -38,7 +38,16 @@ Future<void> main() async {
       final foreground =
           WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
       if (foreground) {
-        unawaited(playReminderAlert(due.medicineName, store.currentLanguage));
+        unawaited(
+          playReminderAlert(
+            due.medicineName,
+            store.currentLanguage,
+            // Android's notification channel provides the sound, including for
+            // scheduled reminders; do not add a second in-app chime here.
+            playChime:
+                kIsWeb || defaultTargetPlatform != TargetPlatform.android,
+          ),
+        );
       }
       if (kIsWeb) {
         final context = _appNavigatorKey.currentContext;

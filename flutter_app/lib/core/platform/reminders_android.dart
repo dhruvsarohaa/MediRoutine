@@ -23,7 +23,9 @@ class AndroidReminderService implements ReminderService {
   Timer? _foregroundTicker;
   bool _timeZoneReady = false;
 
-  static const _channelId = 'medicine_reminders';
+  // A new channel is needed because Android keeps the sound/importance settings of an
+  // existing channel even when the app changes its configuration.
+  static const _channelId = 'medicine_reminders_v2';
 
   AndroidFlutterLocalNotificationsPlugin? get _android => _plugin
       .resolvePlatformSpecificImplementation<
@@ -64,6 +66,7 @@ class AndroidReminderService implements ReminderService {
         'Medicine reminders',
         description: 'Daily reminders for your scheduled doses',
         importance: Importance.max,
+        playSound: true,
       ),
     );
     // The app may have been started by tapping a reminder or one of its buttons.
@@ -111,6 +114,7 @@ class AndroidReminderService implements ReminderService {
       channelDescription: 'Daily reminders for your scheduled doses',
       importance: Importance.max,
       priority: Priority.high,
+      playSound: true,
       category: AndroidNotificationCategory.reminder,
       actions: [
         AndroidNotificationAction(
