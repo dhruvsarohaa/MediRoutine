@@ -4,8 +4,8 @@
 
 ## Now
 - **Builder:** Codex (took over from Claude after S7)
-- **Current slice:** S1-S7 verification; S8 authorized, not started
-- **Current step:** stopped at S5 verification discrepancy; awaiting owner direction
+- **Current slice:** S8 Family, awaiting owner review
+- **Current step:** S8 built, tested, rendered and installed; prepare commit. S1–S7 detailed checklist remains partially unverified.
 - **State of the repo:** initial branch and clean working tree verified; verification documentation in progress
 
 ## Slice board
@@ -19,7 +19,7 @@
 | S5 | Notification Center | done | `f56ac7e` | 66 | installed | yes |
 | S6 | Doctors + Vault | done | `14f3e83` | 81 | installed | yes |
 | S7 | Profile, vitals, simulated pulse + wearable | done | `f96b687` | 117 | installed | yes |
-| S8 | Family + member profile + OTP | not started | | | | |
+| S8 | Family + member profile + OTP | awaiting review | pending | 124 passed, 1 skipped | installed, not launched | pending |
 | S9 | Emergency SOS | not started | | | | |
 | S10 | Govt Schemes, Insurance, Savings, Diet | not started | | | | |
 | S11 | Backend AI proxy + Voice assistant | not started | | | | |
@@ -33,9 +33,31 @@
 3. The owner's video `migration/screenshots/ios-video/01_whatsapp_2026-11-02_19-21-14.mp4` is not reviewed: what flow does it show?
 
 ## Blockers
-- S5 checklist discrepancy: notification-card refill renews expiry only for expired or soon-expiring medicine, whereas handoff §11.3 states Quick Refill / Reorder renew expiry. See STATUS verification table.
+- None currently identified.
 
 ## Log (newest first)
+- 2026-11-02 (Codex): VERIFIED S8 debug APK installation returned Success; no launch. Slice documentation records profile audit and visual differences. Preparing secret scan and commit.
+- 2026-11-02 (Codex): VERIFIED analyze clean and full test suite 124 passed, 1 skipped. Building debug APK for requested phone install; profile checklist and slice documentation remain.
+- 2026-11-02 (Codex): VERIFIED five Family interaction tests; regenerated and inspected S8 renders. OTP and Add Member now use grouped sections and six OTP boxes; spacing and typography remain approximate. Running full checks next.
+- 2026-11-02 (Codex): Reworked Add Member grouping and validation and OTP controls; targeted tests and updated renders pending.
+- 2026-11-02 (Codex): VERIFIED rebuilt debug APK and `adb -s D6LJYHF6RWIBXWBI install -r` returned Success; app not launched. Reviewed existing S8 renders against iOS references: OTP/Add Member require visual parity fixes; invalid form input currently gives no feedback. S8 remains incomplete.
+- 2026-11-02 (Codex): Owner requested reinstall and UI/UX check; building current S8 work in progress for USB installation. Visual parity fixes remain outstanding.
+- 2026-11-02 (Codex): VERIFIED `dart format lib test`, `flutter analyze` clean, `flutter test` 123 passed and 1 skipped. S8 four renders generated and inspected; OTP and Add Member need parity fixes. No S8 commit or latest APK install.
+- 2026-11-02 (Codex): VERIFIED four Family interaction tests and S8 render generation pass. Inspected four renders: OTP and Add Member visibly diverge from iOS references; profile has no provided screenshot. Full suite and parity fixes remain. Formatting completed; running checks next.
+- 2026-11-02 (Codex): VERIFIED four Family interaction tests pass, including mocked call/SMS, CRUD and OTP. Generating S8 parity renders next.
+- 2026-11-02 (Codex): Added Family interaction tests and an injectable launcher for test isolation; targeted test run in progress. S8 remains incomplete.
+- 2026-11-02 (Codex): Added editable demo OTP and relation selection; VERIFIED `flutter analyze` clean. Tests and phone install for this latest change NOT RUN.
+- 2026-11-02 (Codex): Corrected S5 handoff and verification; checked additional S1–S7 evidence and grep invariants. Remaining detailed checklist and S8 completion remain in progress; see STATUS.
+- 2026-11-02 (Codex): VERIFIED Swift refill logic is conditional as in Flutter; corrected S5 checklist and withdrew the earlier failure. Completing remaining verification and S8.
+- 2026-11-02 (Codex): VERIFIED `adb -s D6LJYHF6RWIBXWBI install -r` returned Success for the debug APK. App was not launched. S8 remains incomplete.
+- 2026-11-02 (Codex): VERIFIED debug APK build succeeded with process-local Android SDK and JDK paths. ADB listed no devices; installation NOT RUN. Awaiting USB debugging connection.
+- 2026-11-02 (Codex): Owner requested reinstall on USB phone. Debug build and installation NOT YET RUN; S8 remains incomplete.
+- 2026-11-02 (Codex): Full suite FAILED (117 passed, 2 failed, 1 skipped) due to Family layout assertions; added a Material ancestor and reduced header padding. VERIFIED targeted Home/Profile rerun: 32 passed. Full suite after that fix NOT RUN; S8 remains incomplete and uncommitted.
+- 2026-11-02 (Codex): VERIFIED `flutter analyze` clean after S8 first-pass UI. Full test suite and visual comparison NOT RUN for this pass.
+- 2026-11-02 (Codex): Added first-pass Family screen, member profile, forms, static OTP demo and URL launcher 6.3.3 (pub.dev verified). UI and integration NOT YET VERIFIED; next format and analyze.
+- 2026-11-02 (Codex): VERIFIED S8 targeted store tests: 2 passed after initializing the test binding. Family UI, full suite, renders and phone install NOT RUN.
+- 2026-11-02 (Codex): S8 started: reviewed Family screenshots and Swift family/contact actions; added store CRUD and primary-contact rule. Tests added but NOT RUN; UI, parity and phone checks NOT RUN.
+- 2026-11-02 (Codex): Owner directed start of S8 following the S5 discrepancy report. S8 source and reference review in progress; no S5 behavior changed.
 - 2026-11-02 (Codex): VERIFIED `flutter analyze` clean and `flutter test` 117 passed, 1 skipped. FAILED S5 checklist: conditional expiry renewal in `flutter_app/lib/store/app_store.dart:448`; stopped before S8 as requested. Remaining checklist and runtime checks NOT RUN / UNVERIFIED.
 - 2026-11-02 (Codex): VERIFIED initial branch `flutter-port` and clean working tree. S1-S7 verification in progress; next run Flutter checks and checklist.
 - 2026-11-02 (Claude): S7 approved by the owner; handoff, AGENTS.md, start prompt and reference index written; new reference image `20_scanner_import_all_partial.jpg` and a video registered. Next: Codex verifies S1-S7, then S8.

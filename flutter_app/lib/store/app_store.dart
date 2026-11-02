@@ -390,6 +390,77 @@ class AppStore extends ChangeNotifier {
     return todaySchedule.isEmpty ? null : todaySchedule.first;
   }
 
+  // MARK: - Family and emergency contacts (DataStore.swift:458-494)
+
+  /// Adds a family member and persists the collection under `mr_familyMembers`.
+  void addFamilyMember({
+    required String name,
+    required String relation,
+    required int age,
+    required String condition,
+    required String phone,
+  }) {
+    familyMembers.add(
+      FamilyMember(
+        name: name,
+        relation: relation,
+        age: age,
+        primaryCondition: condition,
+        notes: 'Regular routine checkup',
+        medicationsCount: 0,
+        phoneNumber: phone,
+      ),
+    );
+    _write(kFamily, familyMembers);
+    Haptics.success();
+    notifyListeners();
+  }
+
+  /// Replaces the member with the same id (DataStore.swift:473-478).
+  void updateFamilyMember(FamilyMember member) {
+    final index = familyMembers.indexWhere((m) => m.id == member.id);
+    if (index < 0) return;
+    familyMembers[index] = member;
+    _write(kFamily, familyMembers);
+    Haptics.success();
+    notifyListeners();
+  }
+
+  /// Removes a family member (DataStore.swift:480-483).
+  void deleteFamilyMember(String id) {
+    familyMembers.removeWhere((m) => m.id == id);
+    _write(kFamily, familyMembers);
+    Haptics.medium();
+    notifyListeners();
+  }
+
+  /// The first contact is primary (DataStore.swift:486-490).
+  void addEmergencyContact({
+    required String name,
+    required String relationship,
+    required String phone,
+  }) {
+    emergencyContacts.add(
+      EmergencyContact(
+        name: name,
+        relationship: relationship,
+        phone: phone,
+        isPrimary: emergencyContacts.isEmpty,
+      ),
+    );
+    _write(kContacts, emergencyContacts);
+    Haptics.success();
+    notifyListeners();
+  }
+
+  /// Removes an emergency contact without reassigning primary (DataStore.swift:492-495).
+  void deleteEmergencyContact(String id) {
+    emergencyContacts.removeWhere((c) => c.id == id);
+    _write(kContacts, emergencyContacts);
+    Haptics.medium();
+    notifyListeners();
+  }
+
   // MARK: - Medication actions
 
   /// `toggleDoseTaken` (DataStore.swift:222-246).

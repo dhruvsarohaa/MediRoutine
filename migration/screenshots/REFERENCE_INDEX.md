@@ -32,9 +32,9 @@ Never rename or delete an existing reference file (ask the owner first). Add new
 | `08_sos.jpg` | Emergency SOS sheet | S9 | |
 | `09_notification_center.jpg` | Notification Center | S5 (done) | `flutter/s5_notification_center.png` |
 | `10_add_medicine.jpg` | Add Medicine sheet | S2 (done) | `flutter/s2_add_medicine.png` |
-| `11_family.jpg` | Family tab | S8 | |
-| `12_otp_link.jpg` | Family OTP link modal | S8 | |
-| `13_add_member.jpg` | Add family member | S8 | |
+| `11_family.jpg` | Family tab | S8 | `flutter/s8_family.png` |
+| `12_otp_link.jpg` | Family OTP link modal | S8 | `flutter/s8_otp.png` |
+| `13_add_member.jpg` | Add family member | S8 | `flutter/s8_add_member.png` |
 | `14_govt_schemes.jpg` | Govt Health Schemes | S10 | |
 | `15_vault.jpg` | Medical History Vault | S6 (done) | `flutter/s6_vault.png` |
 | `16_insurance.jpg` | Insurance Vault | S10 | |

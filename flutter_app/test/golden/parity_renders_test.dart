@@ -275,6 +275,27 @@ void main() {
     await snap('s7_pulse_scanner_result');
   });
 
+  testWidgets('S8 Family screens', (tester) async {
+    await pumpApp(tester, const LaunchOptions(noSplash: true, tab: 5));
+    await tester.pumpAndSettle();
+    await snap('s8_family');
+    await tester.tap(find.text('OTP Link'));
+    await tester.pumpAndSettle();
+    await snap('s8_otp');
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add'));
+    await tester.pumpAndSettle();
+    await snap('s8_add_member');
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.text(store.familyMembers.first.displayNameWithRelation),
+    );
+    await tester.pumpAndSettle();
+    await snap('s8_member_profile');
+  });
+
   testWidgets('S7 Simulated wearable sheet', (tester) async {
     await pumpApp(tester, const LaunchOptions(noSplash: true, tab: 6));
     await tester.pumpAndSettle();

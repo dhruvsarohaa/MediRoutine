@@ -270,7 +270,7 @@ Expected test files: `test/core/api/api_client_test.dart`, `test/core/i18n_test.
 | S2 Add Medicine | `features/schedule/add_medicine_sheet.dart`; Repeat picker shown but not saved (exact Swift port); `test/features/add_medicine_sheet_test.dart` |
 | S3 Shell | `features/shell/*` (splash, glass dock, tabs 0-6), dark mode persists, `tr()` falls back regional → Hindi → key, 9 languages / 227 phrases (`tool/gen_translations.py`), launch flags (`NO_SPLASH`, `DARK`, `TAB`, `ADD_MED`) in `launch_options.dart` |
 | S4 Home | `features/home/*`; greeting hours; `nextMedicine`; heartbeat/ECG animations check `Motion.of` |
-| S5 Notifications | Bell → Notification Center; "Done" resets the badge only; Quick Refill / Reorder add +30 and renew expiry; "Fire Real Notification" is a placeholder for S13 |
+| S5 Notifications | Bell → Notification Center; "Done" resets the badge only; Quick Refill / Reorder add +30, renew the expiry only when the batch is expired or expiring soon (as Swift), and clear the low-stock alert; "Fire Real Notification" is a placeholder for S13 |
 | S6 Doctors/Vault | `bookAppointment` moves the slot on a **copy** (no shared lists), token format `TOKEN-#XXXX-NN`; import cancelled = no-op; summary text has no "Verified by…"/"Encrypted & Patient-Authorized" lines; the doctor "verified" check is still present (owner decision pending) |
 | S7 Profile | `calculateStatus` boundaries in `test/models/vital_test.dart`; **pulse scanner and wearable never call `addVital`** (grep: `addVital(` must appear only in `app_store.dart`, `add_vital_sheet.dart`, tests); labels "SIMULATED" present; reset dialog lists everything it replaces |
 

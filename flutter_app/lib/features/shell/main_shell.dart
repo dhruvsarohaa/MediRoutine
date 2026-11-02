@@ -4,12 +4,12 @@ import 'package:provider/provider.dart';
 import '../../core/theme/app_theme.dart';
 import '../../store/app_store.dart';
 import '../doctors/doctors_screen.dart';
+import '../family/family_screen.dart';
 import '../home/home_screen.dart';
 import '../profile/profile_screen.dart';
 import '../schedule/schedule_screen.dart';
 import '../vault/vault_screen.dart';
 import 'glass_dock.dart';
-import 'pending_screens.dart';
 
 /// `MainTabView` (Views/MainTabView.swift:3-114): tab content switched on `store.selectedTab`
 /// with the glass dock on top. Tabs 4 and 6 both show Profile; 3 (Vault) and 5 (Family) have no
@@ -66,12 +66,7 @@ class MainShell extends StatelessWidget {
       case 6:
         return const ProfileScreen();
       case 5:
-        return const PendingTab(
-          title: 'Family Members',
-          icon: Icons.groups_outlined,
-          slice: 'S8',
-          swiftFile: 'FamilySyncView.swift',
-        );
+        return const FamilyScreen();
       case 0:
       default:
         return const HomeScreen();
