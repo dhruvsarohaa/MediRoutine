@@ -15,6 +15,7 @@ class ScheduledDose {
     this.takenAt,
     this.assignedMemberName = 'Ayush',
     this.assignedMemberId,
+    this.takenByName,
   }) : id = id ?? newId();
 
   final String id;
@@ -26,6 +27,9 @@ class ScheduledDose {
   DateTime? takenAt;
   String assignedMemberName;
   String? assignedMemberId;
+
+  /// Who tapped "taken" (the name set on that phone); shown to the family as "X took ...".
+  String? takenByName;
 
   /// First space-separated token of [doseDescription] as an int, else [fallback] (Models.swift:150-156).
   int quantityPerDose({int fallback = 1}) {
@@ -46,6 +50,7 @@ class ScheduledDose {
     'takenAt': takenAt?.toIso8601String(),
     'assignedMemberName': assignedMemberName,
     'assignedMemberId': assignedMemberId,
+    'takenByName': takenByName,
   };
 
   factory ScheduledDose.fromJson(Map<String, dynamic> j) => ScheduledDose(
@@ -58,5 +63,6 @@ class ScheduledDose {
     takenAt: parseDate(j['takenAt']),
     assignedMemberName: j['assignedMemberName'] as String,
     assignedMemberId: j['assignedMemberId'] as String?,
+    takenByName: j['takenByName'] as String?,
   );
 }

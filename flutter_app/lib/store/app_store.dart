@@ -321,7 +321,9 @@ class AppStore extends ChangeNotifier {
           );
           for (final d in todaySchedule) {
             if (d.isTaken && before[d.id] == false) {
-              taken.add('${d.assignedMemberName} took ${d.medicineName}');
+              taken.add(
+                '${d.takenByName ?? d.assignedMemberName} took ${d.medicineName}',
+              );
             }
           }
           updateAdherence();
@@ -579,6 +581,7 @@ class AppStore extends ChangeNotifier {
     for (final dose in todaySchedule) {
       dose.isTaken = false;
       dose.takenAt = null;
+      dose.takenByName = null;
       dose.scheduledTime = atTimeOn(
         now,
         dose.scheduledTime.hour,
@@ -861,6 +864,7 @@ class AppStore extends ChangeNotifier {
     final wasTaken = dose.isTaken;
     dose.isTaken = !dose.isTaken;
     dose.takenAt = dose.isTaken ? now : null;
+    dose.takenByName = dose.isTaken ? userName : null;
 
     final med = medicineById(dose.medicineId);
     if (med != null) {
@@ -889,6 +893,7 @@ class AppStore extends ChangeNotifier {
       if (dose.isTaken) continue;
       dose.isTaken = true;
       dose.takenAt = now;
+      dose.takenByName = userName;
       final med = medicineById(dose.medicineId);
       if (med != null) {
         med.stockCount = (med.stockCount - dose.quantityPerDose(fallback: 1))

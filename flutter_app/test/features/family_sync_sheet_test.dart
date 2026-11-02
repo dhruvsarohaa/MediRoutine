@@ -59,6 +59,32 @@ void main() {
     expect(find.byKey(const Key('family-create')), findsOneWidget);
   });
 
+  testWidgets('the name is required and saved on this phone only', (
+    tester,
+  ) async {
+    await pumpFamily(tester);
+    await tester.tap(find.byKey(const Key('family-sync-card')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('family-your-name')), '  ');
+    await tester.tap(find.byKey(const Key('family-create')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('family-sync-error')), findsOneWidget);
+    expect(store.sync.familyCode, isNull);
+
+    await tester.enterText(find.byKey(const Key('family-your-name')), 'Sarita');
+    await tester.tap(find.byKey(const Key('family-create')));
+    await tester.pumpAndSettle();
+    expect(store.userName, 'Sarita');
+    expect(store.sync.familyCode, isNotNull);
+    await tester.enterText(
+      find.byKey(const Key('family-your-name')),
+      'Sarita Devi',
+    );
+    await tester.tap(find.byKey(const Key('family-save-name')));
+    await tester.pumpAndSettle();
+    expect(store.userName, 'Sarita Devi');
+  });
+
   testWidgets('a wrong code shows an error and a right one joins', (
     tester,
   ) async {

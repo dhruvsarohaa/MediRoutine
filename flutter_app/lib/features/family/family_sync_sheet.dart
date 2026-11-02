@@ -88,13 +88,59 @@ class FamilySyncSheet extends StatefulWidget {
 
 class _FamilySyncSheetState extends State<FamilySyncSheet> {
   final _code = TextEditingController();
+  late final _name = TextEditingController(
+    text: context.read<AppStore>().userName,
+  );
   bool _busy = false;
   bool _confirmLeave = false;
   String? _error;
 
+  /// "Who is using this phone": kept on this phone only, so each family member sees their own name.
+  Widget _nameField(Palette p) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        'YOUR NAME ON THIS PHONE',
+        style: mono(10, FontWeight.bold, p.secondary),
+      ),
+      const SizedBox(height: 6),
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: p.field,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: TextField(
+          key: const Key('family-your-name'),
+          controller: _name,
+          textCapitalization: TextCapitalization.words,
+          decoration: const InputDecoration.collapsed(hintText: 'e.g. Sarita'),
+          style: TextStyle(fontSize: 16, color: p.text),
+        ),
+      ),
+      const SizedBox(height: 14),
+    ],
+  );
+
+  String get _nameSaved => context.read<AppStore>().userName;
+
+  /// Saves the typed name as this phone's user (not shared); false when it is empty.
+  bool _saveName(AppStore store) {
+    final name = _name.text.trim();
+    if (name.isEmpty) {
+      setState(
+        () => _error = 'Enter your name so the family knows who you are.',
+      );
+      return false;
+    }
+    store.userName = name;
+    return true;
+  }
+
   @override
   void dispose() {
     _code.dispose();
+    _name.dispose();
     super.dispose();
   }
 
@@ -208,6 +254,27 @@ class _FamilySyncSheetState extends State<FamilySyncSheet> {
                   ),
                 ],
               ),
+              _section(
+                p,
+                children: [
+                  _nameField(p),
+                  PillButton(
+                    key: const Key('family-save-name'),
+                    label: 'Save my name',
+                    foreground: AppColors.cyberCyan,
+                    background: AppColors.cyberCyan.withValues(alpha: .15),
+                    onTap: () {
+                      if (_saveName(store)) setState(() => _error = null);
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Each phone keeps its own name. The family sees "$_nameSaved took ..." '
+                    'when you take a dose.',
+                    style: TextStyle(fontSize: 12, color: p.secondary),
+                  ),
+                ],
+              ),
               PillButton(
                 key: const Key('family-leave'),
                 label: _confirmLeave ? 'Tap again to leave' : 'Leave family',
@@ -224,6 +291,7 @@ class _FamilySyncSheetState extends State<FamilySyncSheet> {
                 },
               ),
             ] else ...[
+              _section(p, children: [_nameField(p)]),
               _section(
                 p,
                 children: [
@@ -250,7 +318,8 @@ class _FamilySyncSheetState extends State<FamilySyncSheet> {
                     gradient: AppColors.heroRedGradient,
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     onTap: () {
-                      if (!_busy) _run(() async => store.createFamily());
+                      if (_busy || !_saveName(store)) return;
+                      _run(() async => store.createFamily());
                     },
                   ),
                 ],
@@ -301,7 +370,8 @@ class _FamilySyncSheetState extends State<FamilySyncSheet> {
                     background: AppColors.cyberCyan,
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     onTap: () {
-                      if (!_busy) _run(() => store.joinFamily(_code.text));
+                      if (_busy || !_saveName(store)) return;
+                      _run(() => store.joinFamily(_code.text));
                     },
                   ),
                 ],

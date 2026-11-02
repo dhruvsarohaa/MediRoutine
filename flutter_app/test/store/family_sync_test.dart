@@ -91,6 +91,31 @@ void main() {
   );
 
   test(
+    'each phone keeps its own name; the family sees who took the dose',
+    () async {
+      a.userName = 'Asha';
+      b.userName = 'Ravi';
+      await b.joinFamily(await a.createFamily());
+      expect(a.userName, 'Asha'); // names are not shared
+      expect(b.userName, 'Ravi');
+      final dose = a.todaySchedule.firstWhere((d) => !d.isTaken);
+      a.toggleDoseTaken(dose.id);
+      expect(
+        b.todaySchedule.firstWhere((d) => d.id == dose.id).takenByName,
+        'Asha',
+      );
+      expect(remindersB.shown.last.body, 'Asha took ${dose.medicineName}');
+      final other = b.todaySchedule.firstWhere((d) => !d.isTaken);
+      b.toggleDoseTaken(other.id);
+      expect(
+        a.todaySchedule.firstWhere((d) => d.id == other.id).takenByName,
+        'Ravi',
+      );
+      expect(a.userName, 'Asha');
+    },
+  );
+
+  test(
     'medicines added and deleted show up on the other phone, both ways',
     () async {
       await b.joinFamily(await a.createFamily());
