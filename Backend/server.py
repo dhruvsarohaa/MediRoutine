@@ -31,6 +31,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from ai import router as ai_router
+from auth import firebase_auth_middleware
 from vision import router as vision_router
 from graphiti_core import Graphiti
 from graphiti_core.cross_encoder.gemini_reranker_client import GeminiRerankerClient
@@ -115,8 +116,10 @@ app.add_middleware(
     allow_origins=CORS_ORIGINS,
     allow_origin_regex=CORS_ORIGIN_REGEX or None,
     allow_methods=["GET", "POST"],
-    allow_headers=["Content-Type"],
+    allow_headers=["Content-Type", "Authorization"],
 )
+# Firebase sign-in check, on only when FIREBASE_AUTH_PROJECT is set (backend exposed through a tunnel).
+app.middleware("http")(firebase_auth_middleware)
 
 
 app.include_router(ai_router)
