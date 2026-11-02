@@ -61,7 +61,7 @@ The owner reviews and approves **one slice at a time**. They answer in chat with
 | S4 | Home dashboard, heartbeat card/ECG | Approved |
 | S5 | Notification Center + Refill sheet | Approved |
 | S6 | Doctors (list, booking, clinic pass) + Medical Vault (import, add, detail, share, doctor transition summary) | Committed `14f3e83`; **owner approved** (they said "Approved, start S7") |
-| **S7** | Profile (telemetry + account), vital cards + chart, Log Vital, **simulated** pulse scanner and wearable sheet, reset to demo data | **Done, committed, waiting for the owner's check.** APK is installed on their phone |
+| **S7** | Profile (telemetry + account), vital cards + chart, Log Vital, **simulated** pulse scanner and wearable sheet, reset to demo data | Committed `f96b687`; **approved by the owner** ("Approved S7"). APK is installed on their phone |
 
 **Verified at the end of S7:** `flutter analyze` → "No issues found!"; `flutter test` → `+117 ~1: All tests passed!` (the ~1 is the golden render file, skipped by default). Run it yourself first; don't trust this line blindly.
 
