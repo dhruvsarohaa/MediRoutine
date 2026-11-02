@@ -1,0 +1,33 @@
+# Docker setup: FalkorDB graph database + the MediRoutine memory API (server.py).
+#   docker compose up --build
+# API:            http://localhost:8000  (docs at /docs)
+# FalkorDB UI:    http://localhost:3000
+services:
+  falkordb:
+    image: falkordb/falkordb:latest
+    ports:
+      - "6379:6379"
+      - "3000:3000"
+    volumes:
+      - falkordb_data:/var/lib/falkordb/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  memory-api:
+    build: .
+    env_file: .env
+    environment:
+      GRAPH_DB: falkordb
+      FALKORDB_HOST: falkordb
+      FALKORDB_PORT: "6379"
+    ports:
+      - "8000:8000"
+    depends_on:
+      falkordb:
+        condition: service_healthy
+
+volumes:
+  falkordb_data:

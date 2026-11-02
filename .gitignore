@@ -1,0 +1,12 @@
+# Xcode
+.DS_Store
+*/.DS_Store
+build/
+DerivedData/
+*.moved-aside
+*.xcuserstate
+xcuserdata/
+*.xcuserdatad
+
+# API keys (never commit)
+MediRoutine/Secrets.plist

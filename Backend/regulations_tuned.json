@@ -1,0 +1,6 @@
+{
+  "scope_threshold": 0.5,
+  "accuracy": 1.0,
+  "examples": 12,
+  "tuned_at": "2026-10-24T10:08:27.999999+00:00"
+}

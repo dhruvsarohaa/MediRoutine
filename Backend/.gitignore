@@ -1,0 +1,6 @@
+.env
+.venv/
+data/
+__pycache__/
+tuning_dataset.jsonl
+regulations_secrets.env
