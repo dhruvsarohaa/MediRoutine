@@ -81,7 +81,16 @@ The first test run **caught a real bug**: `setState(() => _health = …)` return
 - **Merged debug manifest (VERIFIED):** `android.permission.INTERNET`, `android:usesCleartextTraffic="true"`, `android:label="MediRoutine"`.
   - Release builds without cleartext: ASSUMPTION. The attribute is only in `src/debug/`, but no release build was made.
 - JDK 21 worked with Gradle 9.3.1 / AGP 9.1.0 from the template (VERIFIED by the successful build).
-- **On your phone: NOT RUN.** No device was connected (`adb devices` showed an empty list). Commands for you:
+- **On your phone: VERIFIED (2026-11-02).**
+  - `flutter devices` → `RMX5110 (mobile) • D6LJYHF6RWIBXWBI • android-arm64 • Android 16 (API 36)`.
+  - Backend on `127.0.0.1:8000` (fake key set only in the process).
+  - `adb reverse tcp:8000 tcp:8000` → `UsbFfs tcp:8000 tcp:8000`.
+  - `adb install -r app-debug.apk` → `Success`.
+  - `am start` → `LaunchState: COLD … TotalTime: 6140` (debug build).
+  - Backend log: `"GET /health HTTP/1.1" 200 OK` from the phone.
+  - Phone screen: **"Backend OK"**, `graph_db: kuzu`, `llm_model: gemini-3.8-flash`, `Platform: android`: `screenshots/flutter/phase3_android_health_ok.png` (via `adb exec-out screencap`).
+  - A Flutter "explicit opt-out … report a bug" message in logcat came from **pid 19201 = Google Pay**, another Flutter app on the phone, not MediRoutine.
+- To repeat it yourself (the earlier "NOT RUN" instructions, still valid):
   1. Phone: Settings → About phone → tap **Build number** 7 times, then Developer options → **USB debugging** on. Plug in the cable and tap **Allow**.
   2. Backend (Git Bash):
      ```bash
