@@ -1,7 +1,7 @@
 # Prerequisites to install yourself (Windows 11): VS Code workflow
 
 You run these steps. Claude does not install system software. Sources were checked on 2026-11-02.
-**Workflow (your choice, 2026-11-02):** VS Code for everything. That means editing, running on Chrome, and building/running on your Android phone over USB. You don't need an emulator.
+**Workflow (your choice, 2026-11-02):** VS Code for everything. That means editing, running on Chrome, and building/running on your Android phone over USB. **No Android Studio and no emulator.**
 
 ## 1. Flutter SDK via VS Code (needed for Phase 3)
 
@@ -16,26 +16,52 @@ Already present (VERIFIED): VS Code **1.143.1** (`code --version`) and Git **2.5
 
 `flutter doctor` needs `[✓]` for **Flutter** and **Chrome** for web. Android is covered in §2.
 
-## 2. Android SDK + JDK (needed to build onto your phone)
+## 2. Android SDK + JDK, without Android Studio (your choice, 2026-11-02)
 
-**Why this is still needed with VS Code:** VS Code is the editor. Building an Android APK still needs the Android SDK (build-tools, platform-tools/adb) and a JDK compatible with Gradle.
-- The Flutter docs' supported way to get both is to install Android Studio **once**. The troubleshooting page says: *"Flutter automatically uses the JDK included in Android Studio."*
-- You never have to open Android Studio again after setup. Daily work stays in VS Code.
-- A command-line-only SDK setup (no Android Studio) is mentioned by the docs but not documented step by step. It would also need a separately installed JDK, because your system **Java 27.0.1** is very likely too new for Gradle (ASSUMPTION). I don't recommend it.
+**Status check on 2026-11-02 (VERIFIED):**
+- VS Code extensions `dart-code.dart-code` 3.146.0 and `dart-code.flutter` 3.146.0 are installed.
+- **The Flutter SDK is not**: `flutter` is not on PATH, no `flutter.bat` was found, and there is no `dart.flutterSdkPath` setting. Redo §1 step 2 (**Flutter: New Project → Download SDK → Clone Flutter → Add SDK to PATH**), or use the manual zip: `flutter_windows_3.47.9-stable.zip`, 1.94 GB (Content-Length 1,939,451,626), SHA-256 `d8e2b597…a68a9e`.
 
-Steps (sources: `winget show --id Google.AndroidStudio --exact` → `Android Studio 2026.2.2.8`, `Google LLC`, VERIFIED; and https://docs.flutter.dev/platform-integration/android/setup):
+**Why the Android SDK and JDK are still needed:** VS Code is the editor. To build and install an APK, Flutter calls Gradle (which needs a JDK) and `adb`/build-tools from the Android SDK. Android Studio is just one way to get those. The command-line tools below are the official alternative.
+
+### 2a. JDK 21 (separate from your Java 27)
+Your `JAVA_HOME` is Java 27.0.1. Flutter's Java guide says that a Java newer than Gradle supports fails with `Unsupported class file major version …`, and that the JDK for Flutter is set with `flutter config --jdk-dir=<path>`. Whether Java 27 works with the Gradle in Flutter 3.47.9's template is UNVERIFIED; JDK 21 is the safe choice (ASSUMPTION, confirmed in Phase 3 via `flutter doctor -v`).
 ```powershell
-winget install --id Google.AndroidStudio --exact
+winget install --id Microsoft.OpenJDK.21 --exact
 ```
-Open Android Studio once → **More Actions → SDK Manager**:
-- **SDK Platforms:** the first entry with **API Level 36**
-- **SDK Tools:** Android SDK Build-Tools, Android SDK Command-line Tools, Android SDK Platform-Tools, CMake, NDK (Side by side). Android Emulator is optional because you're using a phone.
-
-Close Android Studio, then in a terminal:
+(`winget show` → "Microsoft Build of OpenJDK with Hotspot 21", 21.0.13.1021, VERIFIED.) **Do not change `JAVA_HOME`.** Point only Flutter at it:
 ```bash
-flutter doctor --android-licenses
+flutter config --jdk-dir="C:\Program Files\Microsoft\jdk-21.0.13.11-hotspot"
 ```
-Do **not** change `JAVA_HOME` (currently `C:\Program Files\Java\jdk-27.0.1`). If `flutter doctor` complains about Java in Phase 3, I'll read the docs for the installed version before suggesting a fix.
+The install folder above is an ASSUMPTION; check the real folder name under `C:\Program Files\Microsoft\` and use that.
+
+### 2b. Android command-line tools
+Source: https://developer.android.com/studio → "Command line tools only" (fetched 2026-11-02):
+- File: `commandlinetools-win-15859902_latest.zip`, **155.7 MB**
+- SHA-256: `90ae805d20434428bffcb699c290860f19bb5f66a67e6b330067e3de801fb04a`
+- URL (HEAD returned 200, 155,655,386 bytes): `https://dl.google.com/android/repository/commandlinetools-win-15859902_latest.zip`
+
+Layout, per https://developer.android.com/tools/sdkmanager:
+1. Create `C:\Users\dsaro\Android\Sdk`.
+2. Unzip it there. You get `...\Sdk\cmdline-tools\`.
+3. Inside it, create `latest` and move `bin`, `lib`, `NOTICE.txt` and `source.properties` into `latest`.
+   Result: `C:\Users\dsaro\Android\Sdk\cmdline-tools\latest\bin\sdkmanager.bat`
+
+Install packages (API 36, as the Flutter Android setup page requires):
+```powershell
+$env:JAVA_HOME = "C:\Program Files\Microsoft\jdk-21.0.13.11-hotspot"   # this terminal only
+& "$env:USERPROFILE\Android\Sdk\cmdline-tools\latest\bin\sdkmanager.bat" "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+```
+Then tell Flutter where the SDK is and accept the licenses. **You read and accept them yourself:**
+```bash
+flutter config --android-sdk "C:\Users\dsaro\Android\Sdk"
+flutter doctor --android-licenses
+flutter doctor -v
+```
+Notes:
+- The sdkmanager page now says `sdkmanager` is **deprecated** in favour of a new "Android CLI" (`android sdk install`). `sdkmanager` still ships in the package above. If it fails, I'll read the Android CLI docs rather than guess.
+- `build-tools;36.0.0` is the example version from that page. `sdkmanager --list` shows the latest. Gradle may also auto-download what it needs on the first build (ASSUMPTION).
+- NDK and CMake: the Flutter page lists them for Android Studio. Whether a plain Flutter app needs them up front is UNVERIFIED; we'll see what the first build asks for.
 
 ## 3. Your Android phone
 
