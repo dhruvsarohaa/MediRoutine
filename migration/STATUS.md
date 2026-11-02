@@ -1,5 +1,17 @@
 # Migration STATUS
 
+## Codex verification of S1-S7 (2026-11-02; stopped at discrepancy)
+
+| Check | Result | Evidence |
+|---|---|---|
+| Initial checkout and history | VERIFIED | `flutter-port`, initially clean; S1-S7 commits present. Approved Backend-only diff: 3 files, +25/-5. |
+| Dependencies and analysis | VERIFIED | `flutter pub get` succeeded; `flutter analyze`: No issues found. Flutter was invoked using its documented absolute path because it was not on this shell's PATH. |
+| Test suite | VERIFIED | `flutter test`: 117 passed, 1 skipped. |
+| S5 refill checklist | FAILED | Handoff §11.3 says Quick Refill / Reorder add 30 and renew expiry. Both notification actions call `refillMedicine` (`flutter_app/lib/features/notifications/notification_center_sheet.dart:258`), which renews expiry only when expired or expiring soon (`flutter_app/lib/store/app_store.dart:448`). This differs from the unconditional checklist claim. |
+| Other source checklist items | UNVERIFIED | Partially inspected; full independent checklist not completed after the discrepancy. |
+| Cross-cutting scans | UNVERIFIED | Initial scans found no Flutter Material imports or tracked secret filenames; `addVital` appears only in the store and add-vital sheet. Secret-pattern matches were limited to the three expected files, but their contents were not independently classified. |
+| Web, parity, phone, backend runtime | NOT RUN | Optional checks; no phone interaction performed. |
+
 **Current phase:** 5, slice S7 (Profile + vitals, simulated pulse scanner and wearable) is committed and **approved by you** (2026-11-02). S1-S7 approved. Next: S8 Family (waiting for your "Approved, start S8", to be given in Codex). **Work continues in Codex: start from `HANDOFF_CODEX.md` and `/AGENTS.md`.**
 **Project root:** `C:\Users\dsaro\Downloads\xcoderzzz-perf-smoothness\xcoderzzz-perf-smoothness\`
 **Branch:** `flutter-port`. `main` = `efa663b` (unmodified original). No remote.

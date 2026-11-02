@@ -4,9 +4,9 @@
 
 ## Now
 - **Builder:** Codex (took over from Claude after S7)
-- **Current slice:** none started. Waiting for Codex to verify S1-S7 and start S8
-- **Current step:** n/a
-- **State of the repo:** branch `flutter-port`, last commit `08942f1`, working tree clean (as of 2026-11-02)
+- **Current slice:** S1-S7 verification; S8 authorized, not started
+- **Current step:** stopped at S5 verification discrepancy; awaiting owner direction
+- **State of the repo:** initial branch and clean working tree verified; verification documentation in progress
 
 ## Slice board
 | Slice | Scope | Status | Commit | Tests | Phone | Owner approval |
@@ -33,7 +33,9 @@
 3. The owner's video `migration/screenshots/ios-video/01_whatsapp_2026-11-02_19-21-14.mp4` is not reviewed: what flow does it show?
 
 ## Blockers
-- none
+- S5 checklist discrepancy: notification-card refill renews expiry only for expired or soon-expiring medicine, whereas handoff §11.3 states Quick Refill / Reorder renew expiry. See STATUS verification table.
 
 ## Log (newest first)
+- 2026-11-02 (Codex): VERIFIED `flutter analyze` clean and `flutter test` 117 passed, 1 skipped. FAILED S5 checklist: conditional expiry renewal in `flutter_app/lib/store/app_store.dart:448`; stopped before S8 as requested. Remaining checklist and runtime checks NOT RUN / UNVERIFIED.
+- 2026-11-02 (Codex): VERIFIED initial branch `flutter-port` and clean working tree. S1-S7 verification in progress; next run Flutter checks and checklist.
 - 2026-11-02 (Claude): S7 approved by the owner; handoff, AGENTS.md, start prompt and reference index written; new reference image `20_scanner_import_all_partial.jpg` and a video registered. Next: Codex verifies S1-S7, then S8.
