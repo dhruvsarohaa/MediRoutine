@@ -60,15 +60,16 @@ You confirmed that prescriptions 2 and 3 in `MediRoutine/Services/SamplePrescrip
 - Q6: soften the over-claiming text.
 - Q7: 19 iOS screenshots saved in `screenshots/ios/`.
 - Q10: Graphiti later.
-- **Still open** (Q1 settled: scanner ported with all samples):
-  - Q2 ("yes" is ambiguous)
-  - Q8 (AI proxy + Groq key)
-  - Q9 (brand names)
-  - the Schedule day chips
-  - the `regulations.py` log bug
+- **All Phase 2 questions answered (2026-11-02):**
+  - Q1: the scanner is ported with all hard-coded samples, as in iOS.
+  - Q2: pulse scanner and wristband get a **"Simulated"** label, and simulated values stay out of vitals history.
+  - Q8: AI proxy as designed. The `GROQ_API_KEY` will come **later**, so the backend must work Gemini-only until then, with Groq skipped when its key is missing (same as the Swift fallback).
+  - Q9: **keep** the real brand names.
+  - Schedule day chips: **keep exactly** (header-only behaviour).
+  - `regulations.py` bug: **fix**. The diff is in `proposed/regulations_fix.diff`, tested on a scratch copy. **Not applied; it needs your OK on the diff.**
 
 ## Open items
-- **Q1-Q10** in `03_port_plan.md` §6 (scanner, simulated vitals, dead screens, bugs, claim wording, iOS screenshots, AI proxy + `GROQ_API_KEY`, seed brand names, Graphiti).
+- Approve or reject `proposed/regulations_fix.diff`.
 - **Pending from you:**
   - Install the Flutter SDK + JDK 21 + Android cmdline-tools (`setup_prereqs.md`)
   - Install Docker

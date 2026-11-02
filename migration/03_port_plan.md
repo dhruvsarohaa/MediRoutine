@@ -143,14 +143,16 @@ Decided 2026-11-02: keys stay on the server. This is a direct port of `GroqServi
 |---|---|---|
 | Q1 extra | **Yes, prescriptions 2 and 3 are real people** | You chose to **keep them** in the Swift repo (the history rewrite was cancelled before it ran) **and include them in Flutter** (2026-11-02). |
 | Q1 | (settled by the above) | The scanner **is ported** in S12 with all 6 samples, plus a "DEMO – not your prescription" label on results and a confirm step before import. Prescription contents are unchanged |
-| Q2 | "yes" | **Ambiguous.** I offered three options. Pending clarification; my default reading is to port with a visible **"Simulated"** label and keep simulated values out of vitals history |
+| Q2 | **Yes, the "Simulated" label** (confirmed) | Pulse scanner and wristband are ported with a visible "Simulated" label. Their random values are **not** written into vitals history |
 | Q3 | **No** | `HealthTrackerView` and `ReportsView` are not ported. Their reused parts (`AddVitalSheetView`, `DynamicVitalCard`, `DynamicSplineChart`) still are |
 | Q4 | (not answered) | Default: dead `askVoiceAssistant` is not ported |
 | Q5 | **Fix the bugs** | Fixed in the **Flutter port only** (the Swift app stays untouched). Each fix gets a test, and the diff is shown in its slice (proposed fixes below). `regulations.py` (d) is backend code, so it's not included unless you say so |
 | Q6 | **Soften** | Wording only, no logic change. The list is below; I'll show exact before/after text in each slice for your OK |
 | Q7 | Screenshots shared (19, iOS, light mode) | Saved to `migration/screenshots/ios/`; they are the parity reference. Dark mode and some sheets/states are missing (listed below) |
-| Q8 | (not answered) | AI proxy design and `GROQ_API_KEY` are still pending. Needed only by S11 |
-| Q9 | (not answered) | Real brand names in seed data are still pending. Default until answered: keep as-is (they are demo data, no logic) |
+| Q8 | **Design OK; Groq key later** | S11 builds the proxy as in §4. Without `GROQ_API_KEY` the backend skips Groq and uses Gemini only (the same fallback as `VoiceAssistantEngine.swift:166-199`). Groq-specific paths stay UNVERIFIED until the key exists |
+| Q9 | **Keep** | Real brand, hospital and insurer names stay in the seed data as-is |
+| Day chips | **Keep exactly** | Schedule day chips change only the date header, as in iOS (`MedicineScheduleView.swift:11-29`) |
+| `regulations.py` (d) | **Fix** | Diff in `proposed/regulations_fix.diff`: `remember()` returns success, and the loop logs "FAILED, episode not stored" when it fails. Scope rules, thresholds and prompts are unchanged. Tested on a copy: unreachable server → FAILED; in-memory → stored; off-topic → still `rejected_scope`. **Not applied yet** |
 | Q10 | **Later** | Graphiti is not wired into the Flutter app now |
 
 ### Proposed bug fixes (Flutter only, each with a test)

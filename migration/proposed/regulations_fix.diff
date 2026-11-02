@@ -1,0 +1,50 @@
+--- a/Backend/regulations.py
++++ b/Backend/regulations.py
+@@ -129,7 +129,7 @@
+ 
+ class Memory(Protocol):
+     def recall(self, query: str, limit: int) -> List[str]: ...
+-    def remember(self, query: str, answer: str) -> None: ...
++    def remember(self, query: str, answer: str) -> bool: ...
+ 
+ 
+ class AnswerModel(Protocol):
+@@ -219,8 +219,9 @@
+         ranked = sorted(self.facts, key=lambda f: -len(q & set(re.findall(r"[a-z]+", f.lower()))))
+         return ranked[:limit]
+ 
+-    def remember(self, query: str, answer: str) -> None:
++    def remember(self, query: str, answer: str) -> bool:
+         self.facts.append(f"User asked: {query}")
++        return True
+ 
+ 
+ class HTTPGraphiti:
+@@ -248,13 +249,15 @@
+             return []
+         return [edge["fact"] for edge in result.get("edges", []) if edge.get("fact")]
+ 
+-    def remember(self, query: str, answer: str) -> None:
++    def remember(self, query: str, answer: str) -> bool:
+         episode = {"question": query, "answer": answer}
+         try:
+             self._post("/add_episode", {"content": episode, "group_id": self.group_id,
+                                         "source_description": "regulated health Q&A"}, 600)
+         except (urllib.error.URLError, TimeoutError) as error:
+             print(f"  [graphiti] remember failed: {error}")
++            return False
++        return True
+ 
+ 
+ # ---------------------------------------------------------------------------------------------
+@@ -335,8 +338,8 @@
+             review = self.reviewer.review_answer(query, answer)
+             if review.approved:
+                 notes.append(f"aider/answer: approved on iteration {iteration}")
+-                self.memory.remember(query, answer)
+-                notes.append("graphiti/remember: episode stored")
++                stored = self.memory.remember(query, answer)
++                notes.append("graphiti/remember: episode stored" if stored else "graphiti/remember: FAILED, episode not stored")
+                 return self._finish(LoopResult(query, "approved", answer, iteration, tokens_used, notes))
+ 
+             notes.append(f"aider/answer: iteration {iteration} rejected -> {review.problems}")
