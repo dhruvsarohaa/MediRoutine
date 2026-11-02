@@ -27,7 +27,9 @@ class DoseRowCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final taken = dose.isTaken;
     final p = Palette.of(context);
-    final tint = medicine != null ? AppColors.fromHex(medicine!.colorHex) : AppColors.primaryRed;
+    final tint = medicine != null
+        ? AppColors.fromHex(medicine!.colorHex)
+        : AppColors.primaryRed;
     final med = medicine;
     final showDot = med != null && (med.isLowStock || med.isExpiringSoon());
 
@@ -38,7 +40,11 @@ class DoseRowCard extends StatelessWidget {
         duration: const Duration(milliseconds: 250),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         // iOS 26 path of `.liquidGlass` (AppTheme.swift:89-97): glass + neutral shadow, no accent border.
-        decoration: liquidGlassDecoration(radius: 16, elevation: 3, dark: p.isDark),
+        decoration: liquidGlassDecoration(
+          radius: 16,
+          elevation: 3,
+          dark: p.isDark,
+        ),
         child: Row(
           children: [
             // Medicine form icon in a tinted circle
@@ -47,7 +53,9 @@ class DoseRowCard extends StatelessWidget {
               height: 42,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: (taken ? AppColors.neonGreen : tint).withValues(alpha: taken ? 0.15 : 0.12),
+                color: (taken ? AppColors.neonGreen : tint).withValues(
+                  alpha: taken ? 0.15 : 0.12,
+                ),
               ),
               alignment: Alignment.center,
               child: MedicineFormIcon(
@@ -72,7 +80,9 @@ class DoseRowCard extends StatelessWidget {
                             fontSize: 15,
                             fontWeight: FontWeight.bold,
                             color: taken ? p.secondary : p.text,
-                            decoration: taken ? TextDecoration.lineThrough : null,
+                            decoration: taken
+                                ? TextDecoration.lineThrough
+                                : null,
                             decorationColor: p.secondary.withValues(alpha: 0.5),
                           ),
                         ),
@@ -85,7 +95,9 @@ class DoseRowCard extends StatelessWidget {
                           height: 6,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: med.isLowStock ? AppColors.alertOrange : AppColors.primaryRed,
+                            color: med.isLowStock
+                                ? AppColors.alertOrange
+                                : AppColors.primaryRed,
                           ),
                         ),
                       ],
@@ -97,20 +109,47 @@ class DoseRowCard extends StatelessWidget {
                   Row(
                     children: [
                       Flexible(
-                        child: Text(dose.doseDescription,
-                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: p.secondary)),
+                        child: Text(
+                          dose.doseDescription,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                            color: p.secondary,
+                          ),
+                        ),
                       ),
                       const SizedBox(width: 6),
-                      Text('•', style: TextStyle(color: p.secondary.withValues(alpha: 0.5))),
+                      Text(
+                        '•',
+                        style: TextStyle(
+                          color: p.secondary.withValues(alpha: 0.5),
+                        ),
+                      ),
                       const SizedBox(width: 6),
-                      Icon(Icons.schedule, size: 11, color: taken ? p.secondary : AppColors.primaryRed),
+                      Icon(
+                        Icons.schedule,
+                        size: 11,
+                        color: taken ? p.secondary : AppColors.primaryRed,
+                      ),
                       const SizedBox(width: 3),
-                      Text(dose.timeString,
-                          style: mono(11, FontWeight.bold, taken ? p.secondary : AppColors.primaryRed)),
+                      Text(
+                        dose.timeString,
+                        style: mono(
+                          11,
+                          FontWeight.bold,
+                          taken ? p.secondary : AppColors.primaryRed,
+                        ),
+                      ),
                       if (dose.assignedMemberName != 'Ayush') ...[
                         const SizedBox(width: 6),
-                        Text('(${dose.assignedMemberName})',
-                            style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: AppColors.quantumPurple)),
+                        Text(
+                          '(${dose.assignedMemberName})',
+                          style: const TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.quantumPurple,
+                          ),
+                        ),
                       ],
                     ],
                   ),
@@ -122,7 +161,9 @@ class DoseRowCard extends StatelessWidget {
             Semantics(
               button: true,
               checked: taken,
-              label: taken ? 'Mark ${dose.medicineName} not taken' : 'Mark ${dose.medicineName} taken',
+              label: taken
+                  ? 'Mark ${dose.medicineName} not taken'
+                  : 'Mark ${dose.medicineName} taken',
               child: GestureDetector(
                 key: Key('toggle-${dose.id}'),
                 onTap: onToggle,
@@ -135,14 +176,28 @@ class DoseRowCard extends StatelessWidget {
                     shape: BoxShape.circle,
                     color: taken ? AppColors.neonGreen : Colors.transparent,
                     border: Border.all(
-                      color: taken ? AppColors.neonGreen : p.secondary.withValues(alpha: 0.35),
+                      color: taken
+                          ? AppColors.neonGreen
+                          : p.secondary.withValues(alpha: 0.35),
                       width: 2,
                     ),
                     boxShadow: taken
-                        ? [BoxShadow(color: AppColors.neonGreen.withValues(alpha: 0.4), blurRadius: 10)]
+                        ? [
+                            BoxShadow(
+                              color: AppColors.neonGreen.withValues(alpha: 0.4),
+                              blurRadius: 10,
+                            ),
+                          ]
                         : null,
                   ),
-                  child: taken ? const Icon(Icons.check_rounded, size: 18, color: Colors.white, weight: 900) : null,
+                  child: taken
+                      ? const Icon(
+                          Icons.check_rounded,
+                          size: 18,
+                          color: Colors.white,
+                          weight: 900,
+                        )
+                      : null,
                 ),
               ),
             ),
@@ -170,7 +225,10 @@ class DoseRowCard extends StatelessWidget {
               ),
             ListTile(
               leading: const Icon(Icons.delete, color: AppColors.primaryRed),
-              title: const Text('Delete Medicine', style: TextStyle(color: AppColors.primaryRed)),
+              title: const Text(
+                'Delete Medicine',
+                style: TextStyle(color: AppColors.primaryRed),
+              ),
               onTap: () {
                 Navigator.pop(sheetContext);
                 onDelete();

@@ -7,7 +7,12 @@ import '../../core/theme/app_theme.dart';
 
 /// `LiquidGlassBottomDock` (Views/MainTabView.swift:117-177): Home, Schedule, [Scan], Doctors, Profile.
 class GlassDock extends StatelessWidget {
-  const GlassDock({super.key, required this.selectedTab, required this.onSelect, required this.onScan});
+  const GlassDock({
+    super.key,
+    required this.selectedTab,
+    required this.onSelect,
+    required this.onScan,
+  });
 
   final int selectedTab;
   final ValueChanged<int> onSelect;
@@ -28,7 +33,11 @@ class GlassDock extends StatelessWidget {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(radius),
               boxShadow: [
-                BoxShadow(color: Colors.black.withValues(alpha: dark ? 0.42 : 0.12), blurRadius: 40, offset: const Offset(0, 8)),
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: dark ? 0.42 : 0.12),
+                  blurRadius: 40,
+                  offset: const Offset(0, 8),
+                ),
               ],
             ),
             child: ClipRRect(
@@ -38,15 +47,30 @@ class GlassDock extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: dark ? const Color(0xFF141A2A).withValues(alpha: 0.85) : Colors.white.withValues(alpha: 0.82),
+                    color: dark
+                        ? const Color(0xFF141A2A).withValues(alpha: 0.85)
+                        : Colors.white.withValues(alpha: 0.82),
                     borderRadius: BorderRadius.circular(radius),
                     border: GradientBoxBorder.top(dark),
                   ),
                   child: Row(
                     children: [
-                      _DockTab(title: 'Home', icon: Icons.home_rounded, selected: selectedTab == 0, onTap: () => onSelect(0)),
-                      _DockTab(title: 'Schedule', icon: Icons.calendar_month_outlined, selected: selectedTab == 1, onTap: () => onSelect(1)),
-                      const SizedBox(width: 76, height: 48), // gap for the protruding Scan button (:145-146)
+                      _DockTab(
+                        title: 'Home',
+                        icon: Icons.home_rounded,
+                        selected: selectedTab == 0,
+                        onTap: () => onSelect(0),
+                      ),
+                      _DockTab(
+                        title: 'Schedule',
+                        icon: Icons.calendar_month_outlined,
+                        selected: selectedTab == 1,
+                        onTap: () => onSelect(1),
+                      ),
+                      const SizedBox(
+                        width: 76,
+                        height: 48,
+                      ), // gap for the protruding Scan button (:145-146)
                       _DockTab(
                         title: 'Doctors',
                         icon: Icons.medical_services_outlined,
@@ -56,7 +80,10 @@ class GlassDock extends StatelessWidget {
                       _DockTab(
                         title: 'Profile',
                         icon: Icons.account_circle,
-                        selected: selectedTab == 4 || selectedTab == 5 || selectedTab == 6,
+                        selected:
+                            selectedTab == 4 ||
+                            selectedTab == 5 ||
+                            selectedTab == 6,
                         onTap: () => onSelect(6),
                       ),
                     ],
@@ -75,13 +102,22 @@ class GlassDock extends StatelessWidget {
 
 /// Dock rim: white highlight fading from the top edge (AppTheme.swift:147-160).
 class GradientBoxBorder {
-  static Border top(bool dark) =>
-      Border(top: BorderSide(color: Colors.white.withValues(alpha: dark ? 0.38 : 0.85), width: 1.2));
+  static Border top(bool dark) => Border(
+    top: BorderSide(
+      color: Colors.white.withValues(alpha: dark ? 0.38 : 0.85),
+      width: 1.2,
+    ),
+  );
 }
 
 /// `SleekDockTabButton` (MainTabView.swift:296-336).
 class _DockTab extends StatelessWidget {
-  const _DockTab({required this.title, required this.icon, required this.selected, required this.onTap});
+  const _DockTab({
+    required this.title,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
 
   final String title;
   final IconData icon;
@@ -122,19 +158,32 @@ class _DockTab extends StatelessWidget {
                           width: 42,
                           height: 26,
                           decoration: BoxDecoration(
-                            color: AppColors.primaryRed.withValues(alpha: p.isDark ? 0.22 : 0.12),
+                            color: AppColors.primaryRed.withValues(
+                              alpha: p.isDark ? 0.22 : 0.12,
+                            ),
                             borderRadius: BorderRadius.circular(13),
                           ),
                         ),
                       ),
-                      Icon(icon, size: 20, color: color, weight: selected ? 700 : 500),
+                      Icon(
+                        icon,
+                        size: 20,
+                        color: color,
+                        weight: selected ? 700 : 500,
+                      ),
                     ],
                   ),
                 ),
                 const SizedBox(height: 3),
-                Text(title,
-                    maxLines: 1,
-                    style: TextStyle(fontSize: 10, fontWeight: selected ? FontWeight.bold : FontWeight.w500, color: color)),
+                Text(
+                  title,
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: selected ? FontWeight.bold : FontWeight.w500,
+                    color: color,
+                  ),
+                ),
               ],
             ),
           ),
@@ -189,10 +238,21 @@ class _ScanButtonState extends State<_ScanButton> {
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: dark ? const Color(0xFF141A2A).withValues(alpha: 0.85) : Colors.white.withValues(alpha: 0.9),
-                    border: Border.all(color: Colors.white.withValues(alpha: dark ? 0.38 : 0.85), width: 1.2),
+                    color: dark
+                        ? const Color(0xFF141A2A).withValues(alpha: 0.85)
+                        : Colors.white.withValues(alpha: 0.9),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: dark ? 0.38 : 0.85),
+                      width: 1.2,
+                    ),
                     boxShadow: [
-                      BoxShadow(color: Colors.black.withValues(alpha: dark ? 0.42 : 0.10), blurRadius: 24, offset: const Offset(0, -2)),
+                      BoxShadow(
+                        color: Colors.black.withValues(
+                          alpha: dark ? 0.42 : 0.10,
+                        ),
+                        blurRadius: 24,
+                        offset: const Offset(0, -2),
+                      ),
                     ],
                   ),
                   child: Container(
@@ -205,24 +265,46 @@ class _ScanButtonState extends State<_ScanButton> {
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                       ),
-                      border: Border.all(color: Colors.white.withValues(alpha: 0.55)),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.55),
+                      ),
                       boxShadow: [
-                        BoxShadow(color: AppColors.primaryRed.withValues(alpha: 0.28), blurRadius: 16, offset: const Offset(0, 4)),
+                        BoxShadow(
+                          color: AppColors.primaryRed.withValues(alpha: 0.28),
+                          blurRadius: 16,
+                          offset: const Offset(0, 4),
+                        ),
                       ],
                     ),
                     foregroundDecoration: BoxDecoration(
                       shape: BoxShape.circle,
                       gradient: LinearGradient(
-                        colors: [Colors.white.withValues(alpha: 0.22), Colors.transparent],
+                        colors: [
+                          Colors.white.withValues(alpha: 0.22),
+                          Colors.transparent,
+                        ],
                         begin: Alignment.topCenter,
                         end: Alignment.center,
                       ),
                     ),
-                    child: const Icon(Icons.document_scanner_outlined, size: 22, color: Colors.white, weight: 700),
+                    child: const Icon(
+                      Icons.document_scanner_outlined,
+                      size: 22,
+                      color: Colors.white,
+                      weight: 700,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 1),
-                const Text('Scan', maxLines: 1, style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.primaryRed)),
+                const Text(
+                  'Scan',
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.primaryRed,
+                  ),
+                ),
               ],
             ),
           ),

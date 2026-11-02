@@ -15,7 +15,10 @@ enum NotificationType {
   final String value;
 
   static NotificationType fromValue(Object? v) =>
-      NotificationType.values.firstWhere((e) => e.value == v, orElse: () => NotificationType.healthAlert);
+      NotificationType.values.firstWhere(
+        (e) => e.value == v,
+        orElse: () => NotificationType.healthAlert,
+      );
 }
 
 /// `struct AppNotification` (Models.swift:194-212).
@@ -30,8 +33,8 @@ class AppNotification {
     this.relatedMedicineId,
     this.relatedDoctorId,
     this.actionTitle,
-  })  : id = id ?? newId(),
-        timestamp = timestamp ?? DateTime.now();
+  }) : id = id ?? newId(),
+       timestamp = timestamp ?? DateTime.now();
 
   final String id;
   String title;
@@ -52,26 +55,26 @@ class AppNotification {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'title': title,
-        'message': message,
-        'type': type.value,
-        'timestamp': timestamp.toIso8601String(),
-        'isRead': isRead,
-        'relatedMedicineId': relatedMedicineId,
-        'relatedDoctorId': relatedDoctorId,
-        'actionTitle': actionTitle,
-      };
+    'id': id,
+    'title': title,
+    'message': message,
+    'type': type.value,
+    'timestamp': timestamp.toIso8601String(),
+    'isRead': isRead,
+    'relatedMedicineId': relatedMedicineId,
+    'relatedDoctorId': relatedDoctorId,
+    'actionTitle': actionTitle,
+  };
 
   factory AppNotification.fromJson(Map<String, dynamic> j) => AppNotification(
-        id: j['id'] as String,
-        title: j['title'] as String,
-        message: j['message'] as String,
-        type: NotificationType.fromValue(j['type']),
-        timestamp: parseDate(j['timestamp']),
-        isRead: j['isRead'] as bool,
-        relatedMedicineId: j['relatedMedicineId'] as String?,
-        relatedDoctorId: j['relatedDoctorId'] as String?,
-        actionTitle: j['actionTitle'] as String?,
-      );
+    id: j['id'] as String,
+    title: j['title'] as String,
+    message: j['message'] as String,
+    type: NotificationType.fromValue(j['type']),
+    timestamp: parseDate(j['timestamp']),
+    isRead: j['isRead'] as bool,
+    relatedMedicineId: j['relatedMedicineId'] as String?,
+    relatedDoctorId: j['relatedDoctorId'] as String?,
+    actionTitle: j['actionTitle'] as String?,
+  );
 }

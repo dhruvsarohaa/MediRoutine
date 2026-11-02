@@ -23,8 +23,10 @@ enum MedicineForm {
   /// Nearest Material icon to the SF Symbol in Swift (no exact parity, see 02_swift_inventory.md §2).
   final IconData icon;
 
-  static MedicineForm fromValue(Object? v) =>
-      MedicineForm.values.firstWhere((e) => e.value == v, orElse: () => MedicineForm.tablet);
+  static MedicineForm fromValue(Object? v) => MedicineForm.values.firstWhere(
+    (e) => e.value == v,
+    orElse: () => MedicineForm.tablet,
+  );
 }
 
 /// `enum MealTiming` (Models.swift:72-79).
@@ -40,8 +42,10 @@ enum MealTiming {
 
   final String value;
 
-  static MealTiming fromValue(Object? v) =>
-      MealTiming.values.firstWhere((e) => e.value == v, orElse: () => MealTiming.afterFood);
+  static MealTiming fromValue(Object? v) => MealTiming.values.firstWhere(
+    (e) => e.value == v,
+    orElse: () => MealTiming.afterFood,
+  );
 }
 
 /// `struct Medicine` (Models.swift:82-136).
@@ -62,8 +66,8 @@ class Medicine {
     DateTime? expiryDate,
     this.batchNumber = 'MR-8204',
     this.instructions = 'Take with a glass of water after meals',
-  })  : id = id ?? newId(),
-        expiryDate = expiryDate ?? addMonths(DateTime.now(), 6);
+  }) : id = id ?? newId(),
+       expiryDate = expiryDate ?? addMonths(DateTime.now(), 6);
 
   final String id;
   String name;
@@ -81,11 +85,13 @@ class Medicine {
   String batchNumber;
   String instructions;
 
-  String get doseDescription => '$quantityPerDose ${form.value} • ${timing.value}';
+  String get doseDescription =>
+      '$quantityPerDose ${form.value} • ${timing.value}';
 
   bool get isLowStock => stockCount <= refillThreshold;
 
-  int daysUntilExpiry([DateTime? now]) => calendarDaysBetween(now ?? DateTime.now(), expiryDate);
+  int daysUntilExpiry([DateTime? now]) =>
+      calendarDaysBetween(now ?? DateTime.now(), expiryDate);
 
   bool isExpired([DateTime? now]) => daysUntilExpiry(now) <= 0;
 
@@ -103,38 +109,38 @@ class Medicine {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'dosage': dosage,
-        'form': form.value,
-        'quantityPerDose': quantityPerDose,
-        'timing': timing.value,
-        'assignedMemberId': assignedMemberId,
-        'assignedMemberName': assignedMemberName,
-        'stockCount': stockCount,
-        'refillThreshold': refillThreshold,
-        'notes': notes,
-        'colorHex': colorHex,
-        'expiryDate': expiryDate.toIso8601String(),
-        'batchNumber': batchNumber,
-        'instructions': instructions,
-      };
+    'id': id,
+    'name': name,
+    'dosage': dosage,
+    'form': form.value,
+    'quantityPerDose': quantityPerDose,
+    'timing': timing.value,
+    'assignedMemberId': assignedMemberId,
+    'assignedMemberName': assignedMemberName,
+    'stockCount': stockCount,
+    'refillThreshold': refillThreshold,
+    'notes': notes,
+    'colorHex': colorHex,
+    'expiryDate': expiryDate.toIso8601String(),
+    'batchNumber': batchNumber,
+    'instructions': instructions,
+  };
 
   factory Medicine.fromJson(Map<String, dynamic> j) => Medicine(
-        id: j['id'] as String,
-        name: j['name'] as String,
-        dosage: j['dosage'] as String,
-        form: MedicineForm.fromValue(j['form']),
-        quantityPerDose: j['quantityPerDose'] as int,
-        timing: MealTiming.fromValue(j['timing']),
-        assignedMemberId: j['assignedMemberId'] as String?,
-        assignedMemberName: j['assignedMemberName'] as String,
-        stockCount: j['stockCount'] as int,
-        refillThreshold: j['refillThreshold'] as int,
-        notes: j['notes'] as String,
-        colorHex: j['colorHex'] as String,
-        expiryDate: parseDate(j['expiryDate']),
-        batchNumber: j['batchNumber'] as String,
-        instructions: j['instructions'] as String,
-      );
+    id: j['id'] as String,
+    name: j['name'] as String,
+    dosage: j['dosage'] as String,
+    form: MedicineForm.fromValue(j['form']),
+    quantityPerDose: j['quantityPerDose'] as int,
+    timing: MealTiming.fromValue(j['timing']),
+    assignedMemberId: j['assignedMemberId'] as String?,
+    assignedMemberName: j['assignedMemberName'] as String,
+    stockCount: j['stockCount'] as int,
+    refillThreshold: j['refillThreshold'] as int,
+    notes: j['notes'] as String,
+    colorHex: j['colorHex'] as String,
+    expiryDate: parseDate(j['expiryDate']),
+    batchNumber: j['batchNumber'] as String,
+    instructions: j['instructions'] as String,
+  );
 }

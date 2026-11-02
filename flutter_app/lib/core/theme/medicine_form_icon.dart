@@ -7,7 +7,12 @@ import '../../models/medicine.dart';
 /// Icon for a [MedicineForm]. Material has no pill/capsule glyph, so `pills.fill` (tablet)
 /// and `capsule.fill` (capsule) from SF Symbols are drawn here; the rest use Material icons.
 class MedicineFormIcon extends StatelessWidget {
-  const MedicineFormIcon({super.key, required this.form, required this.color, this.size = 20});
+  const MedicineFormIcon({
+    super.key,
+    required this.form,
+    required this.color,
+    this.size = 20,
+  });
 
   final MedicineForm form;
   final Color color;
@@ -18,7 +23,10 @@ class MedicineFormIcon extends StatelessWidget {
     switch (form) {
       case MedicineForm.tablet:
       case MedicineForm.capsule:
-        return CustomPaint(size: Size.square(size), painter: _PillPainter(form: form, color: color));
+        return CustomPaint(
+          size: Size.square(size),
+          painter: _PillPainter(form: form, color: color),
+        );
       case MedicineForm.syrup:
         return Icon(Icons.medication_liquid_rounded, size: size, color: color);
       case MedicineForm.injection:
@@ -49,7 +57,11 @@ class _PillPainter extends CustomPainter {
     if (form == MedicineForm.capsule) {
       // capsule.fill: one horizontal capsule.
       final r = RRect.fromRectAndRadius(
-        Rect.fromCenter(center: Offset(s / 2, s / 2), width: s, height: s * 0.56),
+        Rect.fromCenter(
+          center: Offset(s / 2, s / 2),
+          width: s,
+          height: s * 0.56,
+        ),
         Radius.circular(s * 0.28),
       );
       canvas.drawRRect(r, fill);
@@ -75,5 +87,6 @@ class _PillPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_PillPainter old) => old.color != color || old.form != form;
+  bool shouldRepaint(_PillPainter old) =>
+      old.color != color || old.form != form;
 }

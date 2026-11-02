@@ -5,7 +5,11 @@ import 'package:http/http.dart' as http;
 
 /// Response of `GET /health` (Backend/server.py:168-170).
 class HealthStatus {
-  const HealthStatus({required this.status, required this.graphDb, required this.llmModel});
+  const HealthStatus({
+    required this.status,
+    required this.graphDb,
+    required this.llmModel,
+  });
 
   final String status;
   final String graphDb;
@@ -14,10 +18,10 @@ class HealthStatus {
   bool get isOk => status == 'ok';
 
   factory HealthStatus.fromJson(Map<String, dynamic> json) => HealthStatus(
-        status: json['status'] as String? ?? '',
-        graphDb: json['graph_db'] as String? ?? '',
-        llmModel: json['llm_model'] as String? ?? '',
-      );
+    status: json['status'] as String? ?? '',
+    graphDb: json['graph_db'] as String? ?? '',
+    llmModel: json['llm_model'] as String? ?? '',
+  );
 }
 
 /// A failed backend call. [statusCode] is null when the server could not be reached.
@@ -28,13 +32,17 @@ class ApiException implements Exception {
   final int? statusCode;
 
   @override
-  String toString() => statusCode == null ? message : 'HTTP $statusCode: $message';
+  String toString() =>
+      statusCode == null ? message : 'HTTP $statusCode: $message';
 }
 
 /// The single HTTP client for the MediRoutine backend.
 class ApiClient {
-  ApiClient({required this.baseUrl, http.Client? client, this.timeout = const Duration(seconds: 10)})
-      : _client = client ?? http.Client();
+  ApiClient({
+    required this.baseUrl,
+    http.Client? client,
+    this.timeout = const Duration(seconds: 10),
+  }) : _client = client ?? http.Client();
 
   final String baseUrl;
   final Duration timeout;
@@ -58,10 +66,16 @@ class ApiClient {
 
     final Object? body = _decode(response.body);
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw ApiException(_errorDetail(body, response.body), statusCode: response.statusCode);
+      throw ApiException(
+        _errorDetail(body, response.body),
+        statusCode: response.statusCode,
+      );
     }
     if (body is! Map<String, dynamic>) {
-      throw ApiException('Unexpected response from $uri', statusCode: response.statusCode);
+      throw ApiException(
+        'Unexpected response from $uri',
+        statusCode: response.statusCode,
+      );
     }
     return body;
   }
@@ -83,7 +97,10 @@ class ApiClient {
       if (detail is List) {
         return detail
             .whereType<Map<String, dynamic>>()
-            .map((e) => '${(e['loc'] as List?)?.join('.') ?? ''}: ${e['msg'] ?? ''}')
+            .map(
+              (e) =>
+                  '${(e['loc'] as List?)?.join('.') ?? ''}: ${e['msg'] ?? ''}',
+            )
             .join('; ');
       }
     }

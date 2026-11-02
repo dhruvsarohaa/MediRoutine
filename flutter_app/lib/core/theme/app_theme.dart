@@ -32,7 +32,8 @@ class AppColors {
     end: Alignment.bottomRight,
   );
 
-  static Color fromHex(String hex) => Color(int.parse('FF${hex.replaceAll('#', '')}', radix: 16));
+  static Color fromHex(String hex) =>
+      Color(int.parse('FF${hex.replaceAll('#', '')}', radix: 16));
 }
 
 /// Light/dark colours the Swift views pick with `store.isDarkMode` / `colorScheme == .dark`.
@@ -43,11 +44,13 @@ class Palette {
   static const light = Palette._(false);
   static const dark = Palette._(true);
 
-  static Palette of(BuildContext context) => Theme.of(context).brightness == Brightness.dark ? dark : light;
+  static Palette of(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark ? dark : light;
 
   final bool isDark;
 
-  Color get screen => isDark ? AppColors.screenBackgroundDark : AppColors.screenBackgroundLight;
+  Color get screen =>
+      isDark ? AppColors.screenBackgroundDark : AppColors.screenBackgroundLight;
 
   /// `Color.white` / `Color(red: 22/255, green: 30/255, blue: 48/255)` (MedicineScheduleView:117, :142).
   Color get card => isDark ? const Color(0xFF161E30) : Colors.white;
@@ -59,7 +62,8 @@ class Palette {
   Color get text => isDark ? Colors.white : Colors.black;
 
   /// SwiftUI `.secondary` label: #3C3C43 @60% (light), #EBEBF5 @60% (dark).
-  Color get secondary => isDark ? const Color(0x99EBEBF5) : AppColors.secondaryLight;
+  Color get secondary =>
+      isDark ? const Color(0x99EBEBF5) : AppColors.secondaryLight;
 
   /// Reminder promo card (MedicineScheduleView:260).
   Color get promo => isDark ? const Color(0xFF231E14) : const Color(0xFFFFFBEB);
@@ -69,11 +73,21 @@ class Palette {
 /// glass card with a hairline highlight and a neutral shadow. iOS 26 ignores the accent colour,
 /// so [accent] is accepted for call-site parity but not drawn (the pre-iOS 26 tinted border at
 /// :98-133 is not what the screenshots show).
-BoxDecoration liquidGlassDecoration({double radius = 20, Color? accent, double elevation = 6, bool dark = false}) {
+BoxDecoration liquidGlassDecoration({
+  double radius = 20,
+  Color? accent,
+  double elevation = 6,
+  bool dark = false,
+}) {
   return BoxDecoration(
-    color: dark ? const Color(0xFF121828).withValues(alpha: 0.82) : Colors.white.withValues(alpha: 0.86),
+    color: dark
+        ? const Color(0xFF121828).withValues(alpha: 0.82)
+        : Colors.white.withValues(alpha: 0.86),
     borderRadius: BorderRadius.circular(radius),
-    border: Border.all(color: Colors.white.withValues(alpha: dark ? 0.12 : 0.85), width: 1.1),
+    border: Border.all(
+      color: Colors.white.withValues(alpha: dark ? 0.12 : 0.85),
+      width: 1.1,
+    ),
     boxShadow: [
       BoxShadow(
         color: Colors.black.withValues(alpha: dark ? 0.35 : 0.06),
@@ -85,5 +99,10 @@ BoxDecoration liquidGlassDecoration({double radius = 20, Color? accent, double e
 }
 
 /// SwiftUI `.font(.system(size:weight:design: .monospaced))`.
-TextStyle mono(double size, FontWeight weight, Color color) =>
-    TextStyle(fontFamily: 'monospace', fontFamilyFallback: const ['Courier New', 'Courier'], fontSize: size, fontWeight: weight, color: color);
+TextStyle mono(double size, FontWeight weight, Color color) => TextStyle(
+  fontFamily: 'monospace',
+  fontFamilyFallback: const ['Courier New', 'Courier'],
+  fontSize: size,
+  fontWeight: weight,
+  color: color,
+);

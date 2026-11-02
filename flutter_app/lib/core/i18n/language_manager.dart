@@ -29,12 +29,21 @@ class LanguageManager {
   Future<void> speak(String text, AppLanguage language) async {
     final tts = _tts ??= FlutterTts();
     await tts.stop();
-    final langs = (await tts.getLanguages as List?)?.cast<Object>().map((e) => e.toString()).toList() ?? const [];
+    final langs =
+        (await tts.getLanguages as List?)
+            ?.cast<Object>()
+            .map((e) => e.toString())
+            .toList() ??
+        const [];
     final wanted = language.code;
     final fallback = 'en-IN';
-    final available = langs.any((l) => l.toLowerCase() == wanted.toLowerCase()) ? wanted : fallback;
+    final available = langs.any((l) => l.toLowerCase() == wanted.toLowerCase())
+        ? wanted
+        : fallback;
     await tts.setLanguage(available);
-    await tts.setSpeechRate(0.45); // flutter_tts default is 0.5 on Android/web; Swift uses 0.9× default
+    await tts.setSpeechRate(
+      0.45,
+    ); // flutter_tts default is 0.5 on Android/web; Swift uses 0.9× default
     await tts.speak(translate(text, language));
   }
 

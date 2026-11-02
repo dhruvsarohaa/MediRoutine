@@ -24,10 +24,32 @@ class AddMedicineSheet extends StatefulWidget {
 
 class _AddMedicineSheetState extends State<AddMedicineSheet> {
   static const popularMedicines = [
-    'Paracetamol', 'Vitamin D3', 'Atorvastatin', 'Metformin', 'Amoxicillin', 'Cetirizine', 'Omeprazole', 'Ibuprofen',
+    'Paracetamol',
+    'Vitamin D3',
+    'Atorvastatin',
+    'Metformin',
+    'Amoxicillin',
+    'Cetirizine',
+    'Omeprazole',
+    'Ibuprofen',
   ]; // :16-18
-  static const repeatOptions = ['Daily', 'Alternate Days', 'Weekly', 'Specific Days']; // :20
-  static const dosageOptions = ['250 mg', '500 mg', '650 mg', '1000 IU', '5 mg', '10 mg', '20 mg', '50 mg', '5 ml']; // :21
+  static const repeatOptions = [
+    'Daily',
+    'Alternate Days',
+    'Weekly',
+    'Specific Days',
+  ]; // :20
+  static const dosageOptions = [
+    '250 mg',
+    '500 mg',
+    '650 mg',
+    '1000 IU',
+    '5 mg',
+    '10 mg',
+    '20 mg',
+    '50 mg',
+    '5 ml',
+  ]; // :21
 
   final _name = TextEditingController();
   String _dosage = '500 mg';
@@ -53,21 +75,32 @@ class _AddMedicineSheetState extends State<AddMedicineSheet> {
   void _save() {
     if (_name.text.isEmpty) return; // :337
     context.read<AppStore>().addMedicine(
-          name: _name.text,
-          dosage: _dosage,
-          form: _form,
-          quantity: _quantity,
-          timing: _timing,
-          time: _time,
-          memberName: _member,
-        );
+      name: _name.text,
+      dosage: _dosage,
+      form: _form,
+      quantity: _quantity,
+      timing: _timing,
+      time: _time,
+      memberName: _member,
+    );
     Navigator.of(context).pop();
   }
 
   Future<void> _pickTime() async {
-    final picked = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(_time));
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(_time),
+    );
     if (picked != null) {
-      setState(() => _time = DateTime(_time.year, _time.month, _time.day, picked.hour, picked.minute));
+      setState(
+        () => _time = DateTime(
+          _time.year,
+          _time.month,
+          _time.day,
+          picked.hour,
+          picked.minute,
+        ),
+      );
     }
   }
 
@@ -77,7 +110,10 @@ class _AddMedicineSheetState extends State<AddMedicineSheet> {
     final p = _p;
     return IosSheetScaffold(
       title: store.tr('Add Medicine'),
-      leading: SheetPillButton(label: 'Cancel', onTap: () => Navigator.of(context).pop()),
+      leading: SheetPillButton(
+        label: 'Cancel',
+        onTap: () => Navigator.of(context).pop(),
+      ),
       child: ListView(
         padding: const EdgeInsets.only(top: 12, bottom: 30),
         children: [
@@ -88,12 +124,22 @@ class _AddMedicineSheetState extends State<AddMedicineSheet> {
                 const CircleAvatar(
                   radius: 10,
                   backgroundColor: AppColors.primaryRed,
-                  child: MedicineFormIcon(form: MedicineForm.tablet, color: Colors.white, size: 12),
+                  child: MedicineFormIcon(
+                    form: MedicineForm.tablet,
+                    color: Colors.white,
+                    size: 12,
+                  ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text('Quick & Easy Medicine Setup',
-                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: p.secondary)),
+                  child: Text(
+                    'Quick & Easy Medicine Setup',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                      color: p.secondary,
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -112,10 +158,16 @@ class _AddMedicineSheetState extends State<AddMedicineSheet> {
                         key: const Key('add-med-name'),
                         controller: _name,
                         onChanged: (_) => setState(() {}),
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: p.text),
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w500,
+                          color: p.text,
+                        ),
                         decoration: InputDecoration(
                           hintText: 'e.g. Paracetamol',
-                          hintStyle: TextStyle(color: p.secondary.withValues(alpha: 0.5)),
+                          hintStyle: TextStyle(
+                            color: p.secondary.withValues(alpha: 0.5),
+                          ),
                           border: InputBorder.none,
                           isDense: true,
                           contentPadding: EdgeInsets.zero,
@@ -174,19 +226,25 @@ class _AddMedicineSheetState extends State<AddMedicineSheet> {
                       child: Row(
                         children: [
                           Expanded(
-                            child: Text('$_quantity ${_form.value}',
-                                key: const Key('add-med-quantity'),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(fontSize: 17, color: p.text)),
+                            child: Text(
+                              '$_quantity ${_form.value}',
+                              key: const Key('add-med-quantity'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 17, color: p.text),
+                            ),
                           ),
                           const SizedBox(width: 8),
                           _Stepper(
                             canDecrement: _quantity > 1,
                             canIncrement: _quantity < 10, // in: 1...10
                             // Clamp in the handler too, like Stepper(in: 1...10), so fast taps can't overshoot.
-                            onDecrement: () => setState(() => _quantity = (_quantity - 1).clamp(1, 10)),
-                            onIncrement: () => setState(() => _quantity = (_quantity + 1).clamp(1, 10)),
+                            onDecrement: () => setState(
+                              () => _quantity = (_quantity - 1).clamp(1, 10),
+                            ),
+                            onIncrement: () => setState(
+                              () => _quantity = (_quantity + 1).clamp(1, 10),
+                            ),
                           ),
                         ],
                       ),
@@ -240,12 +298,18 @@ class _AddMedicineSheetState extends State<AddMedicineSheet> {
                       key: const Key('add-med-time'),
                       onTap: _pickTime,
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 11,
+                          vertical: 6,
+                        ),
                         decoration: BoxDecoration(
                           color: const Color(0x1F767680),
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        child: Text(DateFormat('h:mm a').format(_time), style: TextStyle(fontSize: 17, color: p.text)),
+                        child: Text(
+                          DateFormat('h:mm a').format(_time),
+                          style: TextStyle(fontSize: 17, color: p.text),
+                        ),
                       ),
                     ),
                     const Spacer(),
@@ -304,15 +368,30 @@ class _AddMedicineSheetState extends State<AddMedicineSheet> {
                     gradient: AppColors.heroRedGradient,
                     borderRadius: BorderRadius.circular(16),
                     boxShadow: [
-                      BoxShadow(color: AppColors.primaryRed.withValues(alpha: 0.4), blurRadius: 20, offset: const Offset(0, 5)),
+                      BoxShadow(
+                        color: AppColors.primaryRed.withValues(alpha: 0.4),
+                        blurRadius: 20,
+                        offset: const Offset(0, 5),
+                      ),
                     ],
                   ),
                   child: const Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.notification_important, color: Colors.white, size: 20),
+                      Icon(
+                        Icons.notification_important,
+                        color: Colors.white,
+                        size: 20,
+                      ),
                       SizedBox(width: 8),
-                      Text('Save Reminder', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Colors.white)),
+                      Text(
+                        'Save Reminder',
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -328,7 +407,9 @@ class _AddMedicineSheetState extends State<AddMedicineSheet> {
     final p = _p;
     final selected = _form == form;
     final fg = selected ? Colors.white : p.text;
-    final label = form.value[0].toUpperCase() + form.value.substring(1); // rawValue.capitalized
+    final label =
+        form.value[0].toUpperCase() +
+        form.value.substring(1); // rawValue.capitalized
     return GestureDetector(
       key: Key('form-${form.value}'),
       onTap: () {
@@ -340,7 +421,11 @@ class _AddMedicineSheetState extends State<AddMedicineSheet> {
         decoration: BoxDecoration(
           color: selected ? AppColors.primaryRed : p.field,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: selected ? Colors.transparent : p.secondary.withValues(alpha: 0.2)),
+          border: Border.all(
+            color: selected
+                ? Colors.transparent
+                : p.secondary.withValues(alpha: 0.2),
+          ),
         ),
         child: Column(
           children: [
@@ -348,7 +433,14 @@ class _AddMedicineSheetState extends State<AddMedicineSheet> {
             const SizedBox(height: 6),
             FittedBox(
               fit: BoxFit.scaleDown,
-              child: Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: fg)),
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w500,
+                  color: fg,
+                ),
+              ),
             ),
           ],
         ),
@@ -371,14 +463,25 @@ class _AddMedicineSheetState extends State<AddMedicineSheet> {
         decoration: BoxDecoration(
           color: selected ? AppColors.primaryRed : p.field,
           borderRadius: BorderRadius.circular(100),
-          border: Border.all(color: selected ? Colors.transparent : p.secondary.withValues(alpha: 0.2)),
+          border: Border.all(
+            color: selected
+                ? Colors.transparent
+                : p.secondary.withValues(alpha: 0.2),
+          ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(Icons.account_circle, size: 16, color: fg),
             const SizedBox(width: 6),
-            Text(name, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: fg)),
+            Text(
+              name,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: fg,
+              ),
+            ),
           ],
         ),
       ),
@@ -392,7 +495,10 @@ class _Padded extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: child);
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 16),
+    child: child,
+  );
 }
 
 /// `VStack(alignment: .leading, spacing: 8) { Text(label).subheadline.semibold.secondary; … }.padding(.horizontal)`
@@ -409,7 +515,14 @@ class _Section extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(label, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: p.secondary)),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              color: p.secondary,
+            ),
+          ),
           for (final c in children) ...[const SizedBox(height: 8), c],
         ],
       ),
@@ -474,7 +587,10 @@ class _MenuField<T> extends StatelessWidget {
             value: o,
             child: Row(
               children: [
-                SizedBox(width: 24, child: o == value ? const Icon(Icons.check, size: 18) : null),
+                SizedBox(
+                  width: 24,
+                  child: o == value ? const Icon(Icons.check, size: 18) : null,
+                ),
                 Text(labelOf(o)),
               ],
             ),
@@ -484,9 +600,20 @@ class _MenuField<T> extends StatelessWidget {
         child: Row(
           children: [
             Expanded(
-              child: Text(labelOf(value), style: TextStyle(fontSize: fontSize, fontWeight: fontWeight, color: p.text)),
+              child: Text(
+                labelOf(value),
+                style: TextStyle(
+                  fontSize: fontSize,
+                  fontWeight: fontWeight,
+                  color: p.text,
+                ),
+              ),
             ),
-            Icon(Icons.keyboard_arrow_down_rounded, size: chevronSize + 6, color: p.secondary),
+            Icon(
+              Icons.keyboard_arrow_down_rounded,
+              size: chevronSize + 6,
+              color: p.secondary,
+            ),
           ],
         ),
       ),
@@ -511,23 +638,40 @@ class _Stepper extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    Widget half(IconData icon, bool enabled, VoidCallback onTap, Key key) => GestureDetector(
+    Widget half(IconData icon, bool enabled, VoidCallback onTap, Key key) =>
+        GestureDetector(
           key: key,
           onTap: enabled ? onTap : null,
           behavior: HitTestBehavior.opaque,
           child: SizedBox(
             width: 38,
             height: 32,
-            child: Icon(icon, size: 20, color: enabled ? p.text : p.secondary.withValues(alpha: 0.4)),
+            child: Icon(
+              icon,
+              size: 20,
+              color: enabled ? p.text : p.secondary.withValues(alpha: 0.4),
+            ),
           ),
         );
     return Container(
-      decoration: BoxDecoration(color: const Color(0x1F767680), borderRadius: BorderRadius.circular(100)),
+      decoration: BoxDecoration(
+        color: const Color(0x1F767680),
+        borderRadius: BorderRadius.circular(100),
+      ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          half(Icons.remove, canDecrement, onDecrement, const Key('stepper-minus')),
-          Container(width: 1, height: 18, color: p.secondary.withValues(alpha: 0.3)),
+          half(
+            Icons.remove,
+            canDecrement,
+            onDecrement,
+            const Key('stepper-minus'),
+          ),
+          Container(
+            width: 1,
+            height: 18,
+            color: p.secondary.withValues(alpha: 0.3),
+          ),
           half(Icons.add, canIncrement, onIncrement, const Key('stepper-plus')),
         ],
       ),
@@ -536,7 +680,12 @@ class _Stepper extends StatelessWidget {
 }
 
 class _Chip extends StatelessWidget {
-  const _Chip({super.key, required this.label, required this.selected, required this.onTap});
+  const _Chip({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
 
   final String label;
   final bool selected;
@@ -552,11 +701,19 @@ class _Chip extends StatelessWidget {
         decoration: BoxDecoration(
           color: selected
               ? AppColors.primaryRed.withValues(alpha: 0.15)
-              : (p.isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.05)),
+              : (p.isDark
+                    ? Colors.white.withValues(alpha: 0.08)
+                    : Colors.black.withValues(alpha: 0.05)),
           borderRadius: BorderRadius.circular(100),
         ),
-        child: Text(label,
-            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: selected ? AppColors.primaryRed : p.text)),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w500,
+            color: selected ? AppColors.primaryRed : p.text,
+          ),
+        ),
       ),
     );
   }

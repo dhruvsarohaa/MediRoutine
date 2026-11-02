@@ -15,18 +15,27 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMixin {
+class _SplashScreenState extends State<SplashScreen>
+    with TickerProviderStateMixin {
   // .easeInOut(duration: 1.2).repeatForever(autoreverses: true) (:24)
-  late final _pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 1200))
-    ..repeat(reverse: true);
+  late final _pulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1200),
+  )..repeat(reverse: true);
   // logo spring 0.7 s (:79-81); text easeOut 0.8 s after 0.2 s (:82-84)
-  late final _intro = AnimationController(vsync: this, duration: const Duration(milliseconds: 1000))..forward();
+  late final _intro = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1000),
+  )..forward();
   Timer? _finish;
 
   @override
   void initState() {
     super.initState();
-    _finish = Timer(const Duration(milliseconds: 1800), widget.onFinished); // :87-91
+    _finish = Timer(
+      const Duration(milliseconds: 1800),
+      widget.onFinished,
+    ); // :87-91
   }
 
   @override
@@ -39,8 +48,14 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
 
   @override
   Widget build(BuildContext context) {
-    final logoScale = CurvedAnimation(parent: _intro, curve: const Interval(0, 0.7, curve: Curves.easeOutBack));
-    final textIn = CurvedAnimation(parent: _intro, curve: const Interval(0.2, 1, curve: Curves.easeOut));
+    final logoScale = CurvedAnimation(
+      parent: _intro,
+      curve: const Interval(0, 0.7, curve: Curves.easeOutBack),
+    );
+    final textIn = CurvedAnimation(
+      parent: _intro,
+      curve: const Interval(0.2, 1, curve: Curves.easeOut),
+    );
     final pulse = CurvedAnimation(parent: _pulse, curve: Curves.easeInOut);
 
     // Scaffold gives the text a Material ancestor (otherwise Flutter's debug fallback style shows)
@@ -62,7 +77,10 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                   children: [
                     ScaleTransition(
                       scale: Tween(begin: 0.95, end: 1.25).animate(pulse),
-                      child: _circle(160, AppColors.primaryRed.withValues(alpha: 0.12)),
+                      child: _circle(
+                        160,
+                        AppColors.primaryRed.withValues(alpha: 0.12),
+                      ),
                     ),
                     _circle(125, AppColors.primaryRed.withValues(alpha: 0.2)),
                     Container(
@@ -72,13 +90,20 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                         gradient: AppColors.heroRedGradient,
                         borderRadius: BorderRadius.circular(32),
                         boxShadow: [
-                          BoxShadow(color: AppColors.primaryRed.withValues(alpha: 0.4), blurRadius: 30, offset: const Offset(0, 8)),
+                          BoxShadow(
+                            color: AppColors.primaryRed.withValues(alpha: 0.4),
+                            blurRadius: 30,
+                            offset: const Offset(0, 8),
+                          ),
                         ],
                       ),
                       child: Center(
                         child: ScaleTransition(
                           scale: Tween(begin: 0.9, end: 1.1).animate(pulse),
-                          child: const CustomPaint(size: Size(48, 30), painter: EcgGlyphPainter(color: Colors.white)),
+                          child: const CustomPaint(
+                            size: Size(48, 30),
+                            painter: EcgGlyphPainter(color: Colors.white),
+                          ),
                         ),
                       ),
                     ),
@@ -90,23 +115,49 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
             FadeTransition(
               opacity: textIn,
               child: SlideTransition(
-                position: Tween(begin: const Offset(0, 0.15), end: Offset.zero).animate(textIn),
+                position: Tween(
+                  begin: const Offset(0, 0.15),
+                  end: Offset.zero,
+                ).animate(textIn),
                 child: const Column(
                   children: [
                     Text.rich(
-                      TextSpan(children: [
-                        TextSpan(text: 'Medi', style: TextStyle(color: Color(0xFF141923))),
-                        TextSpan(text: ' '),
-                        TextSpan(text: 'Routine', style: TextStyle(color: AppColors.primaryRed)),
-                      ]),
-                      style: TextStyle(fontSize: 34, fontWeight: FontWeight.w800),
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text: 'Medi',
+                            style: TextStyle(color: Color(0xFF141923)),
+                          ),
+                          TextSpan(text: ' '),
+                          TextSpan(
+                            text: 'Routine',
+                            style: TextStyle(color: AppColors.primaryRed),
+                          ),
+                        ],
+                      ),
+                      style: TextStyle(
+                        fontSize: 34,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                     SizedBox(height: 8),
-                    Text('Your Health • Our Priority',
-                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: AppColors.secondaryLight)),
+                    Text(
+                      'Your Health • Our Priority',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.secondaryLight,
+                      ),
+                    ),
                     SizedBox(height: 12),
-                    Text('Healthy Today • Happier Tomorrow',
-                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xD9EB2D4B))),
+                    Text(
+                      'Healthy Today • Happier Tomorrow',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xD9EB2D4B),
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -118,7 +169,10 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                 child: SizedBox(
                   width: 24,
                   height: 24,
-                  child: CircularProgressIndicator(strokeWidth: 2.5, color: AppColors.primaryRed),
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.5,
+                    color: AppColors.primaryRed,
+                  ),
                 ),
               ),
             ),
@@ -128,8 +182,11 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
     );
   }
 
-  Widget _circle(double size, Color color) =>
-      Container(width: size, height: size, decoration: BoxDecoration(shape: BoxShape.circle, color: color));
+  Widget _circle(double size, Color color) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(shape: BoxShape.circle, color: color),
+  );
 }
 
 /// SF Symbol `waveform.path.ecg`: a flat line with one QRS spike.

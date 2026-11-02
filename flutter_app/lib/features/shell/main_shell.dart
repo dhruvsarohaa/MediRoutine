@@ -3,8 +3,10 @@ import 'package:provider/provider.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../store/app_store.dart';
+import '../doctors/doctors_screen.dart';
 import '../home/home_screen.dart';
 import '../schedule/schedule_screen.dart';
+import '../vault/vault_screen.dart';
 import 'glass_dock.dart';
 import 'pending_screens.dart';
 
@@ -19,7 +21,8 @@ class MainShell extends StatelessWidget {
     final store = context.watch<AppStore>();
     return Scaffold(
       backgroundColor: Palette.of(context).screen,
-      resizeToAvoidBottomInset: false, // .ignoresSafeArea(.keyboard, edges: .bottom) (:64)
+      resizeToAvoidBottomInset:
+          false, // .ignoresSafeArea(.keyboard, edges: .bottom) (:64)
       body: Stack(
         children: [
           Positioned.fill(child: _tab(store.selectedTab)),
@@ -34,7 +37,13 @@ class MainShell extends StatelessWidget {
                 onSelect: (t) => store.selectedTab = t,
                 onScan: () => ScaffoldMessenger.of(context)
                   ..hideCurrentSnackBar()
-                  ..showSnackBar(const SnackBar(content: Text('AI Prescription Scanner arrives in slice S12 of the port.'))),
+                  ..showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'AI Prescription Scanner arrives in slice S12 of the port.',
+                      ),
+                    ),
+                  ),
               ),
             ),
           ),
@@ -49,14 +58,19 @@ class MainShell extends StatelessWidget {
       case 1:
         return const ScheduleScreen();
       case 2:
-        return const PendingTab(title: 'Doctor Consultations', icon: Icons.medical_services_outlined, slice: 'S6', swiftFile: 'DoctorAppointmentsView.swift');
+        return const DoctorsScreen();
       case 3:
-        return const PendingTab(title: 'Medical History Vault', icon: Icons.folder_outlined, slice: 'S6', swiftFile: 'MedicalHistoryVaultView.swift');
+        return const VaultScreen();
       case 4:
       case 6:
         return const ProfilePendingTab();
       case 5:
-        return const PendingTab(title: 'Family Members', icon: Icons.groups_outlined, slice: 'S8', swiftFile: 'FamilySyncView.swift');
+        return const PendingTab(
+          title: 'Family Members',
+          icon: Icons.groups_outlined,
+          slice: 'S8',
+          swiftFile: 'FamilySyncView.swift',
+        );
       case 0:
       default:
         return const HomeScreen();

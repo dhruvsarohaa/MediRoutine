@@ -42,7 +42,9 @@ class _HealthCheckScreenState extends State<HealthCheckScreen> {
             builder: (context, snapshot) {
               final Widget result;
               if (snapshot.connectionState != ConnectionState.done) {
-                result = const CircularProgressIndicator(key: Key('health-loading'));
+                result = const CircularProgressIndicator(
+                  key: Key('health-loading'),
+                );
               } else if (snapshot.hasError) {
                 result = _ResultCard(
                   key: const Key('health-error'),
@@ -55,8 +57,13 @@ class _HealthCheckScreenState extends State<HealthCheckScreen> {
                 result = _ResultCard(
                   key: const Key('health-ok'),
                   ok: health.isOk,
-                  title: health.isOk ? 'Backend OK' : 'Backend status: ${health.status}',
-                  lines: ['graph_db: ${health.graphDb}', 'llm_model: ${health.llmModel}'],
+                  title: health.isOk
+                      ? 'Backend OK'
+                      : 'Backend status: ${health.status}',
+                  lines: [
+                    'graph_db: ${health.graphDb}',
+                    'llm_model: ${health.llmModel}',
+                  ],
                 );
               }
               return Column(
@@ -68,7 +75,9 @@ class _HealthCheckScreenState extends State<HealthCheckScreen> {
                   result,
                   const SizedBox(height: 24),
                   FilledButton.icon(
-                    onPressed: snapshot.connectionState == ConnectionState.done ? _retry : null,
+                    onPressed: snapshot.connectionState == ConnectionState.done
+                        ? _retry
+                        : null,
                     icon: const Icon(Icons.refresh),
                     label: const Text('Retry'),
                   ),
@@ -83,7 +92,12 @@ class _HealthCheckScreenState extends State<HealthCheckScreen> {
 }
 
 class _ResultCard extends StatelessWidget {
-  const _ResultCard({super.key, required this.ok, required this.title, required this.lines});
+  const _ResultCard({
+    super.key,
+    required this.ok,
+    required this.title,
+    required this.lines,
+  });
 
   final bool ok;
   final String title;
@@ -101,7 +115,8 @@ class _ResultCard extends StatelessWidget {
             Icon(ok ? Icons.check_circle : Icons.error, color: color, size: 40),
             const SizedBox(height: 8),
             Text(title, style: Theme.of(context).textTheme.titleMedium),
-            for (final line in lines) SelectableText(line, textAlign: TextAlign.center),
+            for (final line in lines)
+              SelectableText(line, textAlign: TextAlign.center),
           ],
         ),
       ),

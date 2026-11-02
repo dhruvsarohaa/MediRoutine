@@ -1,6 +1,6 @@
 # Migration STATUS
 
-**Current phase:** 5, slice S5 (Notification Center) is committed; your review is pending (`05_slice_s5_notifications.md`). S3 and S4 were approved. Next: S6 Doctors + Medical Vault.
+**Current phase:** 5, slice S6 (Doctors + Medical Vault) is committed; your review is pending (`05_slice_s6_doctors_vault.md`). S1-S5 approved. Next: S7 Profile + vitals.
 **Project root:** `C:\Users\dsaro\Downloads\xcoderzzz-perf-smoothness\xcoderzzz-perf-smoothness\`
 **Branch:** `flutter-port`. `main` = `efa663b` (unmodified original). No remote.
 
@@ -16,7 +16,8 @@
 | 5 Slice S2 | `05_slice_s2_add_medicine.md`, `features/schedule/add_medicine_sheet.dart`, `core/widgets/sheet_scaffold.dart` | Analyze clean, 37/37 tests, parity renders. Approved |
 | 5 Slice S3 | `05_slice_s3_shell.md`, `features/{shell,language,profile}`, `core/i18n` | 51 tests, renders, web Hindi ✓. Approved |
 | 5 Slice S4 | `05_slice_s4_home.md`, `features/home`, `core/theme/ecg_heartbeat.dart` | 59 tests, renders, installed on phone. Approved |
-| 5 Slice S5 | `05_slice_s5_notifications.md`, `features/notifications` | 66 tests, renders, installed on phone. **Waiting for your check** |
+| 5 Slice S5 | `05_slice_s5_notifications.md`, `features/notifications` | 66 tests, renders, installed on phone. Approved |
+| 5 Slice S6 | `05_slice_s6_doctors_vault.md`, `features/{doctors,vault}`, `models/doctor.dart` | 81 tests, renders. APK built, **not installed** (phone not connected). **Waiting for your check** |
 
 ## Phase 3 decisions
 - **UI imports:** `package:material_ui/material_ui.dart` everywhere. This is the standalone package from the official 3.47 opt-in guidance. There are no `package:flutter/material.dart` imports.

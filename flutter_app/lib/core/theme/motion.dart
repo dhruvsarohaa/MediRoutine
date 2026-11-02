@@ -8,5 +8,6 @@ class Motion {
 
   static bool enabled = true;
 
-  static bool of(BuildContext context) => enabled && !MediaQuery.disableAnimationsOf(context);
+  static bool of(BuildContext context) =>
+      enabled && !MediaQuery.disableAnimationsOf(context);
 }

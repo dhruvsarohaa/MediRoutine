@@ -11,13 +11,20 @@ import '../../store/app_store.dart';
 /// | `-addMed`      | `ADD_MED=true`             |
 /// | `-sos`         | added with the SOS sheet (S9) |
 class LaunchOptions {
-  const LaunchOptions({this.noSplash = false, this.dark = false, this.tab, this.addMedicine = false});
+  const LaunchOptions({
+    this.noSplash = false,
+    this.dark = false,
+    this.tab,
+    this.addMedicine = false,
+  });
 
   const LaunchOptions.fromEnvironment()
-      : noSplash = const bool.fromEnvironment('NO_SPLASH'),
-        dark = const bool.fromEnvironment('DARK'),
-        tab = const bool.hasEnvironment('TAB') ? const int.fromEnvironment('TAB') : null,
-        addMedicine = const bool.fromEnvironment('ADD_MED');
+    : noSplash = const bool.fromEnvironment('NO_SPLASH'),
+      dark = const bool.fromEnvironment('DARK'),
+      tab = const bool.hasEnvironment('TAB')
+          ? const int.fromEnvironment('TAB')
+          : null,
+      addMedicine = const bool.fromEnvironment('ADD_MED');
 
   final bool noSplash;
   final bool dark;

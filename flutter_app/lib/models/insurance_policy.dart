@@ -26,10 +26,13 @@ class HealthInsurancePolicy {
     required this.copayPercentage,
     this.cardColorHex = '0284C7',
     this.isEmergencyCashlessActive = true,
-  })  : id = id ?? newId(),
-        validFrom = validFrom ?? DateTime.now().subtract(const Duration(days: 90)),
-        validTill = validTill ?? DateTime.now().add(const Duration(days: 275)),
-        coveredMembers = coveredMembers ?? ['Ayush (Self)', 'Rohan (Father)', 'Sunita (Mother)'];
+  }) : id = id ?? newId(),
+       validFrom =
+           validFrom ?? DateTime.now().subtract(const Duration(days: 90)),
+       validTill = validTill ?? DateTime.now().add(const Duration(days: 275)),
+       coveredMembers =
+           coveredMembers ??
+           ['Ayush (Self)', 'Rohan (Father)', 'Sunita (Mother)'];
 
   final String id;
   String insurerName;
@@ -61,29 +64,30 @@ class HealthInsurancePolicy {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'insurerName': insurerName,
-        'policyNumber': policyNumber,
-        'planName': planName,
-        'policyHolderName': policyHolderName,
-        'sumInsured': sumInsured,
-        'remainingBalance': remainingBalance,
-        'validFrom': validFrom.toIso8601String(),
-        'validTill': validTill.toIso8601String(),
-        'tpaName': tpaName,
-        'tpaIdNumber': tpaIdNumber,
-        'cashlessHelpline': cashlessHelpline,
-        'networkHospitalsCount': networkHospitalsCount,
-        'coveredMembers': coveredMembers,
-        'roomRentLimit': roomRentLimit,
-        'preHospitalizationDays': preHospitalizationDays,
-        'postHospitalizationDays': postHospitalizationDays,
-        'copayPercentage': copayPercentage,
-        'cardColorHex': cardColorHex,
-        'isEmergencyCashlessActive': isEmergencyCashlessActive,
-      };
+    'id': id,
+    'insurerName': insurerName,
+    'policyNumber': policyNumber,
+    'planName': planName,
+    'policyHolderName': policyHolderName,
+    'sumInsured': sumInsured,
+    'remainingBalance': remainingBalance,
+    'validFrom': validFrom.toIso8601String(),
+    'validTill': validTill.toIso8601String(),
+    'tpaName': tpaName,
+    'tpaIdNumber': tpaIdNumber,
+    'cashlessHelpline': cashlessHelpline,
+    'networkHospitalsCount': networkHospitalsCount,
+    'coveredMembers': coveredMembers,
+    'roomRentLimit': roomRentLimit,
+    'preHospitalizationDays': preHospitalizationDays,
+    'postHospitalizationDays': postHospitalizationDays,
+    'copayPercentage': copayPercentage,
+    'cardColorHex': cardColorHex,
+    'isEmergencyCashlessActive': isEmergencyCashlessActive,
+  };
 
-  factory HealthInsurancePolicy.fromJson(Map<String, dynamic> j) => HealthInsurancePolicy(
+  factory HealthInsurancePolicy.fromJson(Map<String, dynamic> j) =>
+      HealthInsurancePolicy(
         id: j['id'] as String,
         insurerName: j['insurerName'] as String,
         policyNumber: j['policyNumber'] as String,

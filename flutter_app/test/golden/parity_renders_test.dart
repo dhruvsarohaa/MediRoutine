@@ -10,11 +10,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mediroutine/core/api/api_client.dart';
 import 'package:mediroutine/core/config/launch_options.dart';
 import 'package:mediroutine/core/widgets/sheet_scaffold.dart';
+import 'package:mediroutine/features/doctors/book_doctor_sheet.dart';
 import 'package:mediroutine/features/language/language_sheet.dart';
 import 'package:mediroutine/features/notifications/notification_center_sheet.dart';
 import 'package:mediroutine/features/notifications/refill_inventory_sheet.dart';
 import 'package:mediroutine/features/schedule/add_medicine_sheet.dart';
 import 'package:mediroutine/features/shell/main_shell.dart';
+import 'package:mediroutine/features/vault/vault_sheets.dart';
 import 'package:mediroutine/main.dart';
 import 'package:mediroutine/store/app_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -135,5 +137,53 @@ void main() {
     showLanguageSheet(tester.element(find.byType(MainShell)));
     await tester.pumpAndSettle();
     await snap('s3_language');
+  });
+
+  testWidgets('S6 Doctors (compare 05_doctors.jpg)', (tester) async {
+    await pumpApp(tester, const LaunchOptions(noSplash: true, tab: 2));
+    await tester.pumpAndSettle();
+    await snap('s6_doctors');
+  });
+
+  testWidgets('S6 Doctors dark', (tester) async {
+    await pumpApp(tester, const LaunchOptions(noSplash: true, tab: 2, dark: true));
+    await tester.pumpAndSettle();
+    await snap('s6_doctors_dark');
+  });
+
+  testWidgets('S6 Book Doctor sheet', (tester) async {
+    await pumpApp(tester, const LaunchOptions(noSplash: true, tab: 2));
+    await tester.pumpAndSettle();
+    showBookDoctorSheet(tester.element(find.byType(MainShell)), store.doctors.first);
+    await tester.pumpAndSettle();
+    await snap('s6_book_doctor');
+  });
+
+  testWidgets('S6 Vault (compare 15_vault.jpg)', (tester) async {
+    await pumpApp(tester, const LaunchOptions(noSplash: true, tab: 3));
+    await tester.pumpAndSettle();
+    await snap('s6_vault');
+  });
+
+  testWidgets('S6 Vault dark', (tester) async {
+    await pumpApp(tester, const LaunchOptions(noSplash: true, tab: 3, dark: true));
+    await tester.pumpAndSettle();
+    await snap('s6_vault_dark');
+  });
+
+  testWidgets('S6 Doctor Transition sheet', (tester) async {
+    await pumpApp(tester, const LaunchOptions(noSplash: true, tab: 3));
+    await tester.pumpAndSettle();
+    showDoctorTransitionSheet(tester.element(find.byType(MainShell)));
+    await tester.pumpAndSettle();
+    await snap('s6_doctor_transition');
+  });
+
+  testWidgets('S6 Add Record sheet', (tester) async {
+    await pumpApp(tester, const LaunchOptions(noSplash: true, tab: 3));
+    await tester.pumpAndSettle();
+    showAddRecordSheet(tester.element(find.byType(MainShell)));
+    await tester.pumpAndSettle();
+    await snap('s6_add_record');
   });
 }

@@ -10,6 +10,8 @@ import '../core/platform/haptics.dart';
 import '../core/util/dates.dart';
 import '../models/app_language.dart';
 import '../models/app_notification.dart';
+import '../models/doctor.dart';
+import '../models/emergency_contact.dart';
 import '../models/family_member.dart';
 import '../models/insurance_policy.dart';
 import '../models/medical_document.dart';
@@ -23,7 +25,8 @@ import 'seed_insurance.dart';
 /// The app state, ported from `DataStore: ObservableObject` (ViewModels/DataStore.swift).
 /// Collections are persisted as JSON under the same `mr_*` keys the Swift app uses with UserDefaults.
 class AppStore extends ChangeNotifier {
-  AppStore(this._prefs, {DateTime Function()? clock}) : _clock = clock ?? DateTime.now;
+  AppStore(this._prefs, {DateTime Function()? clock})
+    : _clock = clock ?? DateTime.now;
 
   final SharedPreferences _prefs;
   final DateTime Function() _clock;
@@ -33,19 +36,27 @@ class AppStore extends ChangeNotifier {
   static const kFamily = 'mr_familyMembers';
   static const kStats = 'mr_adherenceStats';
   static const kNotifications = 'mr_notifications';
+  static const kContacts = 'mr_emergencyContacts';
+  static const kDoctors = 'mr_doctors';
+  static const kAppointments = 'mr_appointments';
   static const kVitals = 'mr_vitals';
   static const kMedicalDocuments = 'mr_medicalDocuments';
   static const kInsurancePolicies = 'mr_insurancePolicies';
-  static const kLastScheduleDate = 'mr_lastScheduleDate'; // new: day-rollover fix (Q5 b)
+  static const kLastScheduleDate =
+      'mr_lastScheduleDate'; // new: day-rollover fix (Q5 b)
 
   List<Medicine> medicines = [];
   List<ScheduledDose> todaySchedule = [];
   List<FamilyMember> familyMembers = [];
   List<DayDoseStat> adherenceStats = [];
   List<AppNotification> notifications = [];
+  List<EmergencyContact> emergencyContacts = [];
+  List<Doctor> doctors = [];
+  List<DoctorAppointment> appointments = [];
   List<VitalRecord> vitals = [];
   List<MedicalDocument> medicalDocuments = []; // screens: S6 (Vault)
-  List<HealthInsurancePolicy> insurancePolicies = []; // screens: S10 (Insurance)
+  List<HealthInsurancePolicy> insurancePolicies =
+      []; // screens: S10 (Insurance)
   int unreadNotificationsCount = 3;
 
   DateTime get now => _clock();
@@ -110,7 +121,9 @@ class AppStore extends ChangeNotifier {
   }
 
   void _loadPreferences() {
-    if (_prefs.containsKey(kDarkMode)) _isDarkMode = _prefs.getBool(kDarkMode) ?? false;
+    if (_prefs.containsKey(kDarkMode)) {
+      _isDarkMode = _prefs.getBool(kDarkMode) ?? false;
+    }
     final lang = AppLanguage.fromValue(_prefs.getString(kLanguage));
     if (lang != null) _currentLanguage = lang;
     _userName = _prefs.getString(kUserName) ?? _userName;
@@ -140,15 +153,28 @@ class AppStore extends ChangeNotifier {
     _loadPreferences();
     final seed = SeedData(now);
     medicines = _read(kMedicines, Medicine.fromJson) ?? seed.medicines;
-    todaySchedule = _read(kSchedule, ScheduledDose.fromJson) ?? seed.todaySchedule;
+    todaySchedule =
+        _read(kSchedule, ScheduledDose.fromJson) ?? seed.todaySchedule;
     familyMembers = _read(kFamily, FamilyMember.fromJson) ?? seed.familyMembers;
     adherenceStats = _read(kStats, DayDoseStat.fromJson) ?? seed.adherenceStats;
-    notifications = _read(kNotifications, AppNotification.fromJson) ?? seed.notifications;
+    notifications =
+        _read(kNotifications, AppNotification.fromJson) ?? seed.notifications;
+    emergencyContacts =
+        _read(kContacts, EmergencyContact.fromJson) ?? seed.emergencyContacts;
+    doctors = _read(kDoctors, Doctor.fromJson) ?? seed.doctors;
+    appointments =
+        _read(kAppointments, DoctorAppointment.fromJson) ?? seed.appointments;
     vitals = _read(kVitals, VitalRecord.fromJson) ?? seed.vitals;
-    medicalDocuments = _read(kMedicalDocuments, MedicalDocument.fromJson) ?? seedMedicalDocuments(now);
-    insurancePolicies = _read(kInsurancePolicies, HealthInsurancePolicy.fromJson) ?? seedInsurancePolicies(now);
+    medicalDocuments =
+        _read(kMedicalDocuments, MedicalDocument.fromJson) ??
+        seedMedicalDocuments(now);
+    insurancePolicies =
+        _read(kInsurancePolicies, HealthInsurancePolicy.fromJson) ??
+        seedInsurancePolicies(now);
     _saveAll();
-    if (!_prefs.containsKey(kLastScheduleDate)) _prefs.setString(kLastScheduleDate, _dayKey(now));
+    if (!_prefs.containsKey(kLastScheduleDate)) {
+      _prefs.setString(kLastScheduleDate, _dayKey(now));
+    }
     checkDayRollover(notify: false);
     unreadNotificationsCount = notifications.where((n) => !n.isRead).length;
   }
@@ -157,7 +183,9 @@ class AppStore extends ChangeNotifier {
     final raw = _prefs.getString(key);
     if (raw == null) return null;
     try {
-      return (jsonDecode(raw) as List).map((e) => fromJson(e as Map<String, dynamic>)).toList();
+      return (jsonDecode(raw) as List)
+          .map((e) => fromJson(e as Map<String, dynamic>))
+          .toList();
     } on Object {
       return null; // unreadable data is treated as never saved
     }
@@ -172,6 +200,9 @@ class AppStore extends ChangeNotifier {
     _write(kFamily, familyMembers);
     _write(kStats, adherenceStats);
     _write(kNotifications, notifications);
+    _write(kContacts, emergencyContacts);
+    _write(kDoctors, doctors);
+    _write(kAppointments, appointments);
     _write(kVitals, vitals);
     _write(kMedicalDocuments, medicalDocuments);
     _write(kInsurancePolicies, insurancePolicies);
@@ -189,7 +220,11 @@ class AppStore extends ChangeNotifier {
     for (final dose in todaySchedule) {
       dose.isTaken = false;
       dose.takenAt = null;
-      dose.scheduledTime = atTimeOn(now, dose.scheduledTime.hour, dose.scheduledTime.minute);
+      dose.scheduledTime = atTimeOn(
+        now,
+        dose.scheduledTime.hour,
+        dose.scheduledTime.minute,
+      );
     }
     updateAdherence();
     _write(kSchedule, todaySchedule);
@@ -237,7 +272,8 @@ class AppStore extends ChangeNotifier {
     final med = medicineById(dose.medicineId);
     if (med != null) {
       if (!wasTaken) {
-        med.stockCount = (med.stockCount - dose.quantityPerDose(fallback: 1)).clamp(0, 1 << 31);
+        med.stockCount = (med.stockCount - dose.quantityPerDose(fallback: 1))
+            .clamp(0, 1 << 31);
         if (med.isLowStock) _addLowStockNotification(med);
       } else {
         med.stockCount += dose.quantityPerDose(fallback: 1);
@@ -262,7 +298,8 @@ class AppStore extends ChangeNotifier {
       dose.takenAt = now;
       final med = medicineById(dose.medicineId);
       if (med != null) {
-        med.stockCount = (med.stockCount - dose.quantityPerDose(fallback: 1)).clamp(0, 1 << 31);
+        med.stockCount = (med.stockCount - dose.quantityPerDose(fallback: 1))
+            .clamp(0, 1 << 31);
         if (med.isLowStock) _addLowStockNotification(med);
       }
     }
@@ -280,8 +317,14 @@ class AppStore extends ChangeNotifier {
     final med = medicineById(medicineId);
     if (med == null) return;
     med.stockCount += amount;
-    if (med.isExpiringSoon(now) || med.isExpired(now)) med.expiryDate = addMonths(now, 6);
-    notifications.removeWhere((n) => n.relatedMedicineId == medicineId && n.type == NotificationType.lowStock);
+    if (med.isExpiringSoon(now) || med.isExpired(now)) {
+      med.expiryDate = addMonths(now, 6);
+    }
+    notifications.removeWhere(
+      (n) =>
+          n.relatedMedicineId == medicineId &&
+          n.type == NotificationType.lowStock,
+    );
     unreadNotificationsCount = notifications.where((n) => !n.isRead).length;
     Haptics.success();
     _write(kMedicines, medicines);
@@ -298,6 +341,131 @@ class AppStore extends ChangeNotifier {
     updateAdherence();
     _saveAll();
     notifyListeners();
+  }
+
+  // MARK: - Doctors (DataStore.swift:1181-1214)
+
+  /// `bookAppointment`: moves the slot from open to booked, adds the appointment (date = now,
+  /// as in Swift, whatever date the booking sheet showed) and a notification.
+  /// The appointment keeps a copy of the doctor as he was before the slot moved (struct copy).
+  void bookAppointment({
+    required Doctor doctor,
+    required String slot,
+    required String reason,
+    String patientName = 'Ayush',
+  }) {
+    final snapshot = doctor.copy();
+    final idx = doctors.indexWhere((d) => d.id == doctor.id);
+    if (idx >= 0) {
+      doctors[idx].availableSlots.removeWhere((s) => s == slot);
+      if (!doctors[idx].filledSlots.contains(slot)) {
+        doctors[idx].filledSlots.add(slot);
+      }
+    }
+    final prefix = doctor.specialty.length < 4
+        ? doctor.specialty
+        : doctor.specialty.substring(0, 4);
+    final token = 'TOKEN-#${prefix.toUpperCase()}-${12 + _random.nextInt(37)}'; // Int.random(in: 12...48)
+    appointments.insert(
+      0,
+      DoctorAppointment(
+        doctor: snapshot,
+        patientName: patientName,
+        appointmentDate: now,
+        timeSlot: slot,
+        tokenNumber: token,
+        status: AppointmentStatus.confirmed,
+        reasonForVisit: reason.isEmpty ? 'Specialist Consultation' : reason,
+        isVirtual: false,
+      ),
+    );
+    notifications.insert(
+      0,
+      AppNotification(
+        title: 'Appointment Booked: ${doctor.name}',
+        message:
+            'Slot $slot confirmed. Token #$token. Please report to ${doctor.roomNumber}, ${doctor.hospital}.',
+        type: NotificationType.doctorAppointment,
+        timestamp: now,
+        relatedDoctorId: doctor.id,
+      ),
+    );
+    unreadNotificationsCount += 1;
+    Haptics.success();
+    _write(kDoctors, doctors);
+    _write(kAppointments, appointments);
+    _write(kNotifications, notifications);
+    notifyListeners();
+  }
+
+  // MARK: - Medical Vault (inserts at the top, as the Swift views do)
+
+  void addMedicalDocument(MedicalDocument doc) {
+    medicalDocuments.insert(0, doc);
+    Haptics.success();
+    _write(kMedicalDocuments, medicalDocuments);
+    notifyListeners();
+  }
+
+  /// `generateDoctorShiftSummary` (DataStore.swift:532-591) with the over-claiming lines softened
+  /// (your Q6 decision). Changes: "Verification: Encrypted & Patient-Authorized" -> "Source: ..."; the
+  /// hard-coded "Chronic Conditions: Hypertension, Dust Allergy" line is removed; "VERIFIED MEDICAL
+  /// VAULT RECORDS" -> "MEDICAL VAULT RECORDS"; "Verified by MediRoutine Biotech" -> "Generated by ...".
+  String generateDoctorShiftSummary() {
+    final generated = DateFormat.yMMMd().add_jm().format(now);
+    final b = StringBuffer()
+      ..writeln('==================================================')
+      ..writeln('🏥 MEDIROUTINE HEALTH SUMMARY FOR YOUR DOCTOR')
+      ..writeln('Generated: $generated')
+      ..writeln('Source: Data you entered in the MediRoutine app')
+      ..writeln('==================================================')
+      ..writeln()
+      ..writeln('👤 PATIENT BIODATA')
+      ..writeln('• Name: $userName')
+      ..writeln('• Blood Group: $userBloodGroup')
+      ..writeln('• Email: $userEmail')
+      ..writeln('• Known Drug Allergies: $userAllergies')
+      ..writeln('• Emergency Notes: $emergencyNotes')
+      ..writeln()
+      ..writeln('--------------------------------------------------')
+      ..write('💊 CURRENT ACTIVE REGIMEN & PREVENTIVE DOSAGES');
+    for (final med in medicines) {
+      final form =
+          med.form.value[0].toUpperCase() + med.form.value.substring(1);
+      b.write(
+        '\n• ${med.name} ${med.dosage} ($form)\n  Directions: ${med.instructions} | Timing: ${med.timing.value}\n'
+        '  Batch: ${med.batchNumber} | ${med.expiryStatusString(now)}',
+      );
+    }
+    b
+      ..write('\n\n--------------------------------------------------\n')
+      ..write('🩺 LATEST VITALS RECORDED');
+    for (final type in VitalType.values) {
+      final rec = latestVital(type);
+      if (rec != null) {
+        b.write(
+          '\n• ${type.value}: ${rec.displayValue} ${type.unit} (${rec.status})',
+        );
+      }
+    }
+    b.write(
+      '\n\n--------------------------------------------------\n📑 MEDICAL VAULT RECORDS',
+    );
+    for (final doc in medicalDocuments) {
+      b.write(
+        '\n• [${doc.category.value}] ${doc.title} (${doc.formattedDate}) - ${doc.doctorOrLabName}\n  Summary: ${doc.summary}',
+      );
+    }
+    b.write(
+      '\n\n--------------------------------------------------\n🚨 EMERGENCY CONTACTS',
+    );
+    for (final c in emergencyContacts) {
+      b.write('\n• ${c.name} (${c.relationship}): ${c.phone}');
+    }
+    b.write(
+      '\n\n==================================================\nEnd of summary • Generated by MediRoutine from data entered in the app\n',
+    );
+    return b.toString();
   }
 
   // MARK: - Notification Center actions (Views/NotificationCenterView.swift)
@@ -365,17 +533,20 @@ class AppStore extends ChangeNotifier {
       stockCount: 30,
       refillThreshold: 5,
       expiryDate: addMonths(now, 12),
-      batchNumber: 'MR-${1000 + _random.nextInt(9000)}', // Int.random(in: 1000...9999)
+      batchNumber:
+          'MR-${1000 + _random.nextInt(9000)}', // Int.random(in: 1000...9999)
     );
     medicines.add(med);
 
-    todaySchedule.add(ScheduledDose(
-      medicineId: med.id,
-      medicineName: '$name $dosage',
-      doseDescription: '$quantity ${form.value} • ${timing.value}',
-      scheduledTime: time,
-      assignedMemberName: memberName,
-    ));
+    todaySchedule.add(
+      ScheduledDose(
+        medicineId: med.id,
+        medicineName: '$name $dosage',
+        doseDescription: '$quantity ${form.value} • ${timing.value}',
+        scheduledTime: time,
+        assignedMemberName: memberName,
+      ),
+    );
     todaySchedule.sort((a, b) => a.scheduledTime.compareTo(b.scheduledTime));
 
     for (final member in familyMembers) {
@@ -398,13 +569,18 @@ class AppStore extends ChangeNotifier {
 
   /// `addLowStockNotification` (DataStore.swift:366-377).
   void _addLowStockNotification(Medicine medicine) {
-    final exists = notifications.any((n) => n.relatedMedicineId == medicine.id && n.type == NotificationType.lowStock);
+    final exists = notifications.any(
+      (n) =>
+          n.relatedMedicineId == medicine.id &&
+          n.type == NotificationType.lowStock,
+    );
     if (exists) return;
     notifications.insert(
       0,
       AppNotification(
         title: 'Low Stock: ${medicine.name}',
-        message: 'Only ${medicine.stockCount} pills left! Tap 1-Tap Quick Refill to replenish stock.',
+        message:
+            'Only ${medicine.stockCount} pills left! Tap 1-Tap Quick Refill to replenish stock.',
         type: NotificationType.lowStock,
         timestamp: now,
         relatedMedicineId: medicine.id,
@@ -425,7 +601,9 @@ class AppStore extends ChangeNotifier {
     final taken = todaySchedule.where((d) => d.isTaken).length;
     final total = todaySchedule.length;
     final todayShort = DateFormat('EEE').format(now);
-    var index = adherenceStats.indexWhere((s) => s.dayShort == todayShort || s.dayShort == 'Today');
+    var index = adherenceStats.indexWhere(
+      (s) => s.dayShort == todayShort || s.dayShort == 'Today',
+    );
     if (index < 0) index = adherenceStats.length - 1;
     if (index < 0) return;
     adherenceStats[index].takenCount = taken;

@@ -16,7 +16,10 @@ enum DocumentCategory {
   final String value;
 
   static DocumentCategory fromValue(Object? v) =>
-      DocumentCategory.values.firstWhere((e) => e.value == v, orElse: () => DocumentCategory.prescription);
+      DocumentCategory.values.firstWhere(
+        (e) => e.value == v,
+        orElse: () => DocumentCategory.prescription,
+      );
 }
 
 /// `struct MedicalDocument` (Models.swift:308-328).
@@ -35,10 +38,10 @@ class MedicalDocument {
     this.rawClinicalReportText = '',
     this.fileName,
     this.fileSizeString = '1.4 MB',
-  })  : id = id ?? newId(),
-        date = date ?? DateTime.now(),
-        tags = tags ?? [],
-        keyMetrics = keyMetrics ?? {};
+  }) : id = id ?? newId(),
+       date = date ?? DateTime.now(),
+       tags = tags ?? [],
+       keyMetrics = keyMetrics ?? {};
 
   final String id;
   String title;
@@ -59,34 +62,34 @@ class MedicalDocument {
   String get formattedDate => DateFormat('dd MMM yyyy').format(date);
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'title': title,
-        'category': category.value,
-        'doctorOrLabName': doctorOrLabName,
-        'date': date.toIso8601String(),
-        'summary': summary,
-        'patientName': patientName,
-        'tags': tags,
-        'isFlaggedForDoctorShift': isFlaggedForDoctorShift,
-        'keyMetrics': keyMetrics,
-        'rawClinicalReportText': rawClinicalReportText,
-        'fileName': fileName,
-        'fileSizeString': fileSizeString,
-      };
+    'id': id,
+    'title': title,
+    'category': category.value,
+    'doctorOrLabName': doctorOrLabName,
+    'date': date.toIso8601String(),
+    'summary': summary,
+    'patientName': patientName,
+    'tags': tags,
+    'isFlaggedForDoctorShift': isFlaggedForDoctorShift,
+    'keyMetrics': keyMetrics,
+    'rawClinicalReportText': rawClinicalReportText,
+    'fileName': fileName,
+    'fileSizeString': fileSizeString,
+  };
 
   factory MedicalDocument.fromJson(Map<String, dynamic> j) => MedicalDocument(
-        id: j['id'] as String,
-        title: j['title'] as String,
-        category: DocumentCategory.fromValue(j['category']),
-        doctorOrLabName: j['doctorOrLabName'] as String,
-        date: parseDate(j['date']),
-        summary: j['summary'] as String,
-        patientName: j['patientName'] as String,
-        tags: (j['tags'] as List).cast<String>(),
-        isFlaggedForDoctorShift: j['isFlaggedForDoctorShift'] as bool,
-        keyMetrics: (j['keyMetrics'] as Map).cast<String, String>(),
-        rawClinicalReportText: j['rawClinicalReportText'] as String,
-        fileName: j['fileName'] as String?,
-        fileSizeString: j['fileSizeString'] as String,
-      );
+    id: j['id'] as String,
+    title: j['title'] as String,
+    category: DocumentCategory.fromValue(j['category']),
+    doctorOrLabName: j['doctorOrLabName'] as String,
+    date: parseDate(j['date']),
+    summary: j['summary'] as String,
+    patientName: j['patientName'] as String,
+    tags: (j['tags'] as List).cast<String>(),
+    isFlaggedForDoctorShift: j['isFlaggedForDoctorShift'] as bool,
+    keyMetrics: (j['keyMetrics'] as Map).cast<String, String>(),
+    rawClinicalReportText: j['rawClinicalReportText'] as String,
+    fileName: j['fileName'] as String?,
+    fileSizeString: j['fileSizeString'] as String,
+  );
 }

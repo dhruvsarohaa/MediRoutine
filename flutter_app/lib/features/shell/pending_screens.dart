@@ -8,7 +8,13 @@ import '../profile/preferences_card.dart';
 
 /// Honest placeholder for a tab whose screen is ported in a later slice.
 class PendingTab extends StatelessWidget {
-  const PendingTab({super.key, required this.title, required this.icon, required this.slice, required this.swiftFile});
+  const PendingTab({
+    super.key,
+    required this.title,
+    required this.icon,
+    required this.slice,
+    required this.swiftFile,
+  });
 
   final String title;
   final IconData icon;
@@ -27,12 +33,26 @@ class PendingTab extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon, size: 48, color: AppColors.primaryRed.withValues(alpha: 0.8)),
+                Icon(
+                  icon,
+                  size: 48,
+                  color: AppColors.primaryRed.withValues(alpha: 0.8),
+                ),
                 const SizedBox(height: 16),
-                Text(title, style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: p.text)),
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold,
+                    color: p.text,
+                  ),
+                ),
                 const SizedBox(height: 8),
-                Text('Being ported in slice $slice\n($swiftFile)',
-                    textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: p.secondary)),
+                Text(
+                  'Being ported in slice $slice\n($swiftFile)',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 14, color: p.secondary),
+                ),
               ],
             ),
           ),
@@ -58,12 +78,21 @@ class ProfilePendingTab extends StatelessWidget {
           children: [
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Text('Profile', style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: p.text)),
+              child: Text(
+                'Profile',
+                style: TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.bold,
+                  color: p.text,
+                ),
+              ),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
-              child: Text('Full Profile (telemetry, account & care) is ported in slice S7.',
-                  style: TextStyle(fontSize: 13, color: p.secondary)),
+              child: Text(
+                'Full Profile (telemetry, account & care) is ported in slice S7.',
+                style: TextStyle(fontSize: 13, color: p.secondary),
+              ),
             ),
             const PreferencesCard(),
             const SizedBox(height: 24),
@@ -72,17 +101,31 @@ class ProfilePendingTab extends StatelessWidget {
               // Own Material so the tile's background and ink are not hidden by the ColoredBox above.
               child: Material(
                 color: p.card,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(18),
+                ),
                 clipBehavior: Clip.antiAlias,
                 child: ListTile(
                   key: const Key('dev-backend-check'),
-                  leading: const Icon(Icons.dns_outlined, color: AppColors.cyberCyan),
-                  title: Text('Developer: backend check', style: TextStyle(color: p.text)),
-                  subtitle: Text('Not in the iOS app; Phase 3 test screen', style: TextStyle(color: p.secondary)),
+                  leading: const Icon(
+                    Icons.dns_outlined,
+                    color: AppColors.cyberCyan,
+                  ),
+                  title: Text(
+                    'Developer: backend check',
+                    style: TextStyle(color: p.text),
+                  ),
+                  subtitle: Text(
+                    'Not in the iOS app; Phase 3 test screen',
+                    style: TextStyle(color: p.secondary),
+                  ),
                   trailing: Icon(Icons.chevron_right, color: p.secondary),
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                    builder: (_) => HealthCheckScreen(api: context.read<ApiClient>()),
-                  )),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) =>
+                          HealthCheckScreen(api: context.read<ApiClient>()),
+                    ),
+                  ),
                 ),
               ),
             ),

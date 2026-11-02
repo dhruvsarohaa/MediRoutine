@@ -37,26 +37,26 @@ class ScheduledDose {
   String get timeString => DateFormat('hh:mm a').format(scheduledTime);
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'medicineId': medicineId,
-        'medicineName': medicineName,
-        'doseDescription': doseDescription,
-        'scheduledTime': scheduledTime.toIso8601String(),
-        'isTaken': isTaken,
-        'takenAt': takenAt?.toIso8601String(),
-        'assignedMemberName': assignedMemberName,
-        'assignedMemberId': assignedMemberId,
-      };
+    'id': id,
+    'medicineId': medicineId,
+    'medicineName': medicineName,
+    'doseDescription': doseDescription,
+    'scheduledTime': scheduledTime.toIso8601String(),
+    'isTaken': isTaken,
+    'takenAt': takenAt?.toIso8601String(),
+    'assignedMemberName': assignedMemberName,
+    'assignedMemberId': assignedMemberId,
+  };
 
   factory ScheduledDose.fromJson(Map<String, dynamic> j) => ScheduledDose(
-        id: j['id'] as String,
-        medicineId: j['medicineId'] as String,
-        medicineName: j['medicineName'] as String,
-        doseDescription: j['doseDescription'] as String,
-        scheduledTime: parseDate(j['scheduledTime'])!,
-        isTaken: j['isTaken'] as bool,
-        takenAt: parseDate(j['takenAt']),
-        assignedMemberName: j['assignedMemberName'] as String,
-        assignedMemberId: j['assignedMemberId'] as String?,
-      );
+    id: j['id'] as String,
+    medicineId: j['medicineId'] as String,
+    medicineName: j['medicineName'] as String,
+    doseDescription: j['doseDescription'] as String,
+    scheduledTime: parseDate(j['scheduledTime'])!,
+    isTaken: j['isTaken'] as bool,
+    takenAt: parseDate(j['takenAt']),
+    assignedMemberName: j['assignedMemberName'] as String,
+    assignedMemberId: j['assignedMemberId'] as String?,
+  );
 }

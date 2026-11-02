@@ -34,7 +34,8 @@ class EcgHeartbeat extends StatefulWidget {
   static double cardiacDeflection(double u) {
     var p = u % 1.0;
     if (p < 0) p += 1.0;
-    double g(double a, double c, double w) => a * math.exp(-math.pow((p - c) / w, 2));
+    double g(double a, double c, double w) =>
+        a * math.exp(-math.pow((p - c) / w, 2));
     final pWave = g(0.16, 0.18, 0.038);
     final qWave = g(-0.12, 0.33, 0.014);
     final rPeak = g(0.96, 0.37, 0.016);
@@ -48,7 +49,8 @@ class EcgHeartbeat extends StatefulWidget {
   State<EcgHeartbeat> createState() => _EcgHeartbeatState();
 }
 
-class _EcgHeartbeatState extends State<EcgHeartbeat> with SingleTickerProviderStateMixin {
+class _EcgHeartbeatState extends State<EcgHeartbeat>
+    with SingleTickerProviderStateMixin {
   late final Ticker _ticker;
   Duration _elapsed = Duration.zero;
   Duration _lastPaint = Duration.zero;
@@ -132,7 +134,11 @@ class _EcgPainter extends CustomPainter {
       ..color = color.withValues(alpha: 0.15)
       ..strokeWidth = 0.75;
     for (double x = 0; x < size.width; x += 8) {
-      canvas.drawLine(Offset(x, midY), Offset(math.min(x + 4, size.width), midY), base);
+      canvas.drawLine(
+        Offset(x, midY),
+        Offset(math.min(x + 4, size.width), midY),
+        base,
+      );
     }
 
     // 2. Trace (:338-360)
@@ -144,7 +150,10 @@ class _EcgPainter extends CustomPainter {
     var first = true;
     for (double x = 0; x <= size.width; x += 3) {
       final u = (x / size.width) * cyclesVisible - phase;
-      final pt = Offset(x, midY - EcgHeartbeat.cardiacDeflection(u) * amplitude);
+      final pt = Offset(
+        x,
+        midY - EcgHeartbeat.cardiacDeflection(u) * amplitude,
+      );
       if (first) {
         path.moveTo(pt.dx, pt.dy);
         first = false;
@@ -168,12 +177,14 @@ class _EcgPainter extends CustomPainter {
     canvas.drawPath(
       path,
       Paint()
-        ..shader = LinearGradient(colors: [
-          color.withValues(alpha: 0.35),
-          color.withValues(alpha: 0.85),
-          color,
-          color.withValues(alpha: 0.95),
-        ]).createShader(Rect.fromLTWH(0, 0, size.width, size.height))
+        ..shader = LinearGradient(
+          colors: [
+            color.withValues(alpha: 0.35),
+            color.withValues(alpha: 0.85),
+            color,
+            color.withValues(alpha: 0.95),
+          ],
+        ).createShader(Rect.fromLTWH(0, 0, size.width, size.height))
         ..style = PaintingStyle.stroke
         ..strokeWidth = lineWidth
         ..strokeCap = StrokeCap.round
@@ -182,12 +193,19 @@ class _EcgPainter extends CustomPainter {
 
     // 3. Lead dot (:386-412)
     if (showGlowHead) {
-      canvas.drawCircle(head, 5, Paint()..color = color.withValues(alpha: 0.35));
+      canvas.drawCircle(
+        head,
+        5,
+        Paint()..color = color.withValues(alpha: 0.35),
+      );
       canvas.drawCircle(head, 2, Paint()..color = Colors.white);
     }
   }
 
   @override
   bool shouldRepaint(_EcgPainter old) =>
-      old.seconds != seconds || old.color != color || old.bpm != bpm || old.showGrid != showGrid;
+      old.seconds != seconds ||
+      old.color != color ||
+      old.bpm != bpm ||
+      old.showGrid != showGrid;
 }

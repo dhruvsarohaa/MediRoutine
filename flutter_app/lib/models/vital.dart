@@ -16,8 +16,10 @@ enum VitalType {
   final String value;
   final String unit;
 
-  static VitalType fromValue(Object? v) =>
-      VitalType.values.firstWhere((e) => e.value == v, orElse: () => VitalType.heartRate);
+  static VitalType fromValue(Object? v) => VitalType.values.firstWhere(
+    (e) => e.value == v,
+    orElse: () => VitalType.heartRate,
+  );
 }
 
 /// `struct VitalRecord` (Models.swift:411-467). Ported now because `FamilyMember.vitals`
@@ -31,8 +33,8 @@ class VitalRecord {
     DateTime? date,
     this.status = 'Normal',
     this.notes = '',
-  })  : id = id ?? newId(),
-        date = date ?? DateTime.now();
+  }) : id = id ?? newId(),
+       date = date ?? DateTime.now();
 
   final String id;
   VitalType type;
@@ -42,23 +44,43 @@ class VitalRecord {
   String status;
   String notes;
 
+  /// `displayValue` (Models.swift:420-436).
+  String get displayValue {
+    String fixed(int d) => value.toStringAsFixed(d);
+    switch (type) {
+      case VitalType.bloodPressure:
+        return secondaryValue != null
+            ? '${value.toInt()}/${secondaryValue!.toInt()}'
+            : '${value.toInt()}';
+      case VitalType.temperature:
+      case VitalType.sleep:
+        return fixed(1);
+      case VitalType.heartRate:
+      case VitalType.steps:
+        return '${value.toInt()}';
+      case VitalType.bloodSugar:
+      case VitalType.weight:
+        return fixed(0);
+    }
+  }
+
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'type': type.value,
-        'value': value,
-        'secondaryValue': secondaryValue,
-        'date': date.toIso8601String(),
-        'status': status,
-        'notes': notes,
-      };
+    'id': id,
+    'type': type.value,
+    'value': value,
+    'secondaryValue': secondaryValue,
+    'date': date.toIso8601String(),
+    'status': status,
+    'notes': notes,
+  };
 
   factory VitalRecord.fromJson(Map<String, dynamic> j) => VitalRecord(
-        id: j['id'] as String,
-        type: VitalType.fromValue(j['type']),
-        value: (j['value'] as num).toDouble(),
-        secondaryValue: (j['secondaryValue'] as num?)?.toDouble(),
-        date: parseDate(j['date']),
-        status: j['status'] as String,
-        notes: j['notes'] as String,
-      );
+    id: j['id'] as String,
+    type: VitalType.fromValue(j['type']),
+    value: (j['value'] as num).toDouble(),
+    secondaryValue: (j['secondaryValue'] as num?)?.toDouble(),
+    date: parseDate(j['date']),
+    status: j['status'] as String,
+    notes: j['notes'] as String,
+  );
 }

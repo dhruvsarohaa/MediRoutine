@@ -21,7 +21,8 @@ const Map<AppLanguage, Map<String, String>> kTranslations = {
     "Never miss a dose": "कभी कोई खुराक न भूलें",
     "Add Medicine": "दवा जोड़ें",
     "+ Add Medicine": "+ दवा जोड़ें",
-    "Set custom reminder for any medicine.": "किसी भी दवा के लिए रिमाइंडर सेट करें।",
+    "Set custom reminder for any medicine.":
+        "किसी भी दवा के लिए रिमाइंडर सेट करें।",
     "Family Members": "परिवार के सदस्य",
     "Connect. Care. Together.": "जुड़ें। देखभाल करें। साथ रहें।",
     "All good! No critical alerts.": "सब ठीक है! कोई गंभीर सूचना नहीं।",
@@ -30,7 +31,8 @@ const Map<AppLanguage, Map<String, String>> kTranslations = {
     "Medicine Adherence": "दवा अनुपालन",
     "Medicine Taken": "ली गई दवाएं",
     "Health Insights": "स्वास्थ्य विश्लेषण",
-    "Great job! You are consistent with your medicines.": "शानदार! आप अपनी दवाओं के प्रति नियमित हैं।",
+    "Great job! You are consistent with your medicines.":
+        "शानदार! आप अपनी दवाओं के प्रति नियमित हैं।",
     "Emergency Help": "आपातकालीन सहायता",
     "When every second counts": "जब हर सेकंड महत्वपूर्ण हो",
     "Tap for immediate help": "तत्काल मदद के लिए टैप करें",

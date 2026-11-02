@@ -14,14 +14,27 @@ int calendarDaysBetween(DateTime from, DateTime to) {
 /// month (Jan 31 + 1 month = Feb 28/29), unlike `DateTime(y, m + n, d)` which rolls over.
 DateTime addMonths(DateTime d, int months) {
   final monthIndex = d.month - 1 + months;
-  final year = d.year + (monthIndex ~/ 12) - (monthIndex < 0 && monthIndex % 12 != 0 ? 1 : 0);
+  final year =
+      d.year +
+      (monthIndex ~/ 12) -
+      (monthIndex < 0 && monthIndex % 12 != 0 ? 1 : 0);
   final month = monthIndex % 12 + 1;
   final lastDay = DateTime(year, month + 1, 0).day;
-  return DateTime(year, month, d.day > lastDay ? lastDay : d.day, d.hour, d.minute, d.second,
-      d.millisecond, d.microsecond);
+  return DateTime(
+    year,
+    month,
+    d.day > lastDay ? lastDay : d.day,
+    d.hour,
+    d.minute,
+    d.second,
+    d.millisecond,
+    d.microsecond,
+  );
 }
 
 /// Today's date at [hour]:[minute], like `Calendar.date(bySettingHour:minute:second:of:)`.
-DateTime atTimeOn(DateTime day, int hour, int minute) => DateTime(day.year, day.month, day.day, hour, minute);
+DateTime atTimeOn(DateTime day, int hour, int minute) =>
+    DateTime(day.year, day.month, day.day, hour, minute);
 
-DateTime? parseDate(Object? value) => value is String ? DateTime.tryParse(value) : null;
+DateTime? parseDate(Object? value) =>
+    value is String ? DateTime.tryParse(value) : null;

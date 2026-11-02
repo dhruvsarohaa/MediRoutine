@@ -22,7 +22,8 @@ class HeartbeatCard extends StatefulWidget {
   State<HeartbeatCard> createState() => _HeartbeatCardState();
 }
 
-class _HeartbeatCardState extends State<HeartbeatCard> with SingleTickerProviderStateMixin {
+class _HeartbeatCardState extends State<HeartbeatCard>
+    with SingleTickerProviderStateMixin {
   AnimationController? _beat;
   bool _synced = false;
   bool _tapPulse = false;
@@ -46,7 +47,10 @@ class _HeartbeatCardState extends State<HeartbeatCard> with SingleTickerProvider
     _beatBpm = bpm;
     final interval = math.max(60.0 / bpm, 0.75);
     _beat?.dispose();
-    _beat = AnimationController(vsync: this, duration: Duration(milliseconds: (interval * 1000).round()))..repeat();
+    _beat = AnimationController(
+      vsync: this,
+      duration: Duration(milliseconds: (interval * 1000).round()),
+    )..repeat();
   }
 
   void _tactilePulse() {
@@ -87,7 +91,12 @@ class _HeartbeatCardState extends State<HeartbeatCard> with SingleTickerProvider
         },
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: liquidGlassDecoration(radius: 14, accent: AppColors.primaryRed.withValues(alpha: 0.4), elevation: 3, dark: p.isDark),
+          decoration: liquidGlassDecoration(
+            radius: 14,
+            accent: AppColors.primaryRed.withValues(alpha: 0.4),
+            elevation: 3,
+            dark: p.isDark,
+          ),
           child: Row(
             children: [
               // 1. Heart with halo and ripple
@@ -117,7 +126,12 @@ class _HeartbeatCardState extends State<HeartbeatCard> with SingleTickerProvider
                               height: 32,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                border: Border.all(color: AppColors.primaryRed.withValues(alpha: rippleOpacity), width: 1.5),
+                                border: Border.all(
+                                  color: AppColors.primaryRed.withValues(
+                                    alpha: rippleOpacity,
+                                  ),
+                                  width: 1.5,
+                                ),
                               ),
                             ),
                           ),
@@ -128,13 +142,23 @@ class _HeartbeatCardState extends State<HeartbeatCard> with SingleTickerProvider
                               height: 34,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                gradient: RadialGradient(colors: [
-                                  AppColors.primaryRed.withValues(alpha: 0.35),
-                                  AppColors.primaryRed.withValues(alpha: 0.08),
-                                  Colors.transparent,
-                                ]),
+                                gradient: RadialGradient(
+                                  colors: [
+                                    AppColors.primaryRed.withValues(
+                                      alpha: 0.35,
+                                    ),
+                                    AppColors.primaryRed.withValues(
+                                      alpha: 0.08,
+                                    ),
+                                    Colors.transparent,
+                                  ],
+                                ),
                               ),
-                              child: const Icon(Icons.favorite, size: 17, color: AppColors.primaryRed),
+                              child: const Icon(
+                                Icons.favorite,
+                                size: 17,
+                                color: AppColors.primaryRed,
+                              ),
                             ),
                           ),
                         ],
@@ -153,9 +177,19 @@ class _HeartbeatCardState extends State<HeartbeatCard> with SingleTickerProvider
                     crossAxisAlignment: CrossAxisAlignment.baseline,
                     textBaseline: TextBaseline.alphabetic,
                     children: [
-                      Text('${bpm.toInt()}', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: p.text)),
+                      Text(
+                        '${bpm.toInt()}',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          color: p.text,
+                        ),
+                      ),
                       const SizedBox(width: 3),
-                      Text('BPM', style: mono(10, FontWeight.bold, AppColors.primaryRed)),
+                      Text(
+                        'BPM',
+                        style: mono(10, FontWeight.bold, AppColors.primaryRed),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 2),
@@ -164,12 +198,19 @@ class _HeartbeatCardState extends State<HeartbeatCard> with SingleTickerProvider
                       Container(
                         width: 5,
                         height: 5,
-                        decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.neonGreen),
+                        decoration: const BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: AppColors.neonGreen,
+                        ),
                       ),
                       const SizedBox(width: 3),
                       Text(
                         _synced ? 'Pulse Synced' : 'Sinus Rhythm',
-                        style: TextStyle(fontSize: 9, fontWeight: FontWeight.w600, color: _synced ? AppColors.primaryRed : p.secondary),
+                        style: TextStyle(
+                          fontSize: 9,
+                          fontWeight: FontWeight.w600,
+                          color: _synced ? AppColors.primaryRed : p.secondary,
+                        ),
                       ),
                     ],
                   ),
@@ -182,11 +223,22 @@ class _HeartbeatCardState extends State<HeartbeatCard> with SingleTickerProvider
                   height: 28,
                   padding: const EdgeInsets.symmetric(horizontal: 4),
                   decoration: BoxDecoration(
-                    color: p.isDark ? Colors.black.withValues(alpha: 0.35) : const Color(0xFFF0F3FA),
+                    color: p.isDark
+                        ? Colors.black.withValues(alpha: 0.35)
+                        : const Color(0xFFF0F3FA),
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: AppColors.primaryRed.withValues(alpha: 0.18), width: 0.8),
+                    border: Border.all(
+                      color: AppColors.primaryRed.withValues(alpha: 0.18),
+                      width: 0.8,
+                    ),
                   ),
-                  child: EcgHeartbeat(lineWidth: 1.8, height: 24, bpm: bpm, showGrid: true, animate: animate),
+                  child: EcgHeartbeat(
+                    lineWidth: 1.8,
+                    height: 24,
+                    bpm: bpm,
+                    showGrid: true,
+                    animate: animate,
+                  ),
                 ),
               ),
               const SizedBox(width: 9),
@@ -198,24 +250,45 @@ class _HeartbeatCardState extends State<HeartbeatCard> with SingleTickerProvider
                   widget.onScan();
                 },
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.primaryRed.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(100),
-                    border: Border.all(color: AppColors.primaryRed.withValues(alpha: 0.25), width: 0.8),
+                    border: Border.all(
+                      color: AppColors.primaryRed.withValues(alpha: 0.25),
+                      width: 0.8,
+                    ),
                   ),
                   child: const Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.sensors, size: 11, color: AppColors.primaryRed),
+                      Icon(
+                        Icons.sensors,
+                        size: 11,
+                        color: AppColors.primaryRed,
+                      ),
                       SizedBox(width: 3),
-                      Text('Scan', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.primaryRed)),
+                      Text(
+                        'Scan',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.primaryRed,
+                        ),
+                      ),
                     ],
                   ),
                 ),
               ),
               const SizedBox(width: 6),
-              Icon(Icons.chevron_right, size: 14, color: p.secondary.withValues(alpha: 0.8)),
+              Icon(
+                Icons.chevron_right,
+                size: 14,
+                color: p.secondary.withValues(alpha: 0.8),
+              ),
             ],
           ),
         ),

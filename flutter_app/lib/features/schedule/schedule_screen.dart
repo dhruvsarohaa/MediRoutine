@@ -18,7 +18,16 @@ class ScheduleScreen extends StatefulWidget {
 }
 
 class _ScheduleScreenState extends State<ScheduleScreen> {
-  static const days = ['Today', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']; // :9
+  static const days = [
+    'Today',
+    'Mon',
+    'Tue',
+    'Wed',
+    'Thu',
+    'Fri',
+    'Sat',
+    'Sun',
+  ]; // :9
 
   int _selectedDayIndex = 0;
   String _selectedMember = 'All';
@@ -36,15 +45,19 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
   /// this header; "Mon" means today+0, "Tue" today+1, … regardless of the real weekday.
   String _formattedSelectedDate(DateTime now) {
     final offset = _selectedDayIndex == 0 ? 0 : _selectedDayIndex - 1;
-    return DateFormat('EEE, d MMM yyyy').format(now.add(Duration(days: offset)));
+    return DateFormat('EEE, d MMM yyyy')
+        .format(now.add(Duration(days: offset)));
   }
 
   /// `filteredSchedule` (:21-29).
   List<ScheduledDose> _filtered(AppStore store) {
     final q = _search.text.toLowerCase();
     return store.todaySchedule.where((dose) {
-      final matchesMember = _selectedMember == 'All' || dose.assignedMemberName == _selectedMember;
-      final matchesSearch = q.isEmpty ||
+      final matchesMember =
+          _selectedMember == 'All' ||
+          dose.assignedMemberName == _selectedMember;
+      final matchesSearch =
+          q.isEmpty ||
           dose.medicineName.toLowerCase().contains(q) ||
           dose.doseDescription.toLowerCase().contains(q);
       return matchesMember && matchesSearch;
@@ -54,7 +67,9 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
   void _comingLater(String what, String slice) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text('$what arrives in slice $slice of the port.')));
+      ..showSnackBar(
+        SnackBar(content: Text('$what arrives in slice $slice of the port.')),
+      );
   }
 
   @override
@@ -94,18 +109,26 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                               dose: dose,
                               medicine: store.medicineById(dose.medicineId),
                               onToggle: () => store.toggleDoseTaken(dose.id),
-                              onRefill: () => store.refillMedicine(dose.medicineId, amount: 30),
-                              onDelete: () => store.deleteMedicine(dose.medicineId),
+                              onRefill: () => store.refillMedicine(
+                                dose.medicineId,
+                                amount: 30,
+                              ),
+                              onDelete: () =>
+                                  store.deleteMedicine(dose.medicineId),
                             ),
                           ],
                         ],
                       ),
               ),
               const SizedBox(height: 20),
-              _ReminderPromoCard(title: store.tr('Set custom reminder for any medicine.')),
+              _ReminderPromoCard(
+                title: store.tr('Set custom reminder for any medicine.'),
+              ),
               const SizedBox(height: 24),
               _addMedicineButton(store),
-              const SizedBox(height: 120), // room for the dock (MedicineScheduleView:290-291)
+              const SizedBox(
+                height: 120,
+              ), // room for the dock (MedicineScheduleView:290-291)
             ],
           ),
         ),
@@ -130,8 +153,15 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Flexible(
-                      child: Text(store.tr('Medicine Schedule'),
-                          style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: _p.text, height: 1.15)),
+                      child: Text(
+                        store.tr('Medicine Schedule'),
+                        style: TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.bold,
+                          color: _p.text,
+                          height: 1.15,
+                        ),
+                      ),
                     ),
                     const SizedBox(width: 8),
                     Container(
@@ -140,14 +170,22 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                       decoration: const BoxDecoration(
                         shape: BoxShape.circle,
                         color: AppColors.cyberCyan,
-                        boxShadow: [BoxShadow(color: AppColors.cyberCyan, blurRadius: 8)],
+                        boxShadow: [
+                          BoxShadow(color: AppColors.cyberCyan, blurRadius: 8),
+                        ],
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 4),
-                Text(store.tr('Never miss a dose'),
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: _p.secondary)),
+                Text(
+                  store.tr('Never miss a dose'),
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                    color: _p.secondary,
+                  ),
+                ),
               ],
             ),
           ),
@@ -187,24 +225,43 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
           color: _p.card,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: active ? AppColors.cyberCyan : _p.secondary.withValues(alpha: 0.12),
+            color: active
+                ? AppColors.cyberCyan
+                : _p.secondary.withValues(alpha: 0.12),
             width: 1.2,
           ),
-          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 12, offset: const Offset(0, 2))],
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.04),
+              blurRadius: 12,
+              offset: const Offset(0, 2),
+            ),
+          ],
         ),
         child: Row(
           children: [
-            const Icon(Icons.search, size: 20, color: AppColors.cyberCyan, weight: 700),
+            const Icon(
+              Icons.search,
+              size: 20,
+              color: AppColors.cyberCyan,
+              weight: 700,
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: TextField(
                 key: const Key('schedule-search'),
                 controller: _search,
                 onChanged: (_) => setState(() {}),
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: _p.text),
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w500,
+                  color: _p.text,
+                ),
                 decoration: InputDecoration(
                   hintText: 'Search medicine, dosage or condition...',
-                  hintStyle: TextStyle(color: _p.secondary.withValues(alpha: 0.5)),
+                  hintStyle: TextStyle(
+                    color: _p.secondary.withValues(alpha: 0.5),
+                  ),
                   border: InputBorder.none,
                   isDense: true,
                   contentPadding: const EdgeInsets.symmetric(vertical: 12),
@@ -240,12 +297,19 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
               },
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 250),
-                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 10,
+                ),
                 decoration: BoxDecoration(
-                  color: _selectedDayIndex == i ? AppColors.primaryRed : _p.card,
+                  color: _selectedDayIndex == i
+                      ? AppColors.primaryRed
+                      : _p.card,
                   borderRadius: BorderRadius.circular(100),
                   border: Border.all(
-                    color: _selectedDayIndex == i ? Colors.transparent : _p.secondary.withValues(alpha: 0.15),
+                    color: _selectedDayIndex == i
+                        ? Colors.transparent
+                        : _p.secondary.withValues(alpha: 0.15),
                   ),
                   boxShadow: [
                     BoxShadow(
@@ -302,9 +366,13 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
-          color: selected ? AppColors.cyberCyan.withValues(alpha: 0.2) : _p.secondary.withValues(alpha: 0.1),
+          color: selected
+              ? AppColors.cyberCyan.withValues(alpha: 0.2)
+              : _p.secondary.withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(100),
-          border: Border.all(color: selected ? AppColors.cyberCyan : Colors.transparent),
+          border: Border.all(
+            color: selected ? AppColors.cyberCyan : Colors.transparent,
+          ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -313,7 +381,14 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
               Icon(Icons.account_circle_outlined, size: 14, color: fg),
               const SizedBox(width: 5),
             ],
-            Text(member, style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: fg)),
+            Text(
+              member,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: fg,
+              ),
+            ),
           ],
         ),
       ),
@@ -326,16 +401,27 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Row(
         children: [
-          const Icon(Icons.edit_calendar, size: 18, color: AppColors.primaryRed),
+          const Icon(
+            Icons.edit_calendar,
+            size: 18,
+            color: AppColors.primaryRed,
+          ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               _formattedSelectedDate(store.now),
               key: const Key('schedule-date'),
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: _p.text),
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w900,
+                color: _p.text,
+              ),
             ),
           ),
-          Text('$count scheduled', style: mono(12, FontWeight.bold, _p.secondary)),
+          Text(
+            '$count scheduled',
+            style: mono(12, FontWeight.bold, _p.secondary),
+          ),
         ],
       ),
     );
@@ -354,7 +440,11 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
             gradient: AppColors.heroRedGradient,
             borderRadius: BorderRadius.circular(20),
             boxShadow: [
-              BoxShadow(color: AppColors.primaryRed.withValues(alpha: 0.4), blurRadius: 24, offset: const Offset(0, 6)),
+              BoxShadow(
+                color: AppColors.primaryRed.withValues(alpha: 0.4),
+                blurRadius: 24,
+                offset: const Offset(0, 6),
+              ),
             ],
           ),
           child: Row(
@@ -362,8 +452,14 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
             children: [
               const Icon(Icons.add_circle, size: 22, color: Colors.white),
               const SizedBox(width: 10),
-              Text(store.tr('+ Add Medicine'),
-                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Colors.white)),
+              Text(
+                store.tr('+ Add Medicine'),
+                style: const TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                  color: Colors.white,
+                ),
+              ),
             ],
           ),
         ),
@@ -395,13 +491,23 @@ class _PillButton extends StatelessWidget {
       onTap: onTap,
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: horizontal, vertical: 7),
-        decoration: BoxDecoration(color: color.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(100)),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(100),
+        ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(icon, size: fontSize + 2, color: color),
             const SizedBox(width: 4),
-            Text(label, style: TextStyle(fontSize: fontSize, fontWeight: FontWeight.bold, color: color)),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: fontSize,
+                fontWeight: FontWeight.bold,
+                color: color,
+              ),
+            ),
           ],
         ),
       ),
@@ -420,10 +526,20 @@ class _EmptyState extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 36),
       child: Column(
         children: [
-          Icon(Icons.medication_outlined, size: 40, color: p.secondary.withValues(alpha: 0.5)),
+          Icon(
+            Icons.medication_outlined,
+            size: 40,
+            color: p.secondary.withValues(alpha: 0.5),
+          ),
           const SizedBox(height: 12),
-          Text('No medications match your filter.',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: p.secondary)),
+          Text(
+            'No medications match your filter.',
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w500,
+              color: p.secondary,
+            ),
+          ),
         ],
       ),
     );
@@ -445,24 +561,43 @@ class _ReminderPromoCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: p.promo,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFFBBF24).withValues(alpha: 0.4)),
+        border: Border.all(
+          color: const Color(0xFFFBBF24).withValues(alpha: 0.4),
+        ),
       ),
       child: Row(
         children: [
           const CircleAvatar(
             radius: 24,
             backgroundColor: Color(0xFFFEF3C7),
-            child: Icon(Icons.notification_important, size: 24, color: Color(0xFFD97706)),
+            child: Icon(
+              Icons.notification_important,
+              size: 24,
+              color: Color(0xFFD97706),
+            ),
           ),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: p.text)),
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                    color: p.text,
+                  ),
+                ),
                 const SizedBox(height: 3),
-                Text('Add custom timing, refill alerts and stock warnings',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: p.secondary)),
+                Text(
+                  'Add custom timing, refill alerts and stock warnings',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: p.secondary,
+                  ),
+                ),
               ],
             ),
           ),
