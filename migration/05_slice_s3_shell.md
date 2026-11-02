@@ -20,7 +20,7 @@ Date: 2026-11-02. Committed but **not yet reviewed by you**.
 - **Web:** Hindi renders. Flutter fetched a Noto Sans fallback from `fonts.gstatic.com` at runtime (VERIFIED). Note: web downloads fallback fonts from Google for Indic scripts.
 
 ## Not done / not verified
-- **Phone:** the APK built. The install result was **not confirmed** because the session hit its usage limit. Re-run:
+- **Phone:** APK built and installed (`adb install` → `Success`, VERIFIED). Not launched. To reinstall:
   ```bash
   adb install -r flutter_app/build/app/outputs/flutter-apk/app-debug.apk
   ```

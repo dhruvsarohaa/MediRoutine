@@ -14,7 +14,7 @@
 | 3 Skeleton | `04_flutter_skeleton.md`, `flutter_app/`, `.vscode/` | Analyze clean, 7/7 tests, web ✓ and phone ✓ against the backend (screenshots in `screenshots/flutter/`) |
 | 4 Slice S1 | `05_slice_s1_schedule.md`, `flutter_app/lib/{models,store,features/schedule}` | Analyze clean, 31/31 tests, phone ✓ + web ✓. Fixes Q5 a/b/c in place. **Approved by you** |
 | 5 Slice S2 | `05_slice_s2_add_medicine.md`, `features/schedule/add_medicine_sheet.dart`, `core/widgets/sheet_scaffold.dart` | Analyze clean, 37/37 tests, parity renders. Approved |
-| 5 Slice S3 | `05_slice_s3_shell.md`, `features/{shell,language,profile}`, `core/i18n` | 51 tests, renders, web Hindi ✓. Phone install unconfirmed. **Waiting for your check** |
+| 5 Slice S3 | `05_slice_s3_shell.md`, `features/{shell,language,profile}`, `core/i18n` | 51 tests, renders, web Hindi ✓. Installed on phone (not launched). **Waiting for your check** |
 
 ## Phase 3 decisions
 - **UI imports:** `package:material_ui/material_ui.dart` everywhere. This is the standalone package from the official 3.47 opt-in guidance. There are no `package:flutter/material.dart` imports.
