@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mediroutine/models/app_notification.dart';
+import 'package:mediroutine/models/medicine.dart';
 import 'package:mediroutine/store/app_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -151,5 +152,42 @@ void main() {
     nextDay.toggleDoseTaken(nextDay.todaySchedule[0].id);
     nextDay.checkDayRollover(); // same day: no reset
     expect(nextDay.todaySchedule[0].isTaken, isTrue);
+  });
+
+  test('addMedicine (DataStore.swift:325-364): medicine + one sorted dose, member count +1, persisted', () async {
+    final store = await freshStore();
+    final aaravBefore = store.familyMembers.firstWhere((m) => m.name == 'Aarav').medicationsCount;
+
+    store.addMedicine(
+      name: 'Cetirizine',
+      dosage: '10 mg',
+      form: MedicineForm.syrup,
+      quantity: 2,
+      timing: MealTiming.beforeSleep,
+      time: DateTime(2026, 10, 27, 10, 15),
+      memberName: 'Aarav',
+    );
+
+    final med = store.medicines.last;
+    expect(med.name, 'Cetirizine');
+    expect((med.stockCount, med.refillThreshold, med.quantityPerDose), (30, 5, 2));
+    expect(med.expiryDate, DateTime(2027, 10, 27, 14, 7), reason: '+12 months from now');
+    expect(med.batchNumber, matches(RegExp(r'^MR-[1-9]\d{3}$')));
+
+    final dose = store.todaySchedule.firstWhere((d) => d.medicineId == med.id);
+    expect(dose.medicineName, 'Cetirizine 10 mg');
+    expect(dose.doseDescription, '2 syrup • Before sleep');
+    expect(dose.quantityPerDose(), 2);
+    expect(dose.assignedMemberName, 'Aarav');
+    expect(store.todaySchedule.map((d) => d.timeString).toList(),
+        ['08:00 AM', '10:15 AM', '12:30 PM', '06:00 PM', '09:30 PM'],
+        reason: 'sorted by time');
+
+    expect(store.familyMembers.firstWhere((m) => m.name == 'Aarav').medicationsCount, aaravBefore + 1);
+    expect(store.adherenceStats.firstWhere((s) => s.dayShort == 'Tue').totalCount, 5);
+
+    final reopened = await reopen();
+    expect(reopened.medicines.map((m) => m.name), contains('Cetirizine'));
+    expect(reopened.todaySchedule, hasLength(5));
   });
 }

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
@@ -189,6 +190,58 @@ class AppStore extends ChangeNotifier {
     _saveAll();
     notifyListeners();
   }
+
+  /// `addMedicine` (DataStore.swift:325-364): one medicine plus one daily dose at [time].
+  /// The OS reminder (`scheduleMedicineReminder`, :351-355) is added with notifications in slice S13.
+  void addMedicine({
+    required String name,
+    required String dosage,
+    required MedicineForm form,
+    required int quantity,
+    required MealTiming timing,
+    required DateTime time,
+    required String memberName,
+  }) {
+    final med = Medicine(
+      name: name,
+      dosage: dosage,
+      form: form,
+      quantityPerDose: quantity,
+      timing: timing,
+      assignedMemberName: memberName,
+      stockCount: 30,
+      refillThreshold: 5,
+      expiryDate: addMonths(now, 12),
+      batchNumber: 'MR-${1000 + _random.nextInt(9000)}', // Int.random(in: 1000...9999)
+    );
+    medicines.add(med);
+
+    todaySchedule.add(ScheduledDose(
+      medicineId: med.id,
+      medicineName: '$name $dosage',
+      doseDescription: '$quantity ${form.value} • ${timing.value}',
+      scheduledTime: time,
+      assignedMemberName: memberName,
+    ));
+    todaySchedule.sort((a, b) => a.scheduledTime.compareTo(b.scheduledTime));
+
+    for (final member in familyMembers) {
+      if (member.name == memberName) {
+        member.medicationsCount += 1;
+        break; // firstIndex(where:)
+      }
+    }
+
+    Haptics.success();
+    updateAdherence();
+    _write(kMedicines, medicines);
+    _write(kSchedule, todaySchedule);
+    _write(kFamily, familyMembers);
+    _write(kStats, adherenceStats);
+    notifyListeners();
+  }
+
+  final _random = Random();
 
   /// `addLowStockNotification` (DataStore.swift:366-377).
   void _addLowStockNotification(Medicine medicine) {

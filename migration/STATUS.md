@@ -1,6 +1,6 @@
 # Migration STATUS
 
-**Current phase:** 4 (first slice, S1 Schedule) is built and verified on the phone and web. Waiting for you to tick the parity checklist in `05_slice_s1_schedule.md` §6 and approve, before slice S2 (Add Medicine).
+**Current phase:** 5, slice S2 (Add Medicine) is built and verified (37 tests, renders, web). It's installed on your phone but not launched. S1 was approved. Waiting for your S2 parity check, then S3 (app shell: dock, tabs, splash, language, dark mode).
 **Project root:** `C:\Users\dsaro\Downloads\xcoderzzz-perf-smoothness\xcoderzzz-perf-smoothness\`
 **Branch:** `flutter-port`. `main` = `efa663b` (unmodified original). No remote.
 
@@ -12,7 +12,8 @@
 | 2 Inventory/plan | `02_swift_inventory.md`, `03_port_plan.md` | Done, all questions answered |
 | Setup | `setup_prereqs.md` | VS Code-only workflow, no Android Studio. Toolchain ready |
 | 3 Skeleton | `04_flutter_skeleton.md`, `flutter_app/`, `.vscode/` | Analyze clean, 7/7 tests, web ✓ and phone ✓ against the backend (screenshots in `screenshots/flutter/`) |
-| 4 Slice S1 | `05_slice_s1_schedule.md`, `flutter_app/lib/{models,store,features/schedule}` | Analyze clean, 31/31 tests, phone ✓ + web ✓. Fixes Q5 a/b/c in place. **Waiting for your parity check** |
+| 4 Slice S1 | `05_slice_s1_schedule.md`, `flutter_app/lib/{models,store,features/schedule}` | Analyze clean, 31/31 tests, phone ✓ + web ✓. Fixes Q5 a/b/c in place. **Approved by you** |
+| 5 Slice S2 | `05_slice_s2_add_medicine.md`, `features/schedule/add_medicine_sheet.dart`, `core/widgets/sheet_scaffold.dart` | Analyze clean, 37/37 tests, parity renders. **Waiting for your check** |
 
 ## Phase 3 decisions
 - **UI imports:** `package:material_ui/material_ui.dart` everywhere. This is the standalone package from the official 3.47 opt-in guidance. There are no `package:flutter/material.dart` imports.
@@ -21,6 +22,7 @@
 - **Android network access:** `INTERNET` in the main manifest. Cleartext HTTP in the **debug** manifest only.
 - **Packages so far:** `material_ui`, `http`, `provider`, `shared_preferences`, `intl`, `uuid`. **Assets:** Nunito fonts.
 - S1: Schedule is the home screen until the app shell (S3). The Phase 3 backend-check screen stays in code and tests.
+- S2: the Repeat picker is shown but never saved (exact port of Swift). Visual check uses `test/golden` parity renders at 390×844 with the real fonts.
 - S1: drawn pill/capsule icons (Material has none). Font: bundled **Nunito** (SIL OFL), set app-wide (your choice), as the SF Pro Rounded stand-in.
 
 ## Decisions

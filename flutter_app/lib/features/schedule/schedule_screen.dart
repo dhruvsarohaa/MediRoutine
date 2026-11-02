@@ -6,6 +6,7 @@ import '../../core/platform/haptics.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/scheduled_dose.dart';
 import '../../store/app_store.dart';
+import 'add_medicine_sheet.dart';
 import 'dose_row_card.dart';
 
 /// Schedule tab, ported from `MedicineScheduleView` (Views/MedicineScheduleView.swift).
@@ -343,7 +344,8 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: GestureDetector(
-        onTap: () => _comingLater('Add Medicine', 'S2'),
+        key: const Key('schedule-add-medicine'),
+        onTap: () => showAddMedicineSheet(context),
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 16),
           decoration: BoxDecoration(

@@ -1,0 +1,74 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../theme/app_theme.dart';
+
+/// Presents [builder] like a SwiftUI `.sheet` (large detent): nearly full height, rounded top,
+/// drag-to-dismiss. Shared by every root sheet of `MainTabView`.
+Future<T?> showIosSheet<T>(BuildContext context, WidgetBuilder builder) {
+  return showModalBottomSheet<T>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: AppColors.screenBackgroundLight,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(38))),
+    clipBehavior: Clip.antiAlias,
+    builder: builder,
+  );
+}
+
+/// `NavigationView` + inline `.navigationTitle` + leading toolbar button, as the iOS 26 sheets
+/// in the screenshots show it (glass pill buttons, centred bold title).
+class IosSheetScaffold extends StatelessWidget {
+  const IosSheetScaffold({super.key, required this.title, required this.child, this.leading, this.trailing});
+
+  final String title;
+  final Widget child;
+  final Widget? leading;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        SizedBox(
+          width: double.infinity, // without this the Stack shrinks to the title and the buttons overlap it
+          height: 76,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: Colors.black)),
+              if (leading != null) Positioned(left: 16, child: leading!),
+              if (trailing != null) Positioned(right: 16, child: trailing!),
+            ],
+          ),
+        ),
+        Expanded(child: child),
+      ],
+    );
+  }
+}
+
+/// iOS 26 toolbar button: white glass pill with a soft shadow.
+class SheetPillButton extends StatelessWidget {
+  const SheetPillButton({super.key, required this.label, required this.onTap, this.color = Colors.black});
+
+  final String label;
+  final VoidCallback onTap;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(100),
+          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 12, offset: const Offset(0, 3))],
+        ),
+        child: Text(label, style: TextStyle(fontSize: 17, color: color)),
+      ),
+    );
+  }
+}
