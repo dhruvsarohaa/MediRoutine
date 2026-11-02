@@ -20,6 +20,8 @@ import '../models/medicine.dart';
 import '../models/scheduled_dose.dart';
 import '../models/vital.dart';
 import '../models/wristband.dart';
+import '../models/welfare.dart';
+import 'welfare_seed_data.dart';
 import 'seed_data.dart';
 import 'seed_documents.dart';
 import 'seed_insurance.dart';
@@ -65,6 +67,15 @@ class AppStore extends ChangeNotifier {
   List<HealthInsurancePolicy> insurancePolicies =
       []; // screens: S10 (Insurance)
   int unreadNotificationsCount = 3;
+  final List<GovtHealthScheme> govtSchemes = kSchemeSeed
+      .map((j) => GovtHealthScheme.fromJson(j))
+      .toList();
+  final List<MedicinePriceComparison> medicineSavings = kSavingsSeed
+      .map((j) => MedicinePriceComparison.fromJson(j))
+      .toList();
+  final List<DietMealPlan> dietMealPlans = kMealSeed
+      .map((j) => DietMealPlan.fromJson(j))
+      .toList();
 
   DateTime get now => _clock();
 
@@ -391,6 +402,36 @@ class AppStore extends ChangeNotifier {
   }
 
   // MARK: - Family and emergency contacts (DataStore.swift:458-494)
+
+  /// DataStore.swift:1474-1489: insert policy and notification, persist both collections.
+  void addInsurancePolicy(HealthInsurancePolicy policy) {
+    insurancePolicies.insert(0, policy);
+    notifications.insert(
+      0,
+      AppNotification(
+        title: 'Insurance Policy Added',
+        message:
+            '${policy.insurerName} (${policy.policyNumber}) saved on this device.',
+        type: NotificationType.healthAlert,
+        timestamp: now,
+      ),
+    );
+    unreadNotificationsCount++;
+    _write(kInsurancePolicies, insurancePolicies);
+    _write(kNotifications, notifications);
+    Haptics.success();
+    notifyListeners();
+  }
+
+  void deleteInsurancePolicy(String id) {
+    insurancePolicies.removeWhere((p) => p.id == id);
+    _write(kInsurancePolicies, insurancePolicies);
+    Haptics.medium();
+    notifyListeners();
+  }
+
+  /// AddNewInsurancePolicySheet random TPA fallback, using the store's injected Random.
+  String newInsuranceTpaId() => 'MA-${100000 + _random.nextInt(900000)}';
 
   /// Adds a family member and persists the collection under `mr_familyMembers`.
   void addFamilyMember({

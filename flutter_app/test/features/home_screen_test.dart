@@ -71,9 +71,9 @@ void main() {
         'Insurance',
         '3 Policies',
         'Save on Meds',
-        'Save Up to 85%',
+        'Price examples',
         'Diet Plan',
-        'Low GI Meals',
+        'Meal examples',
       ]) {
         expect(find.text(t), findsOneWidget, reason: t);
       }
@@ -180,10 +180,7 @@ void main() {
     tester,
   ) async {
     await pumpHome(tester);
-    for (final (key, slice) in [
-      ('tile-govt', 'S10'),
-      ('home-ask-voice', 'S11'),
-    ]) {
+    for (final (key, slice) in [('home-ask-voice', 'S11')]) {
       await tester.tap(find.byKey(Key(key)));
       await tester.pump();
       expect(find.textContaining('slice $slice'), findsOneWidget, reason: key);
@@ -196,6 +193,22 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Emergency Help'), findsOneWidget);
     expect(find.byKey(const Key('sos-start')), findsOneWidget);
+  });
+
+  testWidgets('all S10 Home tiles open their real sheets', (tester) async {
+    await pumpHome(tester);
+    for (final item in [
+      ('tile-govt', 'Govt Schemes'),
+      ('tile-insurance', 'Health Insurance'),
+      ('tile-savings', 'Save Money on Meds'),
+      ('tile-diet', 'Diet Plan'),
+    ]) {
+      await tester.tap(find.byKey(Key(item.$1)));
+      await tester.pumpAndSettle();
+      expect(find.text(item.$2), findsWidgets);
+      await tester.tap(find.text('Close').last);
+      await tester.pumpAndSettle();
+    }
   });
 
   test(

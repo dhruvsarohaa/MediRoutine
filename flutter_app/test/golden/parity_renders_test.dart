@@ -12,6 +12,10 @@ import 'package:mediroutine/core/api/api_client.dart';
 import 'package:mediroutine/core/config/launch_options.dart';
 import 'package:mediroutine/core/platform/emergency_location.dart';
 import 'package:mediroutine/features/emergency/emergency_sheet.dart';
+import 'package:mediroutine/features/schemes/schemes_sheet.dart';
+import 'package:mediroutine/features/insurance/insurance_sheet.dart';
+import 'package:mediroutine/features/savings/savings_sheet.dart';
+import 'package:mediroutine/features/diet/diet_sheet.dart';
 import 'package:mediroutine/core/widgets/sheet_scaffold.dart';
 import 'package:mediroutine/features/doctors/book_doctor_sheet.dart';
 import 'package:mediroutine/features/language/language_sheet.dart';
@@ -275,6 +279,82 @@ void main() {
     await tester.tap(find.byKey(const Key('pulse-toggle')));
     await tester.pump(const Duration(seconds: 5));
     await snap('s7_pulse_scanner_result');
+  });
+
+  testWidgets('S10 schemes (compare 14_govt_schemes.jpg)', (tester) async {
+    await pumpApp(tester, const LaunchOptions(noSplash: true));
+    await tester.pumpAndSettle();
+    showGovtSchemes(tester.element(find.byType(MainShell)));
+    await tester.pumpAndSettle();
+    await snap('s10_schemes');
+    await tester.tap(find.byKey(const Key('scheme-hero')));
+    await tester.pumpAndSettle();
+    await snap('s10_scheme_detail');
+  });
+  testWidgets('S10 insurance (compare 16_insurance.jpg)', (tester) async {
+    await pumpApp(tester, const LaunchOptions(noSplash: true));
+    await tester.pumpAndSettle();
+    showInsuranceVault(tester.element(find.byType(MainShell)));
+    await tester.pumpAndSettle();
+    await snap('s10_insurance');
+    await tester.tap(find.text('Show Digital e-Card'));
+    await tester.pumpAndSettle();
+    await snap('s10_ecard');
+  });
+  testWidgets('S10 add policy', (tester) async {
+    await pumpApp(tester, const LaunchOptions(noSplash: true));
+    await tester.pumpAndSettle();
+    showIosSheet(
+      tester.element(find.byType(MainShell)),
+      (_) => const AddPolicySheet(),
+    );
+    await tester.pumpAndSettle();
+    await snap('s10_add_policy');
+  });
+  testWidgets('S10 savings (compare 17_savings.jpg)', (tester) async {
+    await pumpApp(tester, const LaunchOptions(noSplash: true));
+    await tester.pumpAndSettle();
+    showMedicineSavings(tester.element(find.byType(MainShell)));
+    await tester.pumpAndSettle();
+    await snap('s10_savings');
+    await tester.scrollUntilVisible(
+      find.text('Crocin 650 Advance'),
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(MedicineSavingsSheet),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.pumpAndSettle();
+    await snap('s10_price_example');
+  });
+  testWidgets('S10 diet (compare 18_diet.jpg)', (tester) async {
+    await pumpApp(tester, const LaunchOptions(noSplash: true));
+    await tester.pumpAndSettle();
+    showDietPlan(tester.element(find.byType(MainShell)));
+    await tester.pumpAndSettle();
+    await snap('s10_diet');
+    await tester.scrollUntilVisible(
+      find.text('SOURCE MEAL EXAMPLES (medical review)'),
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(DietPlanSheet),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.pumpAndSettle();
+    await snap('s10_diet_meals');
+  });
+  testWidgets('S10 insurance dark', (tester) async {
+    await pumpApp(tester, const LaunchOptions(noSplash: true, dark: true));
+    await tester.pumpAndSettle();
+    showInsuranceVault(tester.element(find.byType(MainShell)));
+    await tester.pumpAndSettle();
+    await snap('s10_insurance_dark');
   });
 
   testWidgets('S9 Emergency Help (compare 08_sos.jpg)', (tester) async {

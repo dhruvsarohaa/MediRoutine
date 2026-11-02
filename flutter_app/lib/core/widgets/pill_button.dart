@@ -11,6 +11,7 @@ class PillButton extends StatelessWidget {
     this.gradient,
     this.icon,
     this.shadow,
+    this.fontSize = 13,
     this.padding = const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
   });
   final String label;
@@ -20,6 +21,7 @@ class PillButton extends StatelessWidget {
   final Gradient? gradient;
   final IconData? icon;
   final Color? shadow;
+  final double fontSize;
   final EdgeInsets padding;
   @override
   Widget build(BuildContext context) => Semantics(
@@ -57,7 +59,7 @@ class PillButton extends StatelessWidget {
                 label,
                 style: TextStyle(
                   color: foreground,
-                  fontSize: 13,
+                  fontSize: fontSize,
                   fontWeight: FontWeight.bold,
                 ),
               ),

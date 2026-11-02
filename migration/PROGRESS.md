@@ -4,9 +4,9 @@
 
 ## Now
 - **Builder:** Codex (took over from Claude after S7)
-- **Current slice:** S9 Emergency SOS, awaiting owner approval
-- **Current step:** S9 implemented, tested, rendered and reinstalled (including final permission-status correction); awaiting owner review after this revision's commit. S10 not started.
-- **State of the repo:** VERIFIED branch `flutter-port`; S9 work and this log committed together.
+- **Current slice:** S10 Schemes, Insurance, Savings, Diet (authorized)
+- **Current step:** S10 complete; analyze clean, full suite 164 passed / 1 skipped, six S10 render cases passed. Android/web builds and USB reinstall succeeded without launch. Staged secret scan and whitespace checks clean; committing this slice, then waiting for owner approval.
+- **State of the repo:** VERIFIED branch `flutter-port`, clean at start of S10.
 
 ## Slice board
 | Slice | Scope | Status | Commit | Tests | Phone | Owner approval |
@@ -20,8 +20,8 @@
 | S6 | Doctors + Vault | done | `14f3e83` | 81 | installed | yes |
 | S7 | Profile, vitals, simulated pulse + wearable | done | `f96b687` | 117 | installed | yes |
 | S8 | Family + member profile + OTP | approved | `77001a5` | 126 passed, 1 skipped | reinstalled, not launched | yes |
-| S9 | Emergency SOS | awaiting review | this revision | 147 passed, 1 skipped | installed, not launched | pending |
-| S10 | Govt Schemes, Insurance, Savings, Diet | not started | | | | |
+| S9 | Emergency SOS | approved | `b56aaeb` | 147 passed, 1 skipped | installed, not launched | yes |
+| S10 | Govt Schemes, Insurance, Savings, Diet | complete; awaiting approval | this slice commit | 164 passed, 1 skipped | reinstalled, not launched | pending |
 | S11 | Backend AI proxy + Voice assistant | not started | | | | |
 | S12 | Prescription scanner | not started | | | | |
 | S13 | Notifications (Android reminders) | not started | | | | |
@@ -36,6 +36,12 @@
 - None currently identified.
 
 ## Log (newest first)
+- 2026-11-02 (Codex): VERIFIED staged review: 49 files, zero credential-pattern hits, zero sensitive filenames, zero Swift/Backend changes; `git diff --cached --check` clean. Owner also confirmed the phone installation. S10 ready for its single commit on flutter-port; awaiting approval before S11.
+- 2026-11-02 (Codex): VERIFIED Android debug and JavaScript web builds succeeded; `adb -s D6LJYHF6RWIBXWBI install -r` returned Success. No launch/input. Ten renders copied; four paired comparisons inspected. S10 doc, STATUS and reference index updated; preparing staged secret scan and one slice commit. Existing flutter_tts Kotlin/Wasm build warnings remain.
+- 2026-11-02 (Codex): VERIFIED final S10 format clean, analyze clean, full suite 164 passed / 1 skipped and 6 golden cases passed (10 renders). Fixed a 4px carousel overflow exposed by the full run. Building Android/web next; APK will be installed without launching.
+- 2026-11-02 (Codex): VERIFIED targeted suite 26 passed and 6 S10 golden tests passed. Inspected all 8 initial renders; tightened review-label spacing and insurance rows, added detailed price/meal renders and refined insurance card decoration. Full checks and phone build remain.
+- 2026-11-02 (Codex): Implemented S10 screens in order: schemes (2 targeted tests pass), insurance, savings, diet. Home entries wired. Added policy persistence/notification actions, source-data generator and explicit review labels. Starting arithmetic, persistence and widget tests before parity renders.
+- 2026-11-02 (Codex): Owner approved S9 at `b56aaeb` and authorized S10. Four-screen slice source review started; one commit at the end.
 - 2026-11-02 (Codex): VERIFIED corrected S9 APK reinstall returned Success; no app launch/input. Final full tests 147 passed / 1 skipped and analyze clean. Preparing secret scan and commit on flutter-port; S10 remains gated.
 - 2026-11-02 (Codex): VERIFIED final permission-status correction: analyze clean, full suite 147 passed / 1 skipped. Rebuilding Android/web and reinstalling the corrected APK; render UI unchanged.
 - 2026-11-02 (Codex): Final review corrected undetermined permission to unavailable rather than denied. Strengthened exact-state assertions; rerunning checks/builds and reinstalling final correction before commit.

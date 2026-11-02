@@ -1,6 +1,6 @@
 # Migration STATUS
 
-**S8:** Approved by owner at `77001a5` (2026-11-02). **S9 Emergency SOS awaits owner approval.** VERIFIED: analyze clean, 147 tests passed / 1 skipped, reviewed renders, Android/web builds succeeded, debug APK installed without launching. Runtime location permissions and external dialer/SMS handoff on the phone are NOT RUN. See `05_slice_s9_emergency_sos.md`.
+**S8:** Approved at `77001a5`. **S9:** Approved at `b56aaeb` (2026-11-02). **S10:** Schemes, Insurance, Savings and Diet complete; approval pending. VERIFIED: analyze clean, full suite 164 passed / 1 skipped, six render cases / ten PNGs reviewed against iOS 14/16/17/18, Android and JavaScript web builds succeeded. APK installation returned Success on `D6LJYHF6RWIBXWBI`; no launch/input. See the S10 slice doc for differences and unverified source claims.
 
 ## Codex verification of S1-S7 (2026-11-02; stopped at discrepancy)
 
@@ -18,7 +18,7 @@
 
 2026-11-02 follow-up: VERIFIED targeted evidence for S1 persistence and three Q5 tests (`test/store/app_store_test.dart:91`, `:175`, `:184`, `:206`), S2 Repeat picker (`add_medicine_sheet.dart:324`), S3 translation tests and launch flags (`i18n_test.dart:12`, `launch_options.dart:22`), S4 motion gating (`home_screen.dart:683`, `heartbeat_card.dart:81`), S6 booking and cancelled import tests (`doctors_vault_test.dart:109`, `:361`), and S7 vital boundary and simulation tests (`vital_test.dart:9`, `profile_vitals_test.dart:361`). The initial 117-pass suite ran these tests before S8 changes. UNVERIFIED: remaining detailed checklist items have not all been independently reviewed. Grep rerun found no Material imports or tracked secret filenames, only expected `addVital` sites and old-claim comments; secret-pattern hits remain restricted to the three previously recorded files.
 
-**Current phase:** 5, S8 Family approved at `77001a5`; S9 Emergency SOS awaiting owner review. S10 is not authorized.
+**Current phase:** 5, S9 approved at `b56aaeb`; S10 complete and awaiting owner approval. S11 is not authorized.
 **Project root:** `C:\Users\dsaro\Downloads\xcoderzzz-perf-smoothness\xcoderzzz-perf-smoothness\`
 **Branch:** `flutter-port`. `main` = `efa663b` (unmodified original). No remote.
 
@@ -38,7 +38,8 @@
 | 5 Slice S6 | `05_slice_s6_doctors_vault.md`, `features/{doctors,vault}`, `models/doctor.dart` | 81 tests, renders, installed on phone. Approved |
 | 5 Slice S7 | `05_slice_s7_profile_vitals.md`, `features/profile`, `models/{vital,wristband}.dart` | 117 tests, renders, installed on phone. Approved |
 | 5 Slice S8 | `05_slice_s8_family.md`, `features/family` | 126 tests, renders, installed on phone. Approved at `77001a5` |
-| 5 Slice S9 | `05_slice_s9_emergency_sos.md`, `features/emergency`, `core/platform/emergency_location.dart` | 147 tests, analyze clean, renders reviewed, Android/web builds and APK installation verified; approval pending |
+| 5 Slice S9 | `05_slice_s9_emergency_sos.md`, `features/emergency`, `core/platform/emergency_location.dart` | 147 tests, analyze clean, renders reviewed, Android/web builds and APK installation verified; approved at `b56aaeb` |
+| 5 Slice S10 | `05_slice_s10_welfare_insurance_savings_diet.md`, `features/{schemes,insurance,savings,diet}` | 164 tests passed / 1 skipped, analyze clean, 10 renders reviewed plus 4 paired comparisons, Android/web builds and APK install verified; approval pending |
 | Handoff | `HANDOFF_CODEX.md`, `/AGENTS.md` | Written for Codex: done / left / rules / commands |
 
 ## Phase 3 decisions

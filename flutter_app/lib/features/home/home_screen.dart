@@ -2,6 +2,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../emergency/emergency_sheet.dart';
+import '../schemes/schemes_sheet.dart';
+import '../insurance/insurance_sheet.dart';
+import '../savings/savings_sheet.dart';
+import '../diet/diet_sheet.dart';
 
 import '../../core/platform/haptics.dart';
 import '../../core/theme/app_theme.dart';
@@ -115,7 +119,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       subtitle: 'Ayushman & More',
                       icon: Icons.account_balance,
                       color: const Color(0xFFF59E0B),
-                      onTap: () => _later('Govt Schemes', 'S10'),
+                      onTap: () => showGovtSchemes(context),
                     ),
                     _FeatureTile(
                       key: const Key('tile-vault'),
@@ -142,23 +146,23 @@ class _HomeScreenState extends State<HomeScreen> {
                       subtitle: '${store.insurancePolicies.length} Policies',
                       icon: Icons.shield,
                       color: AppColors.cyberCyan,
-                      onTap: () => _later('Insurance Vault', 'S10'),
+                      onTap: () => showInsuranceVault(context),
                     ),
                     _FeatureTile(
                       key: const Key('tile-savings'),
                       title: 'Save on Meds',
-                      subtitle: 'Save Up to 85%',
+                      subtitle: 'Price examples',
                       icon: Icons.sell,
                       color: AppColors.neonGreen,
-                      onTap: () => _later('Save on Meds', 'S10'),
+                      onTap: () => showMedicineSavings(context),
                     ),
                     _FeatureTile(
                       key: const Key('tile-diet'),
                       title: 'Diet Plan',
-                      subtitle: 'Low GI Meals',
+                      subtitle: 'Meal examples',
                       icon: Icons.restaurant,
                       color: AppColors.alertOrange,
-                      onTap: () => _later('Diet Plan', 'S10'),
+                      onTap: () => showDietPlan(context),
                     ),
                   ]),
                   const SizedBox(height: 16 + 12),

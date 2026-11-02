@@ -3,7 +3,7 @@ import 'package:intl/intl.dart';
 import '../core/util/dates.dart';
 import 'medicine.dart';
 
-/// `struct HealthInsurancePolicy` (Models.swift:515-547). Seed data only until the Insurance slice (S10).
+/// `struct HealthInsurancePolicy` (Models.swift:515-547), persisted by Insurance Vault.
 class HealthInsurancePolicy {
   HealthInsurancePolicy({
     String? id,

@@ -10,6 +10,18 @@ class AppFonts {
 /// Colours from `enum AppTheme` (Services/AppTheme.swift:3-79).
 class AppColors {
   const AppColors._();
+  static const onAccent = Color(0xFFFFFFFF);
+  static const welfareAmber = Color(0xFFF59E0B);
+  static const schemeGradient = LinearGradient(
+    colors: [Color(0xFFD97706), Color(0xFFB45309), Color(0xFF0F766E)],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
+  static const savingsGradient = LinearGradient(
+    colors: [Color(0xFF064E3B), Color(0xFF065F46), Color(0xFF000000)],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
 
   static const primaryRed = Color(0xFFEB2D4B); // :5
   static const primaryGradientStart = Color(0xFFFF415F); // :6

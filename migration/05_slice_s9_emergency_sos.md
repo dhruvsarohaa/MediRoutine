@@ -1,6 +1,6 @@
 # Slice S9: Emergency SOS
 
-Date: 2026-11-02. S8 approved by owner at `77001a5`; S9 authorized in the same message. S9 awaits owner approval.
+Date: 2026-11-02. S8 approved by owner at `77001a5`; S9 approved by owner at `b56aaeb` before S10 was authorized.
 
 ## Swift sources and port map
 
