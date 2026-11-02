@@ -152,7 +152,7 @@ Decided 2026-11-02: keys stay on the server. This is a direct port of `GroqServi
 | Q8 | **Design OK; Groq key later** | S11 builds the proxy as in §4. Without `GROQ_API_KEY` the backend skips Groq and uses Gemini only (the same fallback as `VoiceAssistantEngine.swift:166-199`). Groq-specific paths stay UNVERIFIED until the key exists |
 | Q9 | **Keep** | Real brand, hospital and insurer names stay in the seed data as-is |
 | Day chips | **Keep exactly** | Schedule day chips change only the date header, as in iOS (`MedicineScheduleView.swift:11-29`) |
-| `regulations.py` (d) | **Fix** | Diff in `proposed/regulations_fix.diff`: `remember()` returns success, and the loop logs "FAILED, episode not stored" when it fails. Scope rules, thresholds and prompts are unchanged. Tested on a copy: unreachable server → FAILED; in-memory → stored; off-topic → still `rejected_scope`. **Not applied yet** |
+| `regulations.py` (d) | **Fix** | Diff in `proposed/regulations_fix.diff`: `remember()` returns success, and the loop logs "FAILED, episode not stored" when it fails. Scope rules, thresholds and prompts are unchanged. Tested: unreachable server → FAILED; in-memory → stored; off-topic → still `rejected_scope`. **Applied 2026-11-02 after your approval** |
 | Q10 | **Later** | Graphiti is not wired into the Flutter app now |
 
 ### Proposed bug fixes (Flutter only, each with a test)

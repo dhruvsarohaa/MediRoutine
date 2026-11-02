@@ -18,7 +18,7 @@
 - 2026-11-02: **API keys are hidden.** No Gemini/Groq keys in Flutter. The AI calls move to backend endpoints (design in `03_port_plan.md` §4; the diff comes in slice S11 for approval).
 - 2026-11-02: **VS Code only**: the Flutter + Dart extensions (installed, v3.146.0). **No Android Studio**: Android SDK via the command-line tools, plus JDK 21 via `flutter config --jdk-dir`. You test on a real Android phone over USB, with no emulator.
 - Proposed (pending your approval): `provider` for state, the built-in `Navigator` for navigation, `http`, `shared_preferences`. The UI import style is decided in Phase 3 from the installed-version docs.
-- `regulations.py` and `regulations_tuned.json` will not be changed.
+- `regulations.py` rules and `regulations_tuned.json` will not be changed. The only change made was the approved logging fix (2026-11-02).
 
 ## Key facts to carry forward
 - Windows 11, Git Bash + PowerShell 5.1, git 2.55, Python 3.14.3/3.13/3.12 (uv), uv 0.12.21, Java 27.0.1 (`JAVA_HOME`), WSL2, VS Code 1.143.1.
@@ -32,11 +32,11 @@
   - The SOS text over-claims what happens.
   - Several "verified safe" style claims appear in text.
   - Clinical thresholds need review.
-- Flagged bugs, not fixed:
+- Known bugs (Swift ones are fixed in the Flutter port only, per Q5):
   - `markAllDosesTaken` −1 stock
   - no day rollover
   - reseed-all on any empty collection
-  - `regulations.py:338-339` "episode stored"
+  - `regulations.py:338-339` "episode stored": **fixed in `Backend/`** (approved diff)
 
 ## 🛑 Blocking: real patient data in the repo (2026-11-02)
 You confirmed that prescriptions 2 and 3 in `MediRoutine/Services/SamplePrescriptions.swift` (`:118-277`) are **real people**. Per rule 5 I reported this and stopped any further action on it.
@@ -66,10 +66,10 @@ You confirmed that prescriptions 2 and 3 in `MediRoutine/Services/SamplePrescrip
   - Q8: AI proxy as designed. The `GROQ_API_KEY` will come **later**, so the backend must work Gemini-only until then, with Groq skipped when its key is missing (same as the Swift fallback).
   - Q9: **keep** the real brand names.
   - Schedule day chips: **keep exactly** (header-only behaviour).
-  - `regulations.py` bug: **fix**. The diff is in `proposed/regulations_fix.diff`, tested on a scratch copy. **Not applied; it needs your OK on the diff.**
+  - `regulations.py` bug: **fixed and applied** after your OK on the diff (`proposed/regulations_fix.diff`). Re-tested on a byte-identical copy: unreachable → "FAILED, episode not stored"; in-memory demo → "stored"; off-topic → `rejected_scope`.
 
 ## Open items
-- Approve or reject `proposed/regulations_fix.diff`.
+- None from Phase 2. Waiting on your Flutter SDK + JDK 21 + Android cmdline-tools install (`setup_prereqs.md`), then "approved" for Phase 3.
 - **Pending from you:**
   - Install the Flutter SDK + JDK 21 + Android cmdline-tools (`setup_prereqs.md`)
   - Install Docker
