@@ -1,6 +1,6 @@
 # Migration STATUS
 
-**Current phase:** 2 is complete and all questions are answered. **The toolchain is ready for Phase 3** (`flutter doctor`: Android toolchain ✓, Chrome ✓). Waiting for your "approved" to start Phase 3, and for your phone over USB.
+**Current phase:** 3 (Flutter skeleton) is done except one exit check. Web shows a successful `/health` call (VERIFIED), and the Android debug APK builds (VERIFIED). **Running it on your phone is NOT RUN**: no device is connected. Waiting for that run, plus your "approved" to start Phase 4 (slice S1).
 **Project root:** `C:\Users\dsaro\Downloads\xcoderzzz-perf-smoothness\xcoderzzz-perf-smoothness\`
 **Branch:** `flutter-port`. `main` = `efa663b` (unmodified original). No remote.
 
@@ -9,8 +9,16 @@
 |---|---|---|
 | 0 Recon | `00_recon.md` | Done |
 | 1 Backend | `01_api_contract.md`, `01_backend_run.md`, `proposed/backend_phase1.diff` | Done. CORS diff applied (`f7fae10`) after approval |
-| 2 Inventory/plan | `02_swift_inventory.md`, `03_port_plan.md` | Done, waiting for your answers |
-| Setup | `setup_prereqs.md` | VS Code-only workflow, no Android Studio |
+| 2 Inventory/plan | `02_swift_inventory.md`, `03_port_plan.md` | Done, all questions answered |
+| Setup | `setup_prereqs.md` | VS Code-only workflow, no Android Studio. Toolchain ready |
+| 3 Skeleton | `04_flutter_skeleton.md`, `flutter_app/`, `.vscode/` | Analyze clean, 7/7 tests, web ✓ against the backend, APK ✓. **Phone run NOT RUN** (no device) |
+
+## Phase 3 decisions
+- **UI imports:** `package:material_ui/material_ui.dart` everywhere. This is the standalone package from the official 3.47 opt-in guidance. There are no `package:flutter/material.dart` imports.
+- **App id:** `com.mediroutine.mediroutine`. Dart package: `mediroutine`.
+- **Base URL:** `--dart-define API_BASE_URL`, default `http://localhost:8000` (web, and the phone via `adb reverse`). The phone over Wi-Fi uses the LAN IP.
+- **Android network access:** `INTERNET` in the main manifest. Cleartext HTTP in the **debug** manifest only.
+- **Packages so far:** `material_ui`, `http`. `provider` and `shared_preferences` are added in S1.
 
 ## Decisions
 - 2026-11-02: `git init -b main` (approved). All migration work happens on `flutter-port`.

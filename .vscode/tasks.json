@@ -1,0 +1,12 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "adb reverse backend port",
+      "type": "process",
+      "command": "${env:USERPROFILE}\\Android\\Sdk\\platform-tools\\adb.exe",
+      "args": ["reverse", "tcp:8000", "tcp:8000"],
+      "problemMatcher": []
+    }
+  ]
+}

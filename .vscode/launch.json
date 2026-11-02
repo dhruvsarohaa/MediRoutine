@@ -1,0 +1,52 @@
+{
+  // MediRoutine Flutter run configs. Start the backend first (migration/01_backend_run.md §4).
+  // Pick a config in Run and Debug, then press F5.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Web (Chrome)",
+      "type": "dart",
+      "request": "launch",
+      "cwd": "flutter_app",
+      "program": "lib/main.dart",
+      "deviceId": "chrome",
+      "toolArgs": ["--dart-define", "API_BASE_URL=http://localhost:8000"]
+    },
+    {
+      "name": "Web (any browser, http://localhost:5173)",
+      "type": "dart",
+      "request": "launch",
+      "cwd": "flutter_app",
+      "program": "lib/main.dart",
+      "deviceId": "web-server",
+      "toolArgs": ["--web-port", "5173", "--dart-define", "API_BASE_URL=http://localhost:8000"]
+    },
+    {
+      // Phone over USB. The pre-launch task forwards the phone's localhost:8000 to this PC.
+      // Pick your phone in the device selector (bottom-right status bar) first.
+      "name": "Android phone (USB)",
+      "type": "dart",
+      "request": "launch",
+      "cwd": "flutter_app",
+      "program": "lib/main.dart",
+      "preLaunchTask": "adb reverse backend port",
+      "toolArgs": ["--dart-define", "API_BASE_URL=http://localhost:8000"]
+    },
+    {
+      // Phone on the same Wi-Fi. Start the backend with --host 0.0.0.0 and allow port 8000 in Windows Firewall.
+      "name": "Android phone (Wi-Fi, LAN IP)",
+      "type": "dart",
+      "request": "launch",
+      "cwd": "flutter_app",
+      "program": "lib/main.dart",
+      "toolArgs": ["--dart-define", "API_BASE_URL=http://${input:pcLanIp}:8000"]
+    }
+  ],
+  "inputs": [
+    {
+      "id": "pcLanIp",
+      "type": "promptString",
+      "description": "This PC's LAN IP address (run ipconfig, IPv4 Address)"
+    }
+  ]
+}
