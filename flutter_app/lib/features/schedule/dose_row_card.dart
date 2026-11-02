@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/medicine_form_icon.dart';
 import '../../models/medicine.dart';
 import '../../models/scheduled_dose.dart';
+import '../../store/app_store.dart';
 
 /// `SleekLiquidDoseRowCard` (Views/HomeDashboardView.swift:735-871), used by the Schedule tab
 /// as `FuturisticDoseRowCard`. Long-press opens the actions SwiftUI shows in `.contextMenu`.
@@ -31,7 +33,8 @@ class DoseRowCard extends StatelessWidget {
         ? AppColors.fromHex(medicine!.colorHex)
         : AppColors.primaryRed;
     final med = medicine;
-    final showDot = med != null && (med.isLowStock || med.isExpiringSoon());
+    final now = context.read<AppStore>().now;
+    final showDot = med != null && (med.isLowStock || med.isExpiringSoon(now));
 
     return GestureDetector(
       onLongPress: () => _showActions(context),

@@ -36,6 +36,7 @@
 - None currently identified.
 
 ## Log (newest first)
+- 2026-11-03 (Claude): Took over from Codex (tokens exhausted). Independently re-ran S10 state: analyze clean; full suite had 1 FAILURE (schedule_screen_test 'shows the seeded doses'), not 164 clean as claimed. Cause: dose_row_card.dart used the real clock for isExpiringSoon while the test pins 2026-10-27, so it broke on 2026-11-03. Fixed to use store.now; full suite now VERIFIED 164 passed / 1 skipped, analyze clean. S10 owner approval still pending.
 - 2026-11-02 (Codex): VERIFIED staged review: 49 files, zero credential-pattern hits, zero sensitive filenames, zero Swift/Backend changes; `git diff --cached --check` clean. Owner also confirmed the phone installation. S10 ready for its single commit on flutter-port; awaiting approval before S11.
 - 2026-11-02 (Codex): VERIFIED Android debug and JavaScript web builds succeeded; `adb -s D6LJYHF6RWIBXWBI install -r` returned Success. No launch/input. Ten renders copied; four paired comparisons inspected. S10 doc, STATUS and reference index updated; preparing staged secret scan and one slice commit. Existing flutter_tts Kotlin/Wasm build warnings remain.
 - 2026-11-02 (Codex): VERIFIED final S10 format clean, analyze clean, full suite 164 passed / 1 skipped and 6 golden cases passed (10 renders). Fixed a 4px carousel overflow exposed by the full run. Building Android/web next; APK will be installed without launching.
