@@ -965,7 +965,7 @@ class _RingPainter extends CustomPainter {
   bool shouldRepaint(_RingPainter old) => old.progress != progress;
 }
 
-/// A wide, faint band of light that drifts across the card once every 7 seconds and then rests,
+/// A soft band of light that crosses the card in 1.6 seconds every 4 seconds and then rests,
 /// like light moving over glass. Transform and opacity only, in its own repaint layer.
 class _GlassSheen extends StatefulWidget {
   const _GlassSheen();
@@ -976,10 +976,10 @@ class _GlassSheen extends StatefulWidget {
 
 class _GlassSheenState extends State<_GlassSheen>
     with SingleTickerProviderStateMixin {
-  // 7 s cycle: the band crosses during the first 2.4 s, then the card is still.
+  // 4 s cycle: the band crosses during the first 1.6 s, then the card is still.
   late final _c = AnimationController(
     vsync: this,
-    duration: const Duration(seconds: 7),
+    duration: const Duration(seconds: 4),
   )..repeat();
 
   @override
@@ -998,7 +998,7 @@ class _GlassSheenState extends State<_GlassSheen>
             return AnimatedBuilder(
               animation: _c,
               builder: (context, child) {
-                final cross = (_c.value / 0.34).clamp(0.0, 1.0);
+                final cross = (_c.value / 0.4).clamp(0.0, 1.0);
                 final t = Curves.easeInOutSine.transform(cross);
                 // Fade in and out at the ends so the band never pops.
                 final fade = math.sin(math.pi * cross);
@@ -1015,13 +1015,13 @@ class _GlassSheenState extends State<_GlassSheen>
                 child: OverflowBox(
                   maxHeight: double.infinity,
                   child: Container(
-                    width: w * 0.55,
+                    width: w * 0.45,
                     height: box.maxHeight * 3,
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         colors: [
                           Colors.white.withValues(alpha: 0),
-                          Colors.white.withValues(alpha: 0.16),
+                          Colors.white.withValues(alpha: 0.34),
                           Colors.white.withValues(alpha: 0),
                         ],
                       ),
