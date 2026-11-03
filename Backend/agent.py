@@ -28,6 +28,7 @@ from ai import (
     gemini_key,
     groq_key,
     strip_markdown,
+    with_gemini_keys,
 )
 
 log = logging.getLogger("mediroutine.agent")
@@ -136,8 +137,10 @@ class _Provider:
     def extra(self) -> dict[str, Any]:
         return {}
 
-    async def step(self, client: httpx.AsyncClient, messages: list[dict[str, Any]]) -> dict[str, Any]:
-        key = self.key()
+    async def step(
+        self, client: httpx.AsyncClient, messages: list[dict[str, Any]], key: str | None = None
+    ) -> dict[str, Any]:
+        key = key or self.key()
         if key is None:
             raise ProviderError(f"{self.name} API key is missing.")
         data = await _post(
@@ -194,7 +197,7 @@ class GeminiAgent(_Provider):
         for model in self.models:
             self.model = model
             try:
-                return await super().step(client, messages)
+                return await with_gemini_keys(model, lambda key: super(GeminiAgent, self).step(client, messages, key))
             except ProviderError as error:
                 last = error
                 if not any(f"({code})" in str(error) for code in (429, 404, 503, 500)):

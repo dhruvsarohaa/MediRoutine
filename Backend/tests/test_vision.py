@@ -15,6 +15,7 @@ from fastapi.testclient import TestClient
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+import ai as vision_ai  # noqa: E402
 import vision  # noqa: E402
 
 IMG = b"\xff\xd8\xff" + b"0" * 2000  # not a real photo: the providers are mocked
@@ -24,6 +25,9 @@ IMG = b"\xff\xd8\xff" + b"0" * 2000  # not a real photo: the providers are mocke
 def env(monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "FAKE_GEMINI_KEY_FOR_TESTS")
     monkeypatch.setenv("GROQ_API_KEY", "FAKE_GROQ_KEY_FOR_TESTS")
+    monkeypatch.delenv("GEMINI_API_KEYS", raising=False)
+    monkeypatch.delenv("MISTRAL_API_KEY", raising=False)
+    vision_ai._quota_until.clear()
     monkeypatch.setattr(vision, "GEMINI_MODELS", ["m1", "m2"])
 
     async def no_sleep(_):
@@ -157,9 +161,29 @@ def test_two_readers_then_reconciliation():
             return await vision.read_image(c, IMG, "image/jpeg", "prescription")
 
     r = run(go())
-    assert r["method"] == "two readers + reconciliation"
-    assert calls.count("generativelanguage.googleapis.com") == 2 and calls.count("api.groq.com") == 1
+    # They agree, so there is no extra reconciliation pass (faster).
+    assert r["method"] == "two readers agree"
+    assert calls.count("generativelanguage.googleapis.com") == 1 and calls.count("api.groq.com") == 1
     assert r["medicines"][0]["slots"] == ["morning", "night"]
+
+
+def test_disagreement_is_reconciled_with_gemini():
+    calls = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request.url.host)
+        if request.url.host == "api.groq.com":
+            return groq_resp(reading(med("Metformin", dosage="850 mg")))
+        return gemini_resp(reading(med("Metformin")))
+
+    async def go():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as c:
+            return await vision.read_image(c, IMG, "image/jpeg", "prescription")
+
+    r = run(go())
+    assert r["method"] == "two readers + reconciliation"
+    assert calls.count("generativelanguage.googleapis.com") == 2
+    assert r["medicines"][0]["needs_check"] is True  # Groq read 850 mg
 
 
 def test_gemini_model_fallback_on_503():
@@ -234,7 +258,7 @@ def test_reconciliation_failure_falls_back_to_gemini_reading():
 
     def handler(request: httpx.Request) -> httpx.Response:
         if request.url.host == "api.groq.com":
-            return groq_resp(reading(med("Metformin")))
+            return groq_resp(reading(med("Metformin", dosage="850 mg")))
         n["gemini"] += 1
         if n["gemini"] == 1:
             return gemini_resp(reading(med("Metformin")))

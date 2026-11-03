@@ -20,6 +20,7 @@ import base64
 import json
 import logging
 import os
+import time
 from typing import Any, Literal
 
 import httpx
@@ -49,8 +50,67 @@ def groq_key() -> str | None:
     return _clean_key(os.getenv("GROQ_API_KEY"))
 
 
+def gemini_keys() -> list[str]:
+    """Every configured Gemini key: GEMINI_API_KEYS (comma separated, one per team member's own
+    project, so each has its own quota) and GEMINI_API_KEY, without duplicates."""
+    keys: list[str] = []
+    for raw in [*os.getenv("GEMINI_API_KEYS", "").split(","), os.getenv("GEMINI_API_KEY") or ""]:
+        key = _clean_key(raw)
+        if key and key not in keys:
+            keys.append(key)
+    return keys
+
+
 def gemini_key() -> str | None:
-    return _clean_key(os.getenv("GEMINI_API_KEY"))
+    keys = gemini_keys()
+    return keys[0] if keys else None
+
+
+def mistral_key() -> str | None:
+    return _clean_key(os.getenv("MISTRAL_API_KEY"))
+
+
+# A key whose quota ran out (429) for a model is tried last for a minute, so the next key answers at
+# once instead of every request waiting for the empty one to fail first.
+QUOTA_COOLDOWN_SECONDS = 60.0
+_quota_until: dict[tuple[int, str], float] = {}
+
+
+def _key_id(key: str) -> int:
+    return hash(key)  # never store or log the key itself
+
+
+def gemini_keys_for(model: str) -> list[str]:
+    now = time.monotonic()
+    keys = gemini_keys()
+    fresh = [k for k in keys if _quota_until.get((_key_id(k), model), 0) <= now]
+    return fresh + [k for k in keys if k not in fresh]
+
+
+def mark_quota_exhausted(key: str, model: str) -> None:
+    _quota_until[(_key_id(key), model)] = time.monotonic() + QUOTA_COOLDOWN_SECONDS
+
+
+def _key_problem(error: Exception) -> bool:
+    """Errors that belong to one key (quota, invalid, not allowed): another key may still work."""
+    text = str(error)
+    return "(429)" in text or "(401)" in text or "(403)" in text or ("(400)" in text and "key" in text.lower())
+
+
+async def with_gemini_keys(model: str, call):
+    """Runs `call(key)` with each Gemini key in turn until one is not out of quota or invalid."""
+    last: Exception | None = None
+    for key in gemini_keys_for(model):
+        try:
+            return await call(key)
+        except ProviderError as error:
+            last = error
+            if not _key_problem(error):
+                raise
+            if "(429)" in str(error):
+                mark_quota_exhausted(key, model)
+            log.warning("gemini %s: one key failed (%s), trying the next key", model, str(error)[:80])
+    raise last or ProviderError("Gemini API key is missing.")
 
 
 def _clean_key(value: str | None) -> str | None:
@@ -258,9 +318,13 @@ class GeminiProvider:
         return gemini_key() is not None
 
     async def _generate(self, client: httpx.AsyncClient, payload: dict[str, Any], timeout: float) -> str:
-        key = gemini_key()
-        if key is None:
+        if not gemini_keys():
             raise ProviderError("Gemini API key is missing.")
+        return await with_gemini_keys(self.model, lambda key: self._generate_with(client, payload, timeout, key))
+
+    async def _generate_with(
+        self, client: httpx.AsyncClient, payload: dict[str, Any], timeout: float, key: str
+    ) -> str:
         # The key goes in a header (not the URL) so it never ends up in logs or error messages.
         data = await _post(
             client,
