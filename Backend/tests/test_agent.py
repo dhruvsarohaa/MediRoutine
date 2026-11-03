@@ -114,3 +114,44 @@ def test_every_tool_has_a_valid_schema():
         params = t["function"]["parameters"]
         assert params["type"] == "object"
         assert set(params["required"]) <= set(params["properties"])
+
+
+def test_diet_tools_are_on_the_menu_and_the_prompt_has_the_safety_rules():
+    names = {t["function"]["name"] for t in agent.TOOLS}
+    assert {"get_diet_plans", "get_health_profile", "save_diet_plan", "update_diet_meal", "open_diet_plan"} <= names
+    prompt = agent.build_agent_prompt("en-IN", "now", "Asha")
+    assert "two or three short questions" in prompt
+    assert "Never suggest medicines, supplements" in prompt
+    assert "estimates" in prompt
+
+
+def test_a_save_diet_plan_call_is_passed_to_the_app(client, monkeypatch):
+    plan = {"title": "Protein-rich vegetarian plan", "member_name": "Asha", "meals": [{"name": "Breakfast", "items": ["2 besan chilla"], "kcal": 300, "protein_g": 14}]}
+    use(monkeypatch, FakeProvider([{"content": None, "tool_calls": [call("save_diet_plan", plan)]}]))
+    r = client.post("/ai/agent", json={"messages": [{"role": "user", "content": "yes that is all, make it"}]})
+    body = r.json()
+    assert body["tool_calls"][0]["name"] == "save_diet_plan"
+    assert body["tool_calls"][0]["arguments"]["meals"][0]["protein_g"] == 14
+
+
+def test_gemini_gets_unsigned_earlier_tool_calls_as_text():
+    msgs = [
+        {"role": "user", "content": "q"},
+        {"role": "assistant", "content": None, "tool_calls": [call("get_health_profile", {})]},
+        {"role": "tool", "tool_call_id": "c1", "content": '{"name": "Asha"}'},
+    ]
+    out = agent._without_unsigned_tool_calls(msgs)
+    assert "tool_calls" not in out[1] and "get_health_profile" in out[1]["content"]
+    assert out[2]["role"] == "user" and "Asha" in out[2]["content"]
+    signed = dict(call("get_health_profile", {}), extra_content={"google": {"thought_signature": "sig"}})
+    msgs[1] = {"role": "assistant", "content": None, "tool_calls": [signed]}
+    assert agent._without_unsigned_tool_calls(msgs) == msgs
+
+
+def test_gemini_signature_is_kept_in_the_message_sent_back(client, monkeypatch):
+    raw = dict(call("get_diet_plans", {}), extra_content={"google": {"thought_signature": "sig"}})
+    use(monkeypatch, FakeProvider([{"content": None, "tool_calls": [raw]}]))
+    r = client.post("/ai/agent", json={"messages": [{"role": "user", "content": "show my plan"}]})
+    sent_back = r.json()["assistant_message"]["tool_calls"][0]
+    assert sent_back["extra_content"] == {"google": {"thought_signature": "sig"}}
+

@@ -11,9 +11,11 @@ Groq first, then Gemini (same order and keys as /ai/chat).
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import os
+import re
 from typing import Any, Literal
 
 import httpx
@@ -105,6 +107,60 @@ TOOLS: list[dict[str, Any]] = [
         {"screen": {"type": "string", "enum": ["home", "schedule", "doctors", "vault", "profile", "family"]}},
         ["screen"],
     ),
+    # Diet plans (keep in sync with flutter_app/lib/features/voice/agent/agent_tools.dart).
+    _fn("get_diet_plans", "The saved personal diet plans (one per person) and the editable sample plan, with ids and meals."),
+    _fn(
+        "get_health_profile",
+        "This phone's person: name, allergies, main condition, notes, and family members' conditions. "
+        "Use it before making a diet plan and confirm what you found with the user.",
+    ),
+    _fn(
+        "save_diet_plan",
+        "Save a complete personalized diet plan for one person (it replaces their previous plan). The app asks "
+        "the user to confirm. Calories and protein are your estimates.",
+        {
+            "title": {"type": "string", "description": "short, e.g. 'Protein-rich vegetarian plan'"},
+            "member_name": {"type": "string", "description": "whose plan; the user's own name if for them"},
+            "goal": {"type": "string"},
+            "diet_type": {"type": "string", "description": "vegetarian, eggetarian, non-vegetarian or vegan"},
+            "cuisine": {"type": "string"},
+            "likes": {"type": "array", "items": {"type": "string"}},
+            "dislikes": {"type": "array", "items": {"type": "string"}},
+            "allergies": {"type": "array", "items": {"type": "string"}},
+            "notes": {"type": "string"},
+            "meals": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "name": {"type": "string", "description": "Breakfast, Mid-morning, Lunch, Evening snack, Dinner..."},
+                        "time": {"type": "string", "description": "e.g. 08:30 AM"},
+                        "items": {"type": "array", "items": {"type": "string"}, "description": "foods with simple Indian household portions"},
+                        "kcal": {"type": "integer"},
+                        "protein_g": {"type": "integer"},
+                    },
+                    "required": ["name", "items"],
+                },
+            },
+        },
+        ["title", "member_name", "meals"],
+    ),
+    _fn(
+        "update_diet_meal",
+        "Change, add or remove one meal in a saved plan or in the sample plan (plan_id 'sample'). The app asks "
+        "the user to confirm.",
+        {
+            "plan_id": {"type": "string"},
+            "meal_name": {"type": "string"},
+            "items": {"type": "array", "items": {"type": "string"}},
+            "time": {"type": "string"},
+            "kcal": {"type": "integer"},
+            "protein_g": {"type": "integer"},
+            "remove": {"type": "boolean"},
+        },
+        ["plan_id", "meal_name"],
+    ),
+    _fn("open_diet_plan", "Open the Diet Plan screen for the user."),
 ]
 
 TOOL_NAMES = {t["function"]["name"] for t in TOOLS}
@@ -118,9 +174,11 @@ Rules:
 - Look things up with the tools instead of guessing. Use ids exactly as the tools returned them.
 - To change something, call the tool; the app will ask the user to confirm. If the result says the user cancelled, accept it.
 - Never diagnose, never prescribe, never suggest or change medicine doses. Only add medicines exactly as the user described them; if something needed is missing (dose, time), ask the user.
-- Diet plans and lifestyle tips: give practical general guidance suited to Indian food, and end with: "This is general guidance; please check with your doctor."
+- Personalized diet plans: first learn about the person, asking at most two or three short questions per turn (one conversation can take several turns): vegetarian, eggetarian, non-vegetarian or vegan; foods they like and dislike; allergies; their goal (for example more protein, weight loss, managing sugar); how many meals a day; regional food (South Indian, North Indian...). Call get_health_profile and confirm the allergies and conditions you find. When you know enough, build a practical day of Indian meals with simple household portions and estimated calories and protein, and save it with save_diet_plan. Strictly leave out their allergies and dislikes. For blood-sugar goals avoid added sugar, honey, jaggery and sweets. To change a plan, read it with get_diet_plans and change one meal at a time with update_diet_meal.
+- Diet safety: plans are general guidance; calories and protein are estimates. Never suggest medicines, supplements or their doses. For kidney or liver disease, pregnancy, an eating disorder or a doctor-prescribed diet, say they should follow their doctor's or dietitian's diet and keep any plan general. End diet answers with: "This is general guidance; please check with your doctor."
+- After saving or changing a plan, answer in one or two sentences (do not read the whole plan aloud) and offer to open it; open it with open_diet_plan if they say yes.
 - Possible emergency (chest pain, trouble breathing, stroke signs, fainting, heavy bleeding, overdose, self-harm): tell them to call 112 or go to the nearest hospital immediately.
-- Your final answer is read aloud: reply in the language the user spoke (else {language_code}), plain text, no markdown, no lists or symbols. Keep it short (2 to 5 sentences), except a diet plan may be longer."""
+- Your final answer is read aloud: reply in the language the user spoke (else {language_code}), plain text, no markdown, no lists or symbols. Keep it short (2 to 5 sentences)."""
 
 
 # MARK: - Providers (OpenAI-compatible chat completions)
@@ -130,6 +188,7 @@ class _Provider:
     name: str
     url: str
     model: str
+    timeout: float = 45
 
     def key(self) -> str | None:
         raise NotImplementedError
@@ -156,7 +215,7 @@ class _Provider:
                 "temperature": 0.3,
                 **self.extra(),
             },
-            timeout=45,
+            timeout=self.timeout,
         )
         try:
             return data["choices"][0]["message"]
@@ -175,16 +234,33 @@ class GroqAgent(_Provider):
     def extra(self) -> dict[str, Any]:
         return {"max_tokens": 2000, "reasoning_effort": "low"}
 
+    async def step(
+        self, client: httpx.AsyncClient, messages: list[dict[str, Any]], key: str | None = None
+    ) -> dict[str, Any]:
+        """The free tier allows few tokens per minute; when Groq says to retry within a few seconds,
+        wait once instead of falling over to a slower provider."""
+        try:
+            return await super().step(client, messages, key)
+        except ProviderError as error:
+            wait = re.search(r"try again in ([0-9.]+)s", str(error))
+            if "(429)" not in str(error) or not wait or float(wait.group(1)) > 8:
+                raise
+            await asyncio.sleep(float(wait.group(1)) + 0.5)
+            return await super().step(client, messages, key)
+
 
 class GeminiAgent(_Provider):
     name = "Gemini"
     url = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+    # A busy model is given up quickly and the next one tried (gemini-3.8-flash timed out while
+    # gemini-3.5-flash answered in 1.4 s, live check 2026-11-03).
+    timeout = 25
     # Tried in order: a model whose free quota is used up (429) or that is busy/unknown is skipped,
     # like the prescription reader's chain (vision.py).
     models = [
         m.strip()
         for m in os.getenv(
-            "GEMINI_AGENT_MODELS", "gemini-3.8-flash,gemini-3.5-flash,gemini-3.6-flash,gemini-flash-latest"
+            "GEMINI_AGENT_MODELS", "gemini-3.5-flash,gemini-3.8-flash,gemini-3.6-flash,gemini-flash-latest"
         ).split(",")
         if m.strip()
     ]
@@ -192,7 +268,11 @@ class GeminiAgent(_Provider):
     def key(self) -> str | None:
         return gemini_key()
 
+    def extra(self) -> dict[str, Any]:
+        return {"reasoning_effort": "low"}  # faster; long thinking timed out in a live check
+
     async def step(self, client: httpx.AsyncClient, messages: list[dict[str, Any]]) -> dict[str, Any]:
+        messages = _without_unsigned_tool_calls(messages)
         last: ProviderError | None = None
         for model in self.models:
             self.model = model
@@ -200,13 +280,41 @@ class GeminiAgent(_Provider):
                 return await with_gemini_keys(model, lambda key: super(GeminiAgent, self).step(client, messages, key))
             except ProviderError as error:
                 last = error
-                if not any(f"({code})" in str(error) for code in (429, 404, 503, 500)):
+                retry = ("(429)", "(404)", "(503)", "(500)", "ReadTimeout", "Could not reach")
+                if not any(tag in str(error) for tag in retry):
                     raise
         raise last or ProviderError("Gemini has no model configured.")
 
 
+def _signed(call: dict[str, Any]) -> bool:
+    return bool(((call.get("extra_content") or {}).get("google") or {}).get("thought_signature"))
+
+
+def _without_unsigned_tool_calls(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Gemini 3 refuses earlier tool calls that lack its thought signature (live error on 2026-11-03:
+    "Function call is missing a thought_signature"), e.g. calls Groq made earlier in the same question.
+    Those calls and their results are passed to Gemini as plain text instead."""
+    out: list[dict[str, Any]] = []
+    unsigned: set[str] = set()
+    for m in messages:
+        calls = m.get("tool_calls") or []
+        if m.get("role") == "assistant" and calls and not all(_signed(c) for c in calls):
+            unsigned.update(str(c.get("id")) for c in calls)
+            said = "; ".join(
+                f"{(c.get('function') or {}).get('name')}({(c.get('function') or {}).get('arguments')})" for c in calls
+            )
+            out.append({"role": "assistant", "content": f"{m.get('content') or ''} [I used the app: {said}]".strip()})
+        elif m.get("role") == "tool" and str(m.get("tool_call_id")) in unsigned:
+            out.append({"role": "user", "content": f"[App result: {m.get('content')}]"})
+        else:
+            out.append(m)
+    return out
+
+
 def agent_providers() -> list[_Provider]:
-    return [p for p in (GroqAgent(), GeminiAgent()) if p.key() is not None]
+    # Gemini first: fast with tool calls and several keys; Groq's free tier allows only 8,000 tokens a
+    # minute, which a multi-step conversation (about 2,000 tokens per step) uses up quickly.
+    return [p for p in (GeminiAgent(), GroqAgent()) if p.key() is not None]
 
 
 # MARK: - HTTP API
@@ -232,6 +340,8 @@ class ToolCall(BaseModel):
     id: str
     name: str
     arguments: dict[str, Any]
+    # Gemini's thought signature, which must be sent back with the call (not used by the app).
+    extra_content: dict[str, Any] | None = Field(default=None, exclude=True)
 
 
 class AgentResponse(BaseModel):
@@ -262,7 +372,14 @@ def _parse_calls(message: dict[str, Any]) -> list[ToolCall]:
             parsed = json.loads(args) if isinstance(args, str) else dict(args)
         except (ValueError, TypeError):
             parsed = {}
-        calls.append(ToolCall(id=str(raw.get("id") or name), name=name, arguments=parsed if isinstance(parsed, dict) else {}))
+        calls.append(
+            ToolCall(
+                id=str(raw.get("id") or name),
+                name=name,
+                arguments=parsed if isinstance(parsed, dict) else {},
+                extra_content=raw.get("extra_content") if isinstance(raw.get("extra_content"), dict) else None,
+            )
+        )
     return calls
 
 
@@ -303,7 +420,12 @@ async def agent(request: AgentRequest) -> AgentResponse:
             "role": "assistant",
             "content": message.get("content") or None,
             "tool_calls": [
-                {"id": c.id, "type": "function", "function": {"name": c.name, "arguments": json.dumps(c.arguments)}}
+                {
+                    "id": c.id,
+                    "type": "function",
+                    "function": {"name": c.name, "arguments": json.dumps(c.arguments)},
+                    **({"extra_content": c.extra_content} if c.extra_content else {}),
+                }
                 for c in calls
             ],
         }
