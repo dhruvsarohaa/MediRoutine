@@ -309,3 +309,21 @@ def test_api_success_and_failure(monkeypatch):
     r = c.post("/ai/prescription", json={"image_base64": ok})
     assert r.status_code == 502 and "busy" in r.json()["detail"]
     assert "FAKE_" not in r.text
+
+
+def test_gemini_reads_with_thinking_off_by_default():
+    seen = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.host == "api.groq.com":
+            return groq_resp(reading(med("A")))
+        seen.update(json.loads(request.content)["generationConfig"])
+        return gemini_resp(reading(med("A")))
+
+    async def go():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as c:
+            return await vision.read_image(c, IMG, "image/jpeg", "prescription")
+
+    run(go())
+    assert seen["thinkingConfig"] == {"thinkingBudget": 0}
+

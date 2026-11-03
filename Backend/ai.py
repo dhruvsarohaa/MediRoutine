@@ -70,9 +70,9 @@ def mistral_key() -> str | None:
     return _clean_key(os.getenv("MISTRAL_API_KEY"))
 
 
-# A key whose quota ran out (429) for a model is tried last for a minute, so the next key answers at
-# once instead of every request waiting for the empty one to fail first.
-QUOTA_COOLDOWN_SECONDS = 60.0
+# A key whose quota ran out (429) for a model is tried last for 10 minutes (free quotas are mostly
+# daily), so the next key answers at once instead of every request waiting for the empty one to fail.
+QUOTA_COOLDOWN_SECONDS = 600.0
 _quota_until: dict[tuple[int, str], float] = {}
 
 

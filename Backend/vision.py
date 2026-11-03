@@ -48,6 +48,7 @@ GEMINI_MODELS = [
     if m.strip()
 ]
 GROQ_VISION_MODEL = os.getenv("VISION_GROQ_MODEL", "qwen/qwen3.8-27b")
+GEMINI_THINKING_BUDGET = int(os.getenv("VISION_GEMINI_THINKING", "0"))
 # Third reader, asked only when Gemini and Groq disagree or one of them fails. Verified on the owner's
 # Mistral plan on 2026-11-03: both accept images; mistral-large-4 allows 50 requests/minute and
 # ministral-14b 30 (mistral-medium and mistral-small are 0 on this plan).
@@ -176,7 +177,14 @@ async def gemini_read(
                 ]
             }
         ],
-        "generationConfig": {"temperature": 0, "maxOutputTokens": 8192, "responseMimeType": "application/json"},
+        "generationConfig": {
+            "temperature": 0,
+            "maxOutputTokens": 8192,
+            "responseMimeType": "application/json",
+            # Thinking off: measured 4.4-5.5 s instead of 13.9 s on the same page with the same result
+            # (2026-11-03). Groq and Mistral still cross-check the reading.
+            "thinkingConfig": {"thinkingBudget": GEMINI_THINKING_BUDGET},
+        },
     }
     data = await _post(
         client,
@@ -532,7 +540,7 @@ def majority_merge(
 # How long one scan may wait (seconds), measured live on 2026-11-03: Gemini answers in about 7-9 s,
 # Groq in 1-2 s (much longer when its per-minute limit is hit), Mistral in 17-29 s.
 PRIMARY_DEADLINE = float(os.getenv("VISION_PRIMARY_DEADLINE", "40"))  # the main (Gemini) reading
-SECOND_OPINION_GRACE = float(os.getenv("VISION_SECOND_OPINION_GRACE", "6"))  # extra wait after it
+SECOND_OPINION_GRACE = float(os.getenv("VISION_SECOND_OPINION_GRACE", "3"))  # extra wait after it
 ALONE_DEADLINE = float(os.getenv("VISION_ALONE_DEADLINE", "30"))  # Gemini unavailable
 
 
