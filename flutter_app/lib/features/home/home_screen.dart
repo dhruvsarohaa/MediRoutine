@@ -965,7 +965,7 @@ class _RingPainter extends CustomPainter {
   bool shouldRepaint(_RingPainter old) => old.progress != progress;
 }
 
-/// A soft band of light that crosses the card in 1 second every 1.5 seconds and then rests,
+/// A soft band of light that crosses the card in [_crossMs] every [_cycleMs] and then rests,
 /// like light moving over glass. Transform and opacity only, in its own repaint layer.
 class _GlassSheen extends StatefulWidget {
   const _GlassSheen();
@@ -976,10 +976,13 @@ class _GlassSheen extends StatefulWidget {
 
 class _GlassSheenState extends State<_GlassSheen>
     with SingleTickerProviderStateMixin {
-  // 1.5 s cycle: the band crosses during the first 1 s, then the card is still.
+  // Tuned with the owner on the phone: how long one crossing takes, and how often it repeats.
+  static const _crossMs = 700;
+  static const _cycleMs = 1000;
+
   late final _c = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1500),
+    duration: const Duration(milliseconds: _cycleMs),
   )..repeat();
 
   @override
@@ -998,7 +1001,10 @@ class _GlassSheenState extends State<_GlassSheen>
             return AnimatedBuilder(
               animation: _c,
               builder: (context, child) {
-                final cross = (_c.value / (1000 / 1500)).clamp(0.0, 1.0);
+                final cross = (_c.value / (_crossMs / _cycleMs)).clamp(
+                  0.0,
+                  1.0,
+                );
                 final t = Curves.easeInOutSine.transform(cross);
                 // Fade in and out at the ends so the band never pops.
                 final fade = math.sin(math.pi * cross);
