@@ -27,13 +27,15 @@ typedef ReadScannerImage = Future<PrescriptionScan> Function(
   String mode,
 );
 
-/// Large pictures are scaled down by the picker: 2400 px keeps small handwriting readable.
+/// Large pictures are scaled down by the picker. 1600 px: Gemini reads a 2400 px and a 1600 px photo
+/// with the same number of image tokens (measured 2026-11-03), while the smaller file uploads faster
+/// over mobile data and uses fewer of Groq's per-minute tokens.
 Future<Uint8List?> pickWithImagePicker({required bool camera}) async {
   final file = await ImagePicker().pickImage(
     source: camera ? ImageSource.camera : ImageSource.gallery,
-    maxWidth: 2400,
-    maxHeight: 2400,
-    imageQuality: 92,
+    maxWidth: 1600,
+    maxHeight: 1600,
+    imageQuality: 85,
   );
   return file?.readAsBytes();
 }
