@@ -393,7 +393,7 @@ class _EmergencySheetState extends State<EmergencySheet>
                   color: AppColors.quantumPurple,
                   title: store.tr('Medical Info'),
                   subtitle:
-                      'Blood ${store.userBloodGroup} • ${store.medicines.length} medicines',
+                      'Blood ${store.bloodGroupLabel} • ${store.medicines.length} medicines',
                   onTap: () =>
                       showIosSheet(context, (_) => const MedicalInfoSheet()),
                 ),
@@ -705,8 +705,8 @@ class MedicalInfoSheet extends StatelessWidget {
               children: [
                 for (final item in [
                   ('Full Name', s.userName),
-                  ('Blood Group', s.userBloodGroup),
-                  ('Known Allergies', s.userAllergies),
+                  ('Blood Group', s.bloodGroupLabel),
+                  ('Known Allergies', s.allergiesLabel),
                   ('Emergency Notes', s.emergencyNotes),
                 ])
                   Row(

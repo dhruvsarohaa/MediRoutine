@@ -75,6 +75,14 @@ void main() {
         'Sarita',
       );
       await tester.enterText(find.byKey(const Key('onboarding-age')), '52');
+      await tester.enterText(
+        find.byKey(const Key('onboarding-email')),
+        'sarita@example.com',
+      );
+      await tester.enterText(
+        find.byKey(const Key('onboarding-phone')),
+        '9876501234',
+      );
       await tester.scrollUntilVisible(
         find.byKey(const Key('onboarding-continue')),
         200,

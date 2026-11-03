@@ -206,11 +206,11 @@ class _DoctorTransitionSheetState extends State<DoctorTransitionSheet>
                 Divider(height: 1, color: p.secondary.withValues(alpha: 0.25)),
                 row(
                   'Patient:',
-                  '${store.userName} (Blood Group: ${store.userBloodGroup})',
+                  '${store.userName} (Blood Group: ${store.bloodGroupLabel})',
                 ),
                 row(
                   'Known Allergies:',
-                  store.userAllergies,
+                  store.allergiesLabel,
                   AppColors.alertOrange,
                 ),
                 row(

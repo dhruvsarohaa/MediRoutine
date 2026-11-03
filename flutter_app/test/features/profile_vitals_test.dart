@@ -179,12 +179,33 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    testWidgets('header shows the real onboarding values, nothing invented', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      // Before onboarding: no email, phone or blood group are made up.
+      expect(find.text('ayush@mediroutine.com'), findsNothing);
+      expect(find.textContaining('Blood:'), findsNothing);
+      expect(find.text('General'), findsOneWidget);
+      store.completeOnboarding(
+        name: 'Sarita',
+        age: 52,
+        email: 'sarita@example.com',
+        phone: '+91 98765 01234',
+        bloodGroup: 'B+',
+        conditions: const ['Diabetes'],
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Sarita'), findsOneWidget);
+      expect(find.text('sarita@example.com'), findsOneWidget);
+      expect(find.text('+91 98765 01234'), findsOneWidget);
+      expect(find.text('Blood: B+'), findsOneWidget);
+      expect(find.text('Age 52 • Diabetes'), findsOneWidget);
+    });
+
     testWidgets('header and the four seeded vital cards', (tester) async {
       await pumpApp(tester);
       expect(find.text('Ayush'), findsOneWidget);
-      expect(find.text('ayush@mediroutine.com'), findsOneWidget);
-      expect(find.text('Blood: O+'), findsOneWidget);
-      expect(find.text('Age 20 • General'), findsOneWidget);
       expect(find.text('Apple Watch Synced (demo)'), findsOneWidget);
       expect(find.text('Health Telemetry'), findsOneWidget);
       expect(find.text('Account & Care'), findsOneWidget);

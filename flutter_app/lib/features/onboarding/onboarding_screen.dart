@@ -14,6 +14,18 @@ class OnboardingScreen extends StatefulWidget {
 
   final VoidCallback onDone;
 
+  static const bloodGroups = [
+    'A+',
+    'A-',
+    'B+',
+    'B-',
+    'AB+',
+    'AB-',
+    'O+',
+    'O-',
+    "Don't know",
+  ];
+
   static const issues = [
     'Diabetes',
     'High BP',
@@ -42,6 +54,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   late final _weight = TextEditingController(
     text: _store.userWeightKg?.round().toString() ?? '',
   );
+  late final _email = TextEditingController(text: _store.userEmail);
+  late final _phone = TextEditingController(text: _store.userPhone);
+  late String _blood = _store.userBloodGroup;
   final _other = TextEditingController();
   final _allergies = TextEditingController();
   late final Set<String> _issues = {
@@ -53,7 +68,16 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   @override
   void dispose() {
-    for (final c in [_name, _age, _height, _weight, _other, _allergies]) {
+    for (final c in [
+      _name,
+      _age,
+      _height,
+      _weight,
+      _email,
+      _phone,
+      _other,
+      _allergies,
+    ]) {
       c.dispose();
     }
     super.dispose();
@@ -64,11 +88,18 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final age = int.tryParse(_age.text.trim());
     final height = double.tryParse(_height.text.trim());
     final weight = double.tryParse(_weight.text.trim());
+    final email = _email.text.trim();
+    final phone = _phone.text.trim();
+    final phoneDigits = phone.replaceAll(RegExp(r'[^0-9]'), '');
     String? error;
     if (name.isEmpty) {
       error = 'Please enter your name.';
     } else if (age == null || age < 1 || age > 120) {
       error = 'Please enter your age (1 to 120).';
+    } else if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
+      error = 'Please enter a valid email address.';
+    } else if (phoneDigits.length < 10 || phoneDigits.length > 13) {
+      error = 'Please enter a valid phone number (10 digits).';
     } else if (_height.text.trim().isNotEmpty &&
         (height == null || height < 50 || height > 250)) {
       error = 'Height looks wrong. Enter it in centimetres, for example 165.';
@@ -84,6 +115,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     _store.completeOnboarding(
       name: name,
       age: age!,
+      email: email,
+      phone: phone,
+      bloodGroup: _blood == "Don't know" ? '' : _blood,
       heightCm: height,
       weightKg: weight,
       conditions: _none ? const [] : [..._issues, if (other.isNotEmpty) other],
@@ -105,6 +139,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     String hint,
     String key, {
     bool number = false,
+    bool email = false,
+    bool phone = false,
   }) {
     final p = Palette.of(context);
     return Container(
@@ -117,11 +153,20 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       child: TextField(
         key: Key(key),
         controller: c,
-        keyboardType: number ? TextInputType.number : TextInputType.text,
+        keyboardType: number
+            ? TextInputType.number
+            : email
+            ? TextInputType.emailAddress
+            : phone
+            ? TextInputType.phone
+            : TextInputType.text,
         inputFormatters: number
             ? [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))]
+            : phone
+            ? [FilteringTextInputFormatter.allow(RegExp(r'[0-9+ ]'))]
             : null,
-        textCapitalization: number
+        autocorrect: !email,
+        textCapitalization: number || email || phone
             ? TextCapitalization.none
             : TextCapitalization.words,
         decoration: InputDecoration.collapsed(hintText: hint),
@@ -130,13 +175,18 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     );
   }
 
-  Widget _chip(String label, bool selected, VoidCallback onTap) {
+  Widget _chip(
+    String label,
+    bool selected,
+    VoidCallback onTap, {
+    String keyPrefix = 'onboarding-issue',
+  }) {
     final p = Palette.of(context);
     return Semantics(
       button: true,
       selected: selected,
       child: GestureDetector(
-        key: Key('onboarding-issue-$label'),
+        key: Key('$keyPrefix-$label'),
         onTap: onTap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 150),
@@ -237,6 +287,32 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     ],
                   ),
                 ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            _label('EMAIL'),
+            _field(_email, 'name@example.com', 'onboarding-email', email: true),
+            const SizedBox(height: 16),
+            _label('PHONE NUMBER'),
+            _field(
+              _phone,
+              '10-digit mobile number',
+              'onboarding-phone',
+              phone: true,
+            ),
+            const SizedBox(height: 16),
+            _label('BLOOD GROUP'),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final g in OnboardingScreen.bloodGroups)
+                  _chip(
+                    g,
+                    _blood == g,
+                    () => setState(() => _blood = _blood == g ? '' : g),
+                    keyPrefix: 'onboarding-blood',
+                  ),
               ],
             ),
             const SizedBox(height: 20),

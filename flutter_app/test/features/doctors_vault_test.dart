@@ -384,8 +384,9 @@ void main() {
         await tapKey(tester, 'vault-transfer');
         expect(find.text('Doctor Transition'), findsOneWidget);
         expect(find.text('SUMMARY'), findsOneWidget);
-        expect(find.text('Ayush (Blood Group: O+)'), findsOneWidget);
-        expect(find.text('Penicillin, Peanuts, Dust'), findsOneWidget);
+        // Not onboarded in this test: honest placeholders, not invented values.
+        expect(find.text('Ayush (Blood Group: Not set)'), findsOneWidget);
+        expect(find.text('None recorded'), findsOneWidget);
         expect(find.text('4 Medications'), findsOneWidget);
         expect(find.text('4 Records Included'), findsOneWidget);
         await tapKey(tester, 'transition-export');
@@ -406,7 +407,7 @@ void main() {
       contains(RegExp(r'Generated: Oct 27, 2026 2:07\s+PM')),
     ); // intl puts a narrow no-break space before PM
     expect(text, contains('• Name: Ayush'));
-    expect(text, contains('• Known Drug Allergies: Penicillin, Peanuts, Dust'));
+    expect(text, contains('• Known Drug Allergies: None recorded'));
     expect(
       text,
       contains(

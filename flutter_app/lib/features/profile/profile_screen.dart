@@ -140,14 +140,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         ),
         const SizedBox(height: 2),
-        Text(
-          store.userEmail,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w500,
-            color: _p.secondary,
-          ),
-        ),
+        for (final line in [store.userEmail, store.userPhone])
+          if (line.trim().isNotEmpty)
+            Text(
+              line,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                color: _p.secondary,
+              ),
+            ),
         const SizedBox(height: 10),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -156,20 +158,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
             spacing: 8,
             runSpacing: 6,
             children: [
-              chip(
-                Text(
-                  'Blood: ${store.userBloodGroup}',
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.primaryRed,
+              if (store.userBloodGroup.trim().isNotEmpty)
+                chip(
+                  Text(
+                    'Blood: ${store.userBloodGroup}',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.primaryRed,
+                    ),
                   ),
+                  AppColors.primaryRed,
                 ),
-                AppColors.primaryRed,
-              ),
               chip(
                 Text(
-                  'Age 20 • General',
+                  [
+                    if (store.userAge != null) 'Age ${store.userAge}',
+                    store.userConditions.isEmpty
+                        ? 'General'
+                        : store.userConditions.join(', '),
+                  ].join(' • '),
+                  key: const Key('profile-age-conditions'),
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,

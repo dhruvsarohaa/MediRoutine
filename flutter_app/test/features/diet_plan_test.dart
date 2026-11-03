@@ -192,7 +192,10 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('No personal plan yet'), findsOneWidget);
         expect(find.byKey(const Key('diet-ask-voice')), findsOneWidget);
-        expect(find.text('${PersonalDietPlan.safetyNote} (medical review)'), findsOneWidget);
+        expect(
+          find.text('${PersonalDietPlan.safetyNote} (medical review)'),
+          findsOneWidget,
+        );
       },
     );
 
@@ -210,7 +213,10 @@ void main() {
         find.text('Allergies: Peanuts', findRichText: true),
         findsOneWidget,
       );
-      expect(find.text('${PersonalDietPlan.safetyNote} (medical review)'), findsOneWidget);
+      expect(
+        find.text('${PersonalDietPlan.safetyNote} (medical review)'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('an edited sample shows its new meals', (tester) async {

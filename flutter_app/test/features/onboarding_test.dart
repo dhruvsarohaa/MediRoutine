@@ -46,6 +46,22 @@ void main() {
     await tapContinue(tester);
     expect(find.text('Please enter your age (1 to 120).'), findsOneWidget);
     await tester.enterText(find.byKey(const Key('onboarding-age')), '52');
+    await tapContinue(tester);
+    expect(find.text('Please enter a valid email address.'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const Key('onboarding-email')),
+      'sarita@example.com',
+    );
+    await tester.enterText(find.byKey(const Key('onboarding-phone')), '12345');
+    await tapContinue(tester);
+    expect(
+      find.text('Please enter a valid phone number (10 digits).'),
+      findsOneWidget,
+    );
+    await tester.enterText(
+      find.byKey(const Key('onboarding-phone')),
+      '9876501234',
+    );
     await tester.enterText(find.byKey(const Key('onboarding-height')), '9');
     await tapContinue(tester);
     expect(find.byKey(const Key('onboarding-error')), findsOneWidget);
@@ -62,6 +78,16 @@ void main() {
     await tester.enterText(find.byKey(const Key('onboarding-age')), '52');
     await tester.enterText(find.byKey(const Key('onboarding-height')), '158');
     await tester.enterText(find.byKey(const Key('onboarding-weight')), '64');
+    await tester.enterText(
+      find.byKey(const Key('onboarding-email')),
+      'sarita@example.com',
+    );
+    await tester.enterText(
+      find.byKey(const Key('onboarding-phone')),
+      '+91 98765 01234',
+    );
+    await tester.ensureVisible(find.byKey(const Key('onboarding-blood-B+')));
+    await tester.tap(find.byKey(const Key('onboarding-blood-B+')));
     await tester.ensureVisible(
       find.byKey(const Key('onboarding-issue-Diabetes')),
     );
@@ -80,10 +106,14 @@ void main() {
     expect(store.userWeightKg, 64);
     expect(store.userConditions, ['Diabetes', 'High BP']);
     expect(store.userAllergies, 'Sulfa');
+    expect(store.userEmail, 'sarita@example.com');
+    expect(store.userPhone, '+91 98765 01234');
+    expect(store.userBloodGroup, 'B+');
     final me = store.familyMembers.firstWhere((m) => m.relation == 'You');
     expect(me.name, 'Sarita');
     expect(me.age, 52);
     expect(me.primaryCondition, 'Diabetes, High BP');
+    expect(me.phoneNumber, '+91 98765 01234');
     expect(store.familyMembers.any((m) => m.name == 'Ayush'), isFalse);
     // The sample person's medicines are now hers; Rohan's stay his.
     expect(store.myDoses, hasLength(3));
@@ -96,6 +126,8 @@ void main() {
     expect(reopened.onboarded, isTrue);
     expect(reopened.userName, 'Sarita');
     expect(reopened.userConditions, ['Diabetes', 'High BP']);
+    expect(reopened.userPhone, '+91 98765 01234');
+    expect(reopened.userBloodGroup, 'B+');
   });
 
   test(

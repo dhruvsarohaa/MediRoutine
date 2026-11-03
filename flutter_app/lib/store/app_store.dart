@@ -160,6 +160,7 @@ class AppStore extends ChangeNotifier {
   static const kAllergies = 'mr_userAllergies';
   static const kEmergencyNotes = 'mr_emergencyNotes';
   static const kOnboarded = 'mr_onboarded';
+  static const kUserPhone = 'mr_userPhone';
   static const kUserAge = 'mr_userAge';
   static const kUserHeight = 'mr_userHeightCm';
   static const kUserWeight = 'mr_userWeightKg';
@@ -168,10 +169,12 @@ class AppStore extends ChangeNotifier {
   bool _isDarkMode = false;
   AppLanguage _currentLanguage = AppLanguage.english;
   String _userName = 'Ayush';
-  String _userEmail = 'ayush@mediroutine.com';
-  String _userBloodGroup = 'O+';
-  String _userAllergies = 'Penicillin, Peanuts, Dust';
-  String _emergencyNotes = 'Asthmatic: carry inhaler during seasonal change';
+  // Real values from onboarding (and Profile edits); empty until then, never invented.
+  String _userEmail = '';
+  String _userPhone = '';
+  String _userBloodGroup = '';
+  String _userAllergies = '';
+  String _emergencyNotes = '';
 
   // MARK: - This phone's person (onboarding)
 
@@ -192,6 +195,9 @@ class AppStore extends ChangeNotifier {
   void completeOnboarding({
     required String name,
     required int age,
+    String email = '',
+    String phone = '',
+    String bloodGroup = '',
     double? heightCm,
     double? weightKg,
     List<String> conditions = const [],
@@ -216,7 +222,7 @@ class AppStore extends ChangeNotifier {
         relation: inFamily ? 'Family' : 'You',
         age: age,
         condition: condition,
-        phone: '',
+        phone: phone.trim(),
       );
     } else {
       if (self.name != newName) {
@@ -231,11 +237,15 @@ class AppStore extends ChangeNotifier {
       }
       self.age = age;
       self.primaryCondition = condition;
+      if (phone.trim().isNotEmpty) self.phoneNumber = phone.trim();
       _write(kMedicines, medicines);
       _write(kSchedule, todaySchedule);
       _write(kFamily, familyMembers);
     }
     _userName = newName;
+    _userEmail = email.trim();
+    _userPhone = phone.trim();
+    _userBloodGroup = bloodGroup.trim();
     if (allergies != null) _userAllergies = allergies.trim();
     userAge = age;
     userHeightCm = heightCm;
@@ -270,6 +280,14 @@ class AppStore extends ChangeNotifier {
   set userName(String v) => _setPref(() => _userName = v);
   String get userEmail => _userEmail;
   set userEmail(String v) => _setPref(() => _userEmail = v);
+  String get userPhone => _userPhone;
+
+  /// For display where a value must show: real value, or that it is not set.
+  String get bloodGroupLabel =>
+      _userBloodGroup.trim().isEmpty ? 'Not set' : _userBloodGroup;
+  String get allergiesLabel =>
+      _userAllergies.trim().isEmpty ? 'None recorded' : _userAllergies;
+  set userPhone(String v) => _setPref(() => _userPhone = v);
   String get userBloodGroup => _userBloodGroup;
   set userBloodGroup(String v) => _setPref(() => _userBloodGroup = v);
   String get userAllergies => _userAllergies;
@@ -292,6 +310,7 @@ class AppStore extends ChangeNotifier {
     _prefs.setString(kEmergencyNotes, _emergencyNotes);
     _prefs.setString(kLanguage, _currentLanguage.value);
     _prefs.setBool(kOnboarded, _onboarded);
+    _prefs.setString(kUserPhone, _userPhone);
     _prefs.setStringList(kUserConditions, userConditions);
     if (userAge != null) _prefs.setInt(kUserAge, userAge!);
     if (userHeightCm != null) _prefs.setDouble(kUserHeight, userHeightCm!);
@@ -306,6 +325,7 @@ class AppStore extends ChangeNotifier {
     if (lang != null) _currentLanguage = lang;
     _userName = _prefs.getString(kUserName) ?? _userName;
     _onboarded = _prefs.getBool(kOnboarded) ?? false;
+    _userPhone = _prefs.getString(kUserPhone) ?? _userPhone;
     userAge = _prefs.getInt(kUserAge);
     userHeightCm = _prefs.getDouble(kUserHeight);
     userWeightKg = _prefs.getDouble(kUserWeight);
@@ -1279,10 +1299,12 @@ class AppStore extends ChangeNotifier {
       ..writeln()
       ..writeln('👤 PATIENT BIODATA')
       ..writeln('• Name: $userName')
-      ..writeln('• Blood Group: $userBloodGroup')
+      ..writeln('• Blood Group: $bloodGroupLabel')
       ..writeln('• Email: $userEmail')
-      ..writeln('• Known Drug Allergies: $userAllergies')
-      ..writeln('• Emergency Notes: $emergencyNotes')
+      ..writeln('• Known Drug Allergies: $allergiesLabel')
+      ..writeln(
+        '• Emergency Notes: ${emergencyNotes.trim().isEmpty ? 'None' : emergencyNotes}',
+      )
       ..writeln()
       ..writeln('--------------------------------------------------')
       ..write('💊 CURRENT ACTIVE REGIMEN & PREVENTIVE DOSAGES');
