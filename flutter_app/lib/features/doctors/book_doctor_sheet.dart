@@ -29,7 +29,7 @@ class BookDoctorSheet extends StatefulWidget {
 }
 
 class _BookDoctorSheetState extends State<BookDoctorSheet> {
-  String _patient = 'Ayush';
+  late String _patient = context.read<AppStore>().userName;
   late DateTime _date = context.read<AppStore>().now.add(
     const Duration(days: 1),
   );

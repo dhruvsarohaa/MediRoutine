@@ -309,7 +309,7 @@ class _AddRecordSheetState extends State<AddRecordSheet> {
   final _tags = TextEditingController(text: 'Routine, Checked');
   DocumentCategory _category = DocumentCategory.labReport;
   late DateTime _date = context.read<AppStore>().now;
-  String _patient = 'Ayush';
+  late String _patient = context.read<AppStore>().userName;
 
   @override
   void dispose() {

@@ -79,9 +79,9 @@ void main() {
       ]) {
         expect(find.text(t), findsOneWidget, reason: t);
       }
-      expect(find.text('1 of 4 completed'), findsOneWidget);
-      expect(find.text('All (4)'), findsOneWidget);
-      expect(find.text('Pending (3)'), findsOneWidget);
+      expect(find.text('1 of 3 completed'), findsOneWidget);
+      expect(find.text('All (3)'), findsOneWidget);
+      expect(find.text('Pending (2)'), findsOneWidget);
       expect(find.text('Taken (1)'), findsOneWidget);
       expect(find.text('Ask Voice'), findsOneWidget);
     },
@@ -121,7 +121,7 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.text('2 of 4 completed'), findsOneWidget);
+      expect(find.text('2 of 3 completed'), findsOneWidget);
     },
   );
 

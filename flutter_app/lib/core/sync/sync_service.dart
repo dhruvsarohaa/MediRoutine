@@ -9,6 +9,7 @@ const syncedCollections = <String, String>{
   'mr_todaySchedule': 'schedule',
   'mr_familyMembers': 'family',
   'mr_emergencyContacts': 'contacts',
+  'mr_dietPlans': 'diet',
 };
 
 enum SyncState {

@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 
 import '../../../core/util/dates.dart';
+import '../../../models/diet_plan.dart';
 import '../../../models/medicine.dart';
 import '../../../models/vital.dart';
 import '../../../store/app_store.dart';
@@ -16,11 +17,16 @@ class AgentTools {
   /// Set by `open_screen`; the voice sheet closes after the answer so the screen is visible.
   bool openedScreen = false;
 
+  /// Set by `open_diet_plan`: the voice sheet closes and the Diet Plan sheet opens.
+  String? openSheet;
+
   static const changing = {
     'mark_dose',
     'add_medicine',
     'refill_medicine',
     'add_family_member',
+    'save_diet_plan',
+    'update_diet_meal',
   };
 
   static const _tabs = {
@@ -60,9 +66,121 @@ class AgentTools {
         final name = '${a['name'] ?? ''}'.trim();
         if (name.isEmpty) return null;
         return 'Add $name (${a['relation'] ?? 'Family'}) to your family?';
+      case 'save_diet_plan':
+        final plan = _planFrom(a);
+        if (plan == null) return null;
+        final kcal = plan.totalKcal == null
+            ? ''
+            : ', about ${plan.totalKcal} kcal';
+        return 'Save "${plan.title}" as ${plan.memberName}\'s diet plan '
+            '(${plan.meals.length} meals$kcal, estimated)?';
+      case 'update_diet_meal':
+        final change = _mealChange(a);
+        if (change == null) return null;
+        final (plan, meal, remove) = change;
+        final which = plan.isSample ? 'the sample plan' : '"${plan.title}"';
+        return remove
+            ? 'Remove ${meal.name} from $which?'
+            : 'Change ${meal.name} in $which to: ${meal.items.join(', ')}?';
     }
     return null;
   }
+
+  /// A plan from `save_diet_plan` arguments; null when there are no usable meals.
+  PersonalDietPlan? _planFrom(Map<String, dynamic> a) {
+    final meals = [
+      for (final m in (a['meals'] as List?) ?? const [])
+        if (m is Map) _meal(m.cast<String, dynamic>()),
+    ].whereType<PlanMeal>().toList();
+    if (meals.isEmpty) return null;
+    final who = '${a['member_name'] ?? ''}'.trim();
+    return PersonalDietPlan(
+      title: '${a['title'] ?? ''}'.trim().isEmpty
+          ? 'Diet plan'
+          : '${a['title']}'.trim(),
+      memberName: who.isEmpty ? store.userName : who,
+      goal: '${a['goal'] ?? ''}'.trim(),
+      dietType: '${a['diet_type'] ?? ''}'.trim(),
+      cuisine: '${a['cuisine'] ?? ''}'.trim(),
+      likes: _strings(a['likes']),
+      dislikes: _strings(a['dislikes']),
+      allergies: _strings(a['allergies']),
+      notes: '${a['notes'] ?? ''}'.trim(),
+      meals: meals,
+    );
+  }
+
+  PlanMeal? _meal(Map<String, dynamic> m) {
+    final items = _strings(m['items']);
+    final name = '${m['name'] ?? ''}'.trim();
+    if (items.isEmpty || name.isEmpty) return null;
+    return PlanMeal(
+      name: name,
+      time: '${m['time'] ?? ''}'.trim(),
+      items: items,
+      kcal: _int(m['kcal']),
+      proteinG: _int(m['protein_g']),
+    );
+  }
+
+  /// The plan, the new meal, and whether it is removed, for `update_diet_meal`.
+  (PersonalDietPlan, PlanMeal, bool)? _mealChange(Map<String, dynamic> a) {
+    final id = '${a['plan_id'] ?? ''}';
+    final plan = id == 'sample' || id == PersonalDietPlan.sampleId
+        ? store.sampleDietPlan
+        : store.dietPlanById(id);
+    if (plan == null) return null;
+    final name = '${a['meal_name'] ?? ''}'.trim();
+    if (name.isEmpty) return null;
+    final old = plan.meals
+        .where((m) => m.name.toLowerCase() == name.toLowerCase())
+        .firstOrNull;
+    if (a['remove'] == true) {
+      return old == null ? null : (plan, old, true);
+    }
+    final items = _strings(a['items']);
+    if (items.isEmpty) return null;
+    return (
+      plan,
+      PlanMeal(
+        name: old?.name ?? name,
+        time: '${a['time'] ?? old?.time ?? ''}'.trim(),
+        items: items,
+        kcal: _int(a['kcal']) ?? (a.containsKey('kcal') ? null : old?.kcal),
+        proteinG:
+            _int(a['protein_g']) ??
+            (a.containsKey('protein_g') ? null : old?.proteinG),
+      ),
+      false,
+    );
+  }
+
+  Map<String, dynamic> _planJson(PersonalDietPlan p) => {
+    'id': p.isSample ? 'sample' : p.id,
+    'title': p.title,
+    'for': p.isSample ? 'sample (anyone)' : p.memberName,
+    'goal': p.goal,
+    'diet_type': p.dietType,
+    'cuisine': p.cuisine,
+    'likes': p.likes,
+    'dislikes': p.dislikes,
+    'allergies': p.allergies,
+    'meals': [
+      for (final m in p.meals)
+        {
+          'name': m.name,
+          'time': m.time,
+          'items': m.items,
+          'kcal': m.kcal,
+          'protein_g': m.proteinG,
+        },
+    ],
+  };
+
+  static List<String> _strings(Object? v) => [
+    for (final s in (v is List ? v : const []))
+      if ('$s'.trim().isNotEmpty) '$s'.trim(),
+  ];
 
   /// Runs [name] and returns a JSON-able result for the model.
   Object? run(String name, Map<String, dynamic> a) {
@@ -182,6 +300,58 @@ class AgentTools {
           phone: '${a['phone'] ?? ''}'.trim(),
         );
         return {'status': 'added'};
+      case 'get_diet_plans':
+        return {
+          'plans': [for (final p in store.personalDietPlans) _planJson(p)],
+          'sample': _planJson(store.sampleDietPlan),
+        };
+      case 'get_health_profile':
+        final me = store.familyMembers.where(store.isThisPhone).firstOrNull;
+        return {
+          'name': store.userName,
+          'allergies': store.userAllergies,
+          'blood_group': store.userBloodGroup,
+          'notes': store.emergencyNotes,
+          if (me != null) 'main_condition': me.primaryCondition,
+          'family': [
+            for (final m in store.familyMembers)
+              {'name': m.name, 'condition': m.primaryCondition},
+          ],
+        };
+      case 'save_diet_plan':
+        final plan = _planFrom(a);
+        if (plan == null) {
+          return {
+            'error':
+                'a plan needs meals with items; ask the user what is missing',
+          };
+        }
+        store.saveDietPlan(plan);
+        return {'status': 'saved', 'plan_id': plan.id};
+      case 'update_diet_meal':
+        final change = _mealChange(a);
+        if (change == null) {
+          return {
+            'error':
+                'unknown plan or meal, or no items given; read the plans first',
+          };
+        }
+        final (plan, meal, remove) = change;
+        final meals = [
+          for (final m in plan.meals)
+            if (m.name.toLowerCase() != meal.name.toLowerCase()) m,
+        ];
+        if (!remove) {
+          final at = plan.meals.indexWhere(
+            (m) => m.name.toLowerCase() == meal.name.toLowerCase(),
+          );
+          meals.insert(at < 0 ? meals.length : at, meal);
+        }
+        store.saveDietPlan(plan.copyWith(meals: meals));
+        return {'status': 'changed'};
+      case 'open_diet_plan':
+        openSheet = 'diet';
+        return {'status': 'opening'};
     }
     return {'error': 'unknown action $name'};
   }

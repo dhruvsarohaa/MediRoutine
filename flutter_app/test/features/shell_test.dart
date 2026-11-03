@@ -6,6 +6,7 @@ import 'package:mediroutine/features/language/language_sheet.dart';
 import 'package:mediroutine/features/schedule/schedule_screen.dart';
 import 'package:mediroutine/features/shell/main_shell.dart';
 import 'package:mediroutine/features/shell/splash_screen.dart';
+import 'package:mediroutine/features/onboarding/onboarding_screen.dart';
 import 'package:mediroutine/main.dart';
 import 'package:mediroutine/models/app_language.dart';
 import 'package:mediroutine/store/app_store.dart';
@@ -66,8 +67,24 @@ void main() {
       expect(find.byType(MainShell), findsNothing);
       await tester.pump(const Duration(milliseconds: 200));
       await tester.pump(const Duration(milliseconds: 600));
-      expect(find.byType(MainShell), findsOneWidget);
+      // A new phone: onboarding first, then the app.
+      expect(find.byType(OnboardingScreen), findsOneWidget);
       expect(find.byType(SplashScreen), findsNothing);
+      await tester.enterText(
+        find.byKey(const Key('onboarding-name')),
+        'Sarita',
+      );
+      await tester.enterText(find.byKey(const Key('onboarding-age')), '52');
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('onboarding-continue')),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.byKey(const Key('onboarding-continue')));
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.byType(MainShell), findsOneWidget);
+      expect(store.userName, 'Sarita');
+      expect(store.onboarded, isTrue);
     },
   );
 

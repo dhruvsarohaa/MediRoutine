@@ -60,7 +60,7 @@ class _AddMedicineSheetState extends State<AddMedicineSheet> {
 
   /// Shown and selectable, but – exactly as in Swift (:336-347) – never passed to the store.
   String _repeat = 'Daily';
-  String _member = 'Ayush';
+  late String _member = context.read<AppStore>().userName;
 
   bool get _canSave => _name.text.trim().isNotEmpty; // :318-319
 

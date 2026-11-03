@@ -12,6 +12,7 @@ import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/sheet_scaffold.dart';
 import '../../models/voice_interaction.dart';
 import '../../store/app_store.dart';
+import '../diet/diet_sheet.dart';
 import 'agent/agent_tools.dart';
 import 'agent/voice_agent.dart';
 import 'voice_assistant_controller.dart';
@@ -74,8 +75,17 @@ class _VoiceAssistantSheetState extends State<VoiceAssistantSheet> {
           agent: VoiceAgent(api: api, tools: tools, confirm: _confirm),
           userName: () => store.userName,
           onFinished: () {
+            if (!mounted) return;
             // It opened a screen for the user: get out of the way.
-            if (tools.openedScreen && mounted) Navigator.of(context).maybePop();
+            if (tools.openSheet == 'diet') {
+              tools.openSheet = null;
+              final nav = Navigator.of(context);
+              nav.maybePop().then((_) {
+                if (nav.mounted) showDietPlan(nav.context);
+              });
+            } else if (tools.openedScreen) {
+              Navigator.of(context).maybePop();
+            }
           },
         );
     _c.addListener(_onChange);

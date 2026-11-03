@@ -49,6 +49,7 @@ MedicalDocument documentFromImportedFile({
   required String fileName,
   required int sizeBytes,
   required DateTime now,
+  String patientName = '',
 }) {
   final fileSize = formatFileSize(sizeBytes);
   final cleanTitle = swiftCapitalized(
@@ -72,7 +73,7 @@ MedicalDocument documentFromImportedFile({
     date: now,
     summary:
         "Digital medical document '$fileName' was added to your vault on this device.",
-    patientName: 'Ayush',
+    patientName: patientName,
     tags: ['Imported', 'PDF'],
     isFlaggedForDoctorShift: true,
     keyMetrics: {'Status': 'Archived', 'Source': 'Device files'},
@@ -143,6 +144,7 @@ class _VaultScreenState extends State<VaultScreen> {
         fileName: picked.name,
         sizeBytes: picked.size,
         now: store.now,
+        patientName: store.userName,
       ),
     );
   }

@@ -143,7 +143,7 @@ class DoseRowCard extends StatelessWidget {
                           taken ? p.secondary : AppColors.primaryRed,
                         ),
                       ),
-                      if (dose.assignedMemberName != 'Ayush') ...[
+                      if (!context.read<AppStore>().isMyDose(dose)) ...[
                         const SizedBox(width: 6),
                         Text(
                           '(${dose.assignedMemberName})',

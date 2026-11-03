@@ -1,0 +1,310 @@
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../../core/theme/app_theme.dart';
+import '../../core/widgets/app_logo.dart';
+import '../../core/widgets/pill_button.dart';
+import '../../store/app_store.dart';
+
+/// First launch on a phone: who uses it. Name and age are needed; height, weight, health issues and
+/// allergies are optional. Shown once, then the app opens.
+class OnboardingScreen extends StatefulWidget {
+  const OnboardingScreen({super.key, required this.onDone});
+
+  final VoidCallback onDone;
+
+  static const issues = [
+    'Diabetes',
+    'High BP',
+    'Heart',
+    'Thyroid',
+    'Asthma',
+    'Kidney',
+    'Cholesterol',
+  ];
+
+  @override
+  State<OnboardingScreen> createState() => _OnboardingScreenState();
+}
+
+class _OnboardingScreenState extends State<OnboardingScreen> {
+  late final AppStore _store = context.read<AppStore>();
+  late final _name = TextEditingController(
+    text: _store.onboarded ? _store.userName : '',
+  );
+  late final _age = TextEditingController(
+    text: _store.userAge?.toString() ?? '',
+  );
+  late final _height = TextEditingController(
+    text: _store.userHeightCm?.round().toString() ?? '',
+  );
+  late final _weight = TextEditingController(
+    text: _store.userWeightKg?.round().toString() ?? '',
+  );
+  final _other = TextEditingController();
+  final _allergies = TextEditingController();
+  late final Set<String> _issues = {
+    for (final c in _store.userConditions)
+      if (OnboardingScreen.issues.contains(c)) c,
+  };
+  bool _none = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    for (final c in [_name, _age, _height, _weight, _other, _allergies]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  void _submit() {
+    final name = _name.text.trim();
+    final age = int.tryParse(_age.text.trim());
+    final height = double.tryParse(_height.text.trim());
+    final weight = double.tryParse(_weight.text.trim());
+    String? error;
+    if (name.isEmpty) {
+      error = 'Please enter your name.';
+    } else if (age == null || age < 1 || age > 120) {
+      error = 'Please enter your age (1 to 120).';
+    } else if (_height.text.trim().isNotEmpty &&
+        (height == null || height < 50 || height > 250)) {
+      error = 'Height looks wrong. Enter it in centimetres, for example 165.';
+    } else if (_weight.text.trim().isNotEmpty &&
+        (weight == null || weight < 10 || weight > 300)) {
+      error = 'Weight looks wrong. Enter it in kilograms, for example 62.';
+    }
+    if (error != null) {
+      setState(() => _error = error);
+      return;
+    }
+    final other = _other.text.trim();
+    _store.completeOnboarding(
+      name: name,
+      age: age!,
+      heightCm: height,
+      weightKg: weight,
+      conditions: _none ? const [] : [..._issues, if (other.isNotEmpty) other],
+      allergies: _allergies.text.trim().isEmpty ? null : _allergies.text.trim(),
+    );
+    widget.onDone();
+  }
+
+  Widget _label(String text) => Padding(
+    padding: const EdgeInsets.only(bottom: 6),
+    child: Text(
+      text,
+      style: mono(10, FontWeight.bold, Palette.of(context).secondary),
+    ),
+  );
+
+  Widget _field(
+    TextEditingController c,
+    String hint,
+    String key, {
+    bool number = false,
+  }) {
+    final p = Palette.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: p.field,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: p.secondary.withValues(alpha: .15)),
+      ),
+      child: TextField(
+        key: Key(key),
+        controller: c,
+        keyboardType: number ? TextInputType.number : TextInputType.text,
+        inputFormatters: number
+            ? [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))]
+            : null,
+        textCapitalization: number
+            ? TextCapitalization.none
+            : TextCapitalization.words,
+        decoration: InputDecoration.collapsed(hintText: hint),
+        style: TextStyle(fontSize: 16, color: p.text),
+      ),
+    );
+  }
+
+  Widget _chip(String label, bool selected, VoidCallback onTap) {
+    final p = Palette.of(context);
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: GestureDetector(
+        key: Key('onboarding-issue-$label'),
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+          decoration: BoxDecoration(
+            color: selected
+                ? AppColors.primaryRed.withValues(alpha: .12)
+                : p.field,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: selected
+                  ? AppColors.primaryRed
+                  : p.secondary.withValues(alpha: .2),
+            ),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              color: selected ? AppColors.primaryRed : p.text,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    return Scaffold(
+      backgroundColor: p.screen,
+      body: SafeArea(
+        child: ListView(
+          key: const Key('onboarding'),
+          padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
+          children: [
+            const Center(child: AppLogo(size: 72)),
+            const SizedBox(height: 16),
+            Text(
+              'Welcome to MediRoutine',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.w800,
+                color: p.text,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Tell us about the person using this phone. It sets up your own medicines, reminders and diet plan.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 14, color: p.secondary),
+            ),
+            const SizedBox(height: 24),
+            _label('YOUR NAME'),
+            _field(_name, 'e.g. Sarita Devi', 'onboarding-name'),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _label('AGE'),
+                      _field(_age, 'Years', 'onboarding-age', number: true),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _label('HEIGHT (CM)'),
+                      _field(
+                        _height,
+                        'Optional',
+                        'onboarding-height',
+                        number: true,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _label('WEIGHT (KG)'),
+                      _field(
+                        _weight,
+                        'Optional',
+                        'onboarding-weight',
+                        number: true,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            _label('HEALTH ISSUES'),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final issue in OnboardingScreen.issues)
+                  _chip(
+                    issue,
+                    !_none && _issues.contains(issue),
+                    () => setState(() {
+                      _none = false;
+                      _issues.contains(issue)
+                          ? _issues.remove(issue)
+                          : _issues.add(issue);
+                    }),
+                  ),
+                _chip(
+                  'None',
+                  _none,
+                  () => setState(() {
+                    _none = !_none;
+                    if (_none) _issues.clear();
+                  }),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            _field(_other, 'Anything else? (optional)', 'onboarding-other'),
+            const SizedBox(height: 16),
+            _label('ALLERGIES'),
+            _field(
+              _allergies,
+              'e.g. Penicillin, peanuts (optional)',
+              'onboarding-allergies',
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 14),
+              Text(
+                _error!,
+                key: const Key('onboarding-error'),
+                style: const TextStyle(
+                  fontSize: 13,
+                  color: AppColors.primaryRed,
+                ),
+              ),
+            ],
+            const SizedBox(height: 24),
+            PillButton(
+              key: const Key('onboarding-continue'),
+              label: 'Continue',
+              foreground: Colors.white,
+              gradient: AppColors.heroRedGradient,
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              fontSize: 16,
+              onTap: _submit,
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'Stored on this phone, and shared with your family only if you use Family sync.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12, color: p.secondary),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -20,6 +20,7 @@ import 'core/theme/app_theme.dart';
 import 'features/notifications/in_tab_reminder_prompt.dart';
 import 'features/schedule/add_medicine_sheet.dart';
 import 'features/emergency/emergency_sheet.dart';
+import 'features/onboarding/onboarding_screen.dart';
 import 'features/shell/main_shell.dart';
 import 'features/shell/splash_screen.dart';
 import 'firebase_options.dart';
@@ -210,12 +211,19 @@ class _MediRoutineAppState extends State<MediRoutineApp> {
                 child: child,
               ),
             ),
-            child: _splashFinished
-                ? const MainShell(key: ValueKey('main'))
-                : SplashScreen(
+            child: !_splashFinished
+                ? SplashScreen(
                     key: const ValueKey('splash'),
                     onFinished: _finishSplash,
-                  ),
+                  )
+                // First launch on this phone: who uses it. (Developer/test launches with -noSplash
+                // go straight to the app.)
+                : !widget.store.onboarded && !widget.launch.noSplash
+                ? OnboardingScreen(
+                    key: const ValueKey('onboarding'),
+                    onDone: () => setState(() {}),
+                  )
+                : const MainShell(key: ValueKey('main')),
           ),
         ),
       ),

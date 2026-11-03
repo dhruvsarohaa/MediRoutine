@@ -44,9 +44,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// `filteredDoses` (:13-22).
   List<ScheduledDose> _filtered(AppStore s) => switch (_filter) {
-    1 => s.todaySchedule.where((d) => !d.isTaken).toList(),
-    2 => s.todaySchedule.where((d) => d.isTaken).toList(),
-    _ => s.todaySchedule,
+    1 => s.myDoses.where((d) => !d.isTaken).toList(),
+    2 => s.myDoses.where((d) => d.isTaken).toList(),
+    _ => s.myDoses,
   };
 
   /// `criticalMedicineAlert` (:25-27): first medicine that is low on stock or expiring soon.
@@ -83,9 +83,11 @@ class _HomeScreenState extends State<HomeScreen> {
     final store = context.read<AppStore>();
     debugHomeBuilds++;
     final critical = _critical(store);
-    final next = store.nextMedicine();
-    final allTaken = store.todaySchedule.every((d) => d.isTaken);
-    final takenCount = store.todaySchedule.where((d) => d.isTaken).length;
+    // Home is this phone's person's day; the Schedule tab shows the whole family.
+    final mine = store.myDoses;
+    final next = store.myNextDose();
+    final allTaken = mine.every((d) => d.isTaken);
+    final takenCount = mine.where((d) => d.isTaken).length;
     final filtered = _filtered(store);
 
     return Scaffold(
@@ -107,7 +109,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     _alertStrip(store, critical),
                   ],
                   const SizedBox(height: 16),
-                  if (next != null && !allTaken)
+                  if (mine.isEmpty)
+                    const _NoDosesCard()
+                  else if (next != null && !allTaken)
                     _NextMedicineCard(
                       store: store,
                       next: next,
@@ -192,7 +196,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
-                                    '$takenCount of ${store.todaySchedule.length} completed',
+                                    '$takenCount of ${mine.length} completed',
                                     style: TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w500,
@@ -237,15 +241,14 @@ class _HomeScreenState extends State<HomeScreen> {
                             children: [
                               _FilterChip(
                                 key: const Key('filter-all'),
-                                title: 'All (${store.todaySchedule.length})',
+                                title: 'All (${mine.length})',
                                 selected: _filter == 0,
                                 onTap: () => setState(() => _filter = 0),
                               ),
                               const SizedBox(width: 6),
                               _FilterChip(
                                 key: const Key('filter-pending'),
-                                title:
-                                    'Pending (${store.todaySchedule.length - takenCount})',
+                                title: 'Pending (${mine.length - takenCount})',
                                 selected: _filter == 1,
                                 onTap: () => setState(() => _filter = 1),
                               ),
@@ -885,7 +888,7 @@ class _CountdownRingState extends State<_CountdownRing> {
     final now = widget.store.now;
     final due = widget.next.scheduledTime;
     var start = due.subtract(const Duration(hours: 4));
-    for (final d in widget.store.todaySchedule) {
+    for (final d in widget.store.myDoses) {
       if (d.scheduledTime.isBefore(due) && d.scheduledTime.isAfter(start)) {
         start = d.scheduledTime;
       }
@@ -1038,6 +1041,63 @@ class _GlassSheenState extends State<_GlassSheen>
             );
           },
         ),
+      ),
+    );
+  }
+}
+
+/// Shown when this phone's person has no medicines today.
+class _NoDosesCard extends StatelessWidget {
+  const _NoDosesCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    return Container(
+      key: const Key('home-no-doses'),
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.all(14),
+      decoration: liquidGlassDecoration(
+        radius: 16,
+        elevation: 3,
+        dark: p.isDark,
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.primaryRed.withValues(alpha: 0.12),
+            ),
+            child: const Icon(
+              Icons.medication_outlined,
+              color: AppColors.primaryRed,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'No medicines for you today',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                    color: p.text,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Tap Scan or + in Schedule to add yours. Family medicines are in Schedule.',
+                  style: TextStyle(fontSize: 12, color: p.secondary),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

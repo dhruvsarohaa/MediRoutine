@@ -17,6 +17,7 @@ import '../models/doctor.dart';
 import '../models/emergency_contact.dart';
 import '../models/family_member.dart';
 import '../models/insurance_policy.dart';
+import '../models/diet_plan.dart';
 import '../models/medical_document.dart';
 import '../models/medicine.dart';
 import '../models/scheduled_dose.dart';
@@ -83,6 +84,60 @@ class AppStore extends ChangeNotifier {
       .map((j) => DietMealPlan.fromJson(j))
       .toList();
 
+  // MARK: - Diet plans (personal plans made with Ask Voice, plus the editable sample)
+
+  static const kDietPlans = 'mr_dietPlans';
+  List<PersonalDietPlan> dietPlans = [];
+
+  /// The sample plan, built from the source meal examples until it is edited.
+  PersonalDietPlan get sampleDietPlan =>
+      dietPlans.where((p) => p.isSample).firstOrNull ??
+      PersonalDietPlan(
+        id: PersonalDietPlan.sampleId,
+        title: 'Sample plan',
+        memberName: '',
+        isSample: true,
+        notes: 'Source meal examples; unverified (medical review).',
+        meals: [
+          for (final m in dietMealPlans)
+            PlanMeal(
+              name: m.mealTime,
+              time: m.optimalTime,
+              items: m.recommendedFoods,
+              kcal: m.calories,
+            ),
+        ],
+      );
+
+  /// Personal plans (not the sample), newest first.
+  List<PersonalDietPlan> get personalDietPlans =>
+      dietPlans.where((p) => !p.isSample).toList()
+        ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+
+  PersonalDietPlan? dietPlanById(String id) => id == PersonalDietPlan.sampleId
+      ? sampleDietPlan
+      : dietPlans.where((p) => p.id == id).firstOrNull;
+
+  /// Saves (adds or replaces) a plan. A person has one plan: a new one for the same person replaces it.
+  void saveDietPlan(PersonalDietPlan plan) {
+    dietPlans.removeWhere(
+      (p) =>
+          p.id == plan.id ||
+          (!plan.isSample &&
+              !p.isSample &&
+              p.memberName.toLowerCase() == plan.memberName.toLowerCase()),
+    );
+    dietPlans.add(plan);
+    _write(kDietPlans, dietPlans);
+    notifyListeners();
+  }
+
+  void deleteDietPlan(String id) {
+    dietPlans.removeWhere((p) => p.id == id);
+    _write(kDietPlans, dietPlans);
+    notifyListeners();
+  }
+
   DateTime get now => _clock();
 
   // MARK: - Navigation (DataStore.swift:8). Not persisted, as in Swift.
@@ -104,6 +159,11 @@ class AppStore extends ChangeNotifier {
   static const kBloodGroup = 'mr_userBloodGroup';
   static const kAllergies = 'mr_userAllergies';
   static const kEmergencyNotes = 'mr_emergencyNotes';
+  static const kOnboarded = 'mr_onboarded';
+  static const kUserAge = 'mr_userAge';
+  static const kUserHeight = 'mr_userHeightCm';
+  static const kUserWeight = 'mr_userWeightKg';
+  static const kUserConditions = 'mr_userConditions';
 
   bool _isDarkMode = false;
   AppLanguage _currentLanguage = AppLanguage.english;
@@ -112,6 +172,95 @@ class AppStore extends ChangeNotifier {
   String _userBloodGroup = 'O+';
   String _userAllergies = 'Penicillin, Peanuts, Dust';
   String _emergencyNotes = 'Asthmatic: carry inhaler during seasonal change';
+
+  // MARK: - This phone's person (onboarding)
+
+  bool _onboarded = false;
+  int? userAge;
+  double? userHeightCm;
+  double? userWeightKg;
+
+  /// Health issues chosen at onboarding, e.g. ['Diabetes', 'High BP'].
+  List<String> userConditions = [];
+
+  /// False until this phone's person has told the app who they are.
+  bool get onboarded => _onboarded;
+
+  /// First launch: who uses this phone. Not in a family yet: the sample "You" profile becomes this
+  /// person (with its medicines). In a family: this person is added to (or updated in) the shared list;
+  /// other people's entries are not touched.
+  void completeOnboarding({
+    required String name,
+    required int age,
+    double? heightCm,
+    double? weightKg,
+    List<String> conditions = const [],
+    String? allergies,
+  }) {
+    final newName = name.trim();
+    final oldName = _userName;
+    final condition = conditions.isEmpty ? 'General' : conditions.join(', ');
+    final inFamily = _sync.familyCode != null;
+    bool named(FamilyMember m, String n) =>
+        m.name.trim().toLowerCase() == n.toLowerCase();
+    // Alone: the sample "You" person (or this phone's earlier name). In a family: only an entry that
+    // already has this person's name; anyone else's entry is left alone.
+    final self = inFamily
+        ? familyMembers.where((m) => named(m, newName)).firstOrNull
+        : familyMembers
+              .where((m) => m.relation == 'You' || named(m, oldName))
+              .firstOrNull;
+    if (self == null) {
+      addFamilyMember(
+        name: newName,
+        relation: inFamily ? 'Family' : 'You',
+        age: age,
+        condition: condition,
+        phone: '',
+      );
+    } else {
+      if (self.name != newName) {
+        // The sample person becomes this person: their medicines and doses follow.
+        for (final m in medicines) {
+          if (m.assignedMemberName == self.name) m.assignedMemberName = newName;
+        }
+        for (final d in todaySchedule) {
+          if (d.assignedMemberName == self.name) d.assignedMemberName = newName;
+        }
+        self.name = newName;
+      }
+      self.age = age;
+      self.primaryCondition = condition;
+      _write(kMedicines, medicines);
+      _write(kSchedule, todaySchedule);
+      _write(kFamily, familyMembers);
+    }
+    _userName = newName;
+    if (allergies != null) _userAllergies = allergies.trim();
+    userAge = age;
+    userHeightCm = heightCm;
+    userWeightKg = weightKg;
+    userConditions = List.of(conditions);
+    _onboarded = true;
+    _savePreferences();
+    notifyListeners();
+  }
+
+  /// A dose of this phone's person (Home shows only these; Schedule shows the family).
+  bool isMyDose(ScheduledDose d) =>
+      d.assignedMemberName.trim().toLowerCase() ==
+      _userName.trim().toLowerCase();
+
+  List<ScheduledDose> get myDoses => todaySchedule.where(isMyDose).toList();
+
+  /// The next of this phone's person's doses not yet taken (else their first one).
+  ScheduledDose? myNextDose() {
+    final mine = myDoses;
+    for (final d in mine) {
+      if (!d.isTaken) return d;
+    }
+    return mine.isEmpty ? null : mine.first;
+  }
 
   bool get isDarkMode => _isDarkMode;
   set isDarkMode(bool v) => _setPref(() => _isDarkMode = v);
@@ -142,6 +291,11 @@ class AppStore extends ChangeNotifier {
     _prefs.setString(kAllergies, _userAllergies);
     _prefs.setString(kEmergencyNotes, _emergencyNotes);
     _prefs.setString(kLanguage, _currentLanguage.value);
+    _prefs.setBool(kOnboarded, _onboarded);
+    _prefs.setStringList(kUserConditions, userConditions);
+    if (userAge != null) _prefs.setInt(kUserAge, userAge!);
+    if (userHeightCm != null) _prefs.setDouble(kUserHeight, userHeightCm!);
+    if (userWeightKg != null) _prefs.setDouble(kUserWeight, userWeightKg!);
   }
 
   void _loadPreferences() {
@@ -151,6 +305,11 @@ class AppStore extends ChangeNotifier {
     final lang = AppLanguage.fromValue(_prefs.getString(kLanguage));
     if (lang != null) _currentLanguage = lang;
     _userName = _prefs.getString(kUserName) ?? _userName;
+    _onboarded = _prefs.getBool(kOnboarded) ?? false;
+    userAge = _prefs.getInt(kUserAge);
+    userHeightCm = _prefs.getDouble(kUserHeight);
+    userWeightKg = _prefs.getDouble(kUserWeight);
+    userConditions = _prefs.getStringList(kUserConditions) ?? [];
     _userEmail = _prefs.getString(kUserEmail) ?? _userEmail;
     _userBloodGroup = _prefs.getString(kBloodGroup) ?? _userBloodGroup;
     _userAllergies = _prefs.getString(kAllergies) ?? _userAllergies;
@@ -198,6 +357,7 @@ class AppStore extends ChangeNotifier {
     insurancePolicies =
         _read(kInsurancePolicies, HealthInsurancePolicy.fromJson) ??
         seedInsurancePolicies(now);
+    dietPlans = _read(kDietPlans, PersonalDietPlan.fromJson) ?? [];
     _saveAll();
     if (!_prefs.containsKey(kLastScheduleDate)) {
       _prefs.setString(kLastScheduleDate, _dayKey(now));
@@ -270,9 +430,23 @@ class AppStore extends ChangeNotifier {
       _write(kSchedule, todaySchedule);
       _write(kFamily, familyMembers);
       _write(kContacts, emergencyContacts);
+      // Diet plans: the family's plans, plus this phone's own for people the family has none for.
+      final theirs = _decode(remote['diet'], PersonalDietPlan.fromJson);
+      final keep = dietPlans.where(
+        (mine) =>
+            !mine.isSample &&
+            !theirs.any(
+              (t) =>
+                  t.memberName.toLowerCase() == mine.memberName.toLowerCase(),
+            ),
+      );
+      dietPlans = [...theirs, ...keep];
+      _write(kDietPlans, dietPlans);
     } finally {
       _applyingRemote = false;
     }
+    // This phone's own plans that the family did not have are sent to it.
+    _sync.push('diet', _jsonOf(kDietPlans));
     notifyListeners();
   }
 
@@ -362,6 +536,7 @@ class AppStore extends ChangeNotifier {
       kMedicines => medicines,
       kSchedule => todaySchedule,
       kFamily => familyMembers,
+      kDietPlans => dietPlans,
       _ => emergencyContacts,
     };
     return [
@@ -412,6 +587,14 @@ class AppStore extends ChangeNotifier {
             EmergencyContact.fromJson,
             (e) => e.id,
             kContacts,
+          );
+        case 'diet':
+          _merge(
+            dietPlans,
+            c,
+            PersonalDietPlan.fromJson,
+            (p) => p.id,
+            kDietPlans,
           );
         default:
           return;
