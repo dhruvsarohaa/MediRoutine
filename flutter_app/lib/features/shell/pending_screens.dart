@@ -39,7 +39,7 @@ class PendingTab extends StatelessWidget {
                   title,
                   style: TextStyle(
                     fontSize: 22,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.bold,
                     color: p.text,
                   ),
                 ),

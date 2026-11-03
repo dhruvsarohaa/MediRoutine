@@ -227,7 +227,7 @@ class _VoiceAssistantSheetState extends State<VoiceAssistantSheet> {
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 12,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.bold,
                         color: failed
                             ? AppColors.primaryRed
                             : AppColors.quantumPurple,
@@ -265,7 +265,7 @@ class _VoiceAssistantSheetState extends State<VoiceAssistantSheet> {
           'MediRoutine Voice AI',
           style: TextStyle(
             fontSize: 18,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w800,
             color: p.text,
           ),
         ),
@@ -287,7 +287,7 @@ class _VoiceAssistantSheetState extends State<VoiceAssistantSheet> {
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Text(
           'FREQUENT VOICE QUESTIONS',
-          style: mono(10, FontWeight.w600, p.secondary),
+          style: mono(10, FontWeight.bold, p.secondary),
         ),
       ),
       const SizedBox(height: 8),
@@ -556,7 +556,7 @@ class _Bubble extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 11,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.bold,
                         color: p.text,
                       ),
                     ),
@@ -590,7 +590,7 @@ class _Bubble extends StatelessWidget {
                         'Action: ${i.actionSuggestion}',
                         style: const TextStyle(
                           fontSize: 11,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.bold,
                           color: AppColors.neonGreen,
                         ),
                       ),
@@ -615,7 +615,7 @@ class _Bubble extends StatelessWidget {
       text,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: mono(9, FontWeight.w600, color),
+      style: mono(9, FontWeight.bold, color),
     ),
   );
 }

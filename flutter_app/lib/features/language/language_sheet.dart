@@ -59,7 +59,7 @@ class LanguageSheet extends StatelessWidget {
                         'Indian Regional Languages',
                         style: TextStyle(
                           fontSize: 15,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.bold,
                           color: p.text,
                         ),
                       ),
@@ -117,7 +117,7 @@ class _LanguageRow extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: p.isDark ? const Color(0xFF18191C) : Colors.white,
+        color: p.isDark ? const Color(0xFF161C2C) : Colors.white,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: selected
@@ -156,7 +156,7 @@ class _LanguageRow extends StatelessWidget {
                       language.shortLabel,
                       style: TextStyle(
                         fontSize: 14,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w800,
                         color: selected ? Colors.white : p.text,
                       ),
                     ),
@@ -170,7 +170,7 @@ class _LanguageRow extends StatelessWidget {
                           language.value,
                           style: TextStyle(
                             fontSize: 16,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.bold,
                             color: p.text,
                           ),
                         ),

@@ -63,7 +63,7 @@ class _MedicineSavingsSheetState extends State<MedicineSavingsSheet> {
                             'PHARMACY PRICE EXAMPLES',
                             style: mono(
                               11,
-                              FontWeight.w600,
+                              FontWeight.bold,
                               AppColors.neonGreen,
                             ),
                           ),
@@ -71,7 +71,7 @@ class _MedicineSavingsSheetState extends State<MedicineSavingsSheet> {
                             'Savings illustration',
                             style: TextStyle(
                               fontSize: 20,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w900,
                               color: AppColors.onAccent,
                             ),
                           ),
@@ -102,7 +102,7 @@ class _MedicineSavingsSheetState extends State<MedicineSavingsSheet> {
                       key: const Key('annual-example'),
                       style: const TextStyle(
                         fontSize: 19,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w900,
                         color: AppColors.neonGreen,
                       ),
                     ),
@@ -122,7 +122,7 @@ class _MedicineSavingsSheetState extends State<MedicineSavingsSheet> {
                     ),
                     Text(
                       '₹${spend.truncate()} / mo',
-                      style: mono(12, FontWeight.w600, AppColors.onAccent),
+                      style: mono(12, FontWeight.bold, AppColors.onAccent),
                     ),
                   ],
                 ),
@@ -180,7 +180,7 @@ class _MedicineSavingsSheetState extends State<MedicineSavingsSheet> {
               children: [
                 const Text(
                   '5 Source Savings Notes (medical review)',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 10),
                 for (final (i, tip) in kSavingsTips.indexed)
@@ -209,7 +209,7 @@ class _MedicineSavingsSheetState extends State<MedicineSavingsSheet> {
                                 i == 4 ? '90-day bulk example' : tip['title']!,
                                 style: const TextStyle(
                                   fontSize: 12,
-                                  fontWeight: FontWeight.w600,
+                                  fontWeight: FontWeight.bold,
                                 ),
                               ),
                               ReviewText(_tip(i)),
@@ -277,7 +277,7 @@ class _PriceCard extends StatelessWidget {
                       m.brandedName,
                       style: const TextStyle(
                         fontSize: 16,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
                     Text(
@@ -313,7 +313,7 @@ class _PriceCard extends StatelessWidget {
                       '${m.savingsPercentage}%',
                       style: const TextStyle(
                         fontSize: 16,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w900,
                         color: AppColors.onAccent,
                       ),
                     ),
@@ -338,7 +338,7 @@ class _PriceCard extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: 15,
                         color: AppColors.primaryRed,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
                   ],
@@ -359,7 +359,7 @@ class _PriceCard extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: 16,
                         color: AppColors.neonGreen,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w900,
                       ),
                     ),
                   ],

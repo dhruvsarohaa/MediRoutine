@@ -20,7 +20,7 @@ class ClinicPassSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = Palette.of(context);
     final a = appointment;
-    Widget row(String label, String value, {FontWeight w = FontWeight.w600}) =>
+    Widget row(String label, String value, {FontWeight w = FontWeight.bold}) =>
         Padding(
           padding: const EdgeInsets.only(top: 8),
           child: Row(
@@ -75,7 +75,7 @@ class ClinicPassSheet extends StatelessWidget {
                             'CLINIC ENTRY PASS',
                             style: mono(
                               11,
-                              FontWeight.w600,
+                              FontWeight.w800,
                               AppColors.primaryRed,
                             ),
                           ),
@@ -84,7 +84,7 @@ class ClinicPassSheet extends StatelessWidget {
                             a.doctor.hospital,
                             style: TextStyle(
                               fontSize: 15,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.bold,
                               color: p.text,
                             ),
                           ),
@@ -102,7 +102,7 @@ class ClinicPassSheet extends StatelessWidget {
                       ),
                       child: Text(
                         a.tokenNumber,
-                        style: mono(16, FontWeight.w600, Colors.white),
+                        style: mono(16, FontWeight.w800, Colors.white),
                       ),
                     ),
                   ],

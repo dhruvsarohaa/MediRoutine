@@ -36,8 +36,10 @@ void main() {
     (tester) async {
       await pumpHome(tester);
       expect(find.byType(HomeScreen), findsOneWidget);
-      expect(find.text('Tuesday, 27 October'), findsOneWidget);
+      expect(find.text('Good Afternoon,'), findsOneWidget);
       expect(find.text('Ayush'), findsWidgets);
+      expect(find.text('LIVE'), findsOneWidget);
+      expect(find.text('Stay healthy, stay happy!'), findsOneWidget);
       expect(
         find.descendant(
           of: find.byKey(const Key('home-bell-badge')),
@@ -48,7 +50,7 @@ void main() {
       expect(find.text('72'), findsOneWidget); // latest heart-rate vital
       expect(find.text('Sinus Rhythm'), findsOneWidget);
       // First medicine that is low or expiring: Paracetamol (expires in 7 days)
-      expect(find.text('Paracetamol expires in 7 days'), findsOneWidget);
+      expect(find.text('Paracetamol: Expires in 7 days!'), findsOneWidget);
       expect(find.byKey(const Key('home-next-card')), findsOneWidget);
       expect(
         find.descendant(
@@ -57,8 +59,8 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.text('Next dose · Ayush'), findsOneWidget);
-      expect(find.byKey(const Key('home-blister-strip')), findsOneWidget);
+      expect(find.text('NEXT MEDICINE'), findsOneWidget);
+      expect(find.text('• Ayush'), findsOneWidget);
       for (final t in [
         'Govt Schemes',
         'Ayushman & More',
@@ -75,11 +77,11 @@ void main() {
       ]) {
         expect(find.text(t), findsOneWidget, reason: t);
       }
-      expect(find.text('1 of 4 taken'), findsOneWidget);
+      expect(find.text('1 of 4 completed'), findsOneWidget);
       expect(find.text('All (4)'), findsOneWidget);
       expect(find.text('Pending (3)'), findsOneWidget);
       expect(find.text('Taken (1)'), findsOneWidget);
-      expect(find.byKey(const Key('home-ask-voice')), findsOneWidget);
+      expect(find.text('Ask Voice'), findsOneWidget);
     },
   );
 
@@ -117,7 +119,7 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.text('2 of 4 taken'), findsOneWidget);
+      expect(find.text('2 of 4 completed'), findsOneWidget);
     },
   );
 
@@ -126,7 +128,7 @@ void main() {
     store.markAllDosesTaken();
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('home-next-card')), findsNothing);
-    expect(find.text("All of today's doses are taken"), findsOneWidget);
+    expect(find.text('All Doses Completed!'), findsOneWidget);
   });
 
   testWidgets(
@@ -136,7 +138,7 @@ void main() {
       await tester.tap(find.byKey(const Key('home-alert-refill')));
       await tester.pumpAndSettle();
       expect(store.medicines[0].stockCount, 54);
-      expect(find.text('Metformin has 4 pills left'), findsOneWidget);
+      expect(find.text('Metformin: 4 pills left'), findsOneWidget);
     },
   );
 

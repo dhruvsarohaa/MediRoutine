@@ -388,7 +388,7 @@ class _AddMedicineSheetState extends State<AddMedicineSheet> {
                         'Save Reminder',
                         style: TextStyle(
                           fontSize: 17,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.bold,
                           color: Colors.white,
                         ),
                       ),

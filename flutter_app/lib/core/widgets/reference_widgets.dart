@@ -78,7 +78,7 @@ class SectionLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
     text,
-    style: mono(11, FontWeight.w600, color ?? Palette.of(context).secondary),
+    style: mono(11, FontWeight.bold, color ?? Palette.of(context).secondary),
   );
 }
 
@@ -161,7 +161,7 @@ class ReferenceLine extends StatelessWidget {
                 value,
                 style: TextStyle(
                   fontSize: 12,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.bold,
                   color: Palette.of(context).text,
                 ),
               ),

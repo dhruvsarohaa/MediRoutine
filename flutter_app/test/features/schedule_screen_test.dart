@@ -45,7 +45,7 @@ void main() {
     ]) {
       expect(find.text(name), findsOneWidget);
     }
-    expect(find.textContaining('· Rohan'), findsOneWidget);
+    expect(find.text('(Rohan)'), findsOneWidget);
     // Paracetamol (expires in 7 days) and Metformin (stock 4) carry the alert dot.
     expect(find.byKey(const Key('dose-alert-dot')), findsNWidgets(2));
   });

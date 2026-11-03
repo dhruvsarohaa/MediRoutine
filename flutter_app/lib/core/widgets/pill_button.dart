@@ -1,7 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../theme/app_theme.dart';
-
 /// Compact pill used for the app's navigation and action controls.
 class PillButton extends StatelessWidget {
   const PillButton({
@@ -33,10 +31,19 @@ class PillButton extends StatelessWidget {
       onTap: onTap,
       child: Container(
         padding: padding,
-        // Unslop: no colored glow; a gradient request draws the solid brand color.
         decoration: BoxDecoration(
-          color: gradient == null ? background : AppColors.primaryRed,
-          borderRadius: BorderRadius.circular(12),
+          color: gradient == null ? background : null,
+          gradient: gradient,
+          borderRadius: BorderRadius.circular(100),
+          boxShadow: shadow == null
+              ? null
+              : [
+                  BoxShadow(
+                    color: shadow!,
+                    blurRadius: 8,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
         ),
         child: FittedBox(
           fit: BoxFit.scaleDown,
@@ -53,7 +60,7 @@ class PillButton extends StatelessWidget {
                 style: TextStyle(
                   color: foreground,
                   fontSize: fontSize,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.bold,
                 ),
               ),
             ],

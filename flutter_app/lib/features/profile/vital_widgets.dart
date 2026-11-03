@@ -76,7 +76,7 @@ class DynamicVitalCard extends StatelessWidget {
                         status,
                         style: TextStyle(
                           fontSize: 12,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.bold,
                           color: statusColor,
                         ),
                       ),
@@ -90,7 +90,7 @@ class DynamicVitalCard extends StatelessWidget {
               type.value,
               style: TextStyle(
                 fontSize: 13,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.bold,
                 color: p.secondary,
               ),
             ),
@@ -107,7 +107,7 @@ class DynamicVitalCard extends StatelessWidget {
                       valueText,
                       style: TextStyle(
                         fontSize: 26,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w800,
                         color: p.text,
                       ),
                     ),
@@ -118,7 +118,7 @@ class DynamicVitalCard extends StatelessWidget {
                   unit,
                   style: TextStyle(
                     fontSize: 13,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.bold,
                     color: p.secondary,
                   ),
                 ),

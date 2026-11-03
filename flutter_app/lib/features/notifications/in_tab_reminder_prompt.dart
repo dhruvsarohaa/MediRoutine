@@ -25,7 +25,7 @@ Future<void> showInTabReminderPrompt(
           const SizedBox(height: 8),
           Text(
             reminder.medicineName,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 4),
           Text('${reminder.title}\n${reminder.body}'),

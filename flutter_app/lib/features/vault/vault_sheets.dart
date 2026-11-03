@@ -78,7 +78,7 @@ class _DoctorTransitionSheetState extends State<DoctorTransitionSheet>
               textAlign: TextAlign.right,
               style: TextStyle(
                 fontSize: 13,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.bold,
                 color: color ?? p.text,
               ),
             ),
@@ -124,7 +124,7 @@ class _DoctorTransitionSheetState extends State<DoctorTransitionSheet>
                             'CLINICAL TRANSITION DOSSIER',
                             style: mono(
                               10,
-                              FontWeight.w600,
+                              FontWeight.w800,
                               AppColors.primaryRed,
                             ),
                           ),
@@ -133,7 +133,7 @@ class _DoctorTransitionSheetState extends State<DoctorTransitionSheet>
                             'Digital Health Passport',
                             style: TextStyle(
                               fontSize: 18,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w800,
                               color: p.text,
                             ),
                           ),
@@ -153,7 +153,7 @@ class _DoctorTransitionSheetState extends State<DoctorTransitionSheet>
                         'SUMMARY',
                         style: mono(
                           10,
-                          FontWeight.w600,
+                          FontWeight.w800,
                           const Color(0xFF0891B2),
                         ),
                       ),
@@ -258,7 +258,7 @@ class _DoctorTransitionSheetState extends State<DoctorTransitionSheet>
                           'Export Full Clinical Summary (Text)',
                           style: TextStyle(
                             fontSize: 15,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.bold,
                             color: Colors.white,
                           ),
                         ),
@@ -569,7 +569,7 @@ class RecordDetailSheet extends StatelessWidget {
                     Expanded(
                       child: Text(
                         d.category.value.toUpperCase(),
-                        style: mono(11, FontWeight.w600, AppColors.primaryRed),
+                        style: mono(11, FontWeight.w800, AppColors.primaryRed),
                       ),
                     ),
                     Text(
@@ -583,7 +583,7 @@ class RecordDetailSheet extends StatelessWidget {
                   d.title,
                   style: TextStyle(
                     fontSize: 22,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w800,
                     color: p.text,
                   ),
                 ),
@@ -606,7 +606,7 @@ class RecordDetailSheet extends StatelessWidget {
               children: [
                 Text(
                   'CLINICAL SUMMARY',
-                  style: mono(11, FontWeight.w600, p.secondary),
+                  style: mono(11, FontWeight.w800, p.secondary),
                 ),
                 const SizedBox(height: 8),
                 Text(
@@ -624,7 +624,7 @@ class RecordDetailSheet extends StatelessWidget {
                 children: [
                   Text(
                     'TELEMETRY BIOMARKERS',
-                    style: mono(11, FontWeight.w600, p.secondary),
+                    style: mono(11, FontWeight.w800, p.secondary),
                   ),
                   const SizedBox(height: 12),
                   for (final e in d.keyMetrics.entries) ...[
@@ -642,7 +642,7 @@ class RecordDetailSheet extends StatelessWidget {
                         ),
                         Text(
                           e.value,
-                          style: mono(14, FontWeight.w600, AppColors.neonGreen),
+                          style: mono(14, FontWeight.bold, AppColors.neonGreen),
                         ),
                       ],
                     ),
@@ -668,7 +668,7 @@ class RecordDetailSheet extends StatelessWidget {
                       Expanded(
                         child: Text(
                           'OFFICIAL DIAGNOSTIC REPORT TEXT',
-                          style: mono(11, FontWeight.w600, p.secondary),
+                          style: mono(11, FontWeight.w800, p.secondary),
                         ),
                       ),
                       if (d.fileName != null)
@@ -728,7 +728,7 @@ class RecordDetailSheet extends StatelessWidget {
                   'Placeholder preview (no image stored)',
                   style: TextStyle(
                     fontSize: 12,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.bold,
                     color: p.secondary,
                   ),
                 ),

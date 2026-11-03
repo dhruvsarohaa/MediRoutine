@@ -1,5 +1,3 @@
-import 'package:intl/intl.dart';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -11,8 +9,8 @@ import '../diet/diet_sheet.dart';
 
 import '../../core/platform/haptics.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/widgets/blister_pip.dart';
-import '../../core/widgets/pressable.dart';
+import '../../core/theme/medicine_form_icon.dart';
+import '../../core/theme/motion.dart';
 import '../../models/medicine.dart';
 import '../../models/scheduled_dose.dart';
 import '../../store/app_store.dart';
@@ -100,43 +98,22 @@ class _HomeScreenState extends State<HomeScreen> {
                 children: [
                   _header(store),
                   const SizedBox(height: 16),
-                  // Its heartbeat animates all the time: keep those repaints out of the scrolling list.
-                  RepaintBoundary(
-                    child: HeartbeatCard(
-                      onScan: () => showPulseScanner(context),
-                    ),
-                  ),
+                  HeartbeatCard(onScan: () => showPulseScanner(context)),
                   if (critical != null) ...[
                     const SizedBox(height: 16),
                     _alertStrip(store, critical),
                   ],
                   const SizedBox(height: 16),
-                  // Taking a dose cross-fades (and lifts slightly) to the next one.
-                  AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 280),
-                    switchInCurve: Curves.easeOutCubic,
-                    switchOutCurve: Curves.easeInCubic,
-                    transitionBuilder: (child, anim) => FadeTransition(
-                      opacity: anim,
-                      child: SlideTransition(
-                        position: Tween(
-                          begin: const Offset(0, 0.04),
-                          end: Offset.zero,
-                        ).animate(anim),
-                        child: child,
-                      ),
-                    ),
-                    child: next != null && !allTaken
-                        ? _NextMedicineCard(
-                            key: ValueKey('next-${next.id}'),
-                            store: store,
-                            next: next,
-                            onTake: () => _takeNow(store, next),
-                          )
-                        : const _AllDoneCard(),
-                  ),
+                  if (next != null && !allTaken)
+                    _NextMedicineCard(
+                      store: store,
+                      next: next,
+                      onTake: () => _takeNow(store, next),
+                    )
+                  else
+                    const _AllDoneCard(),
                   const SizedBox(height: 16),
-                  _section('Services', [
+                  _section('Featured Services', [
                     _FeatureTile(
                       key: const Key('tile-govt'),
                       title: 'Govt Schemes',
@@ -203,16 +180,16 @@ class _HomeScreenState extends State<HomeScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    store.tr("Today's schedule"),
+                                    store.tr("Today's Schedule"),
                                     style: TextStyle(
                                       fontSize: 17,
-                                      fontWeight: FontWeight.w600,
+                                      fontWeight: FontWeight.bold,
                                       color: _p.text,
                                     ),
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
-                                    '$takenCount of ${store.todaySchedule.length} taken',
+                                    '$takenCount of ${store.todaySchedule.length} completed',
                                     style: TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w500,
@@ -231,10 +208,10 @@ class _HomeScreenState extends State<HomeScreen> {
                               child: Row(
                                 children: [
                                   Text(
-                                    store.tr('View all'),
+                                    store.tr('View All'),
                                     style: const TextStyle(
                                       fontSize: 12,
-                                      fontWeight: FontWeight.w600,
+                                      fontWeight: FontWeight.bold,
                                       color: AppColors.primaryRed,
                                     ),
                                   ),
@@ -335,10 +312,9 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // Header: who and which day, then SOS, language and notifications.
+  // MARK: Header (:34-169)
   Widget _header(AppStore store) {
     final p = _p;
-    final name = store.userName.trim();
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
@@ -356,40 +332,104 @@ class _HomeScreenState extends State<HomeScreen> {
                   Container(
                     width: 40,
                     height: 40,
-                    alignment: Alignment.center,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: p.well,
-                      border: Border.all(color: p.hairline),
-                    ),
-                    child: Text(
-                      name.isEmpty ? '?' : name.characters.first.toUpperCase(),
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: p.text,
+                      gradient: const LinearGradient(
+                        colors: [AppColors.primaryRed, AppColors.quantumPurple],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
                       ),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.7),
+                        width: 1.2,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.primaryRed.withValues(alpha: 0.3),
+                          blurRadius: 12,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                    child: const Icon(
+                      Icons.account_circle,
+                      size: 26,
+                      color: Colors.white,
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 10),
                   Flexible(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          DateFormat('EEEE, d MMMM').format(store.now),
-                          key: const Key('home-date'),
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 12, color: p.secondary),
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                '${store.greeting()},',
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
+                                  color: p.secondary,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 5),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 5,
+                                vertical: 1.5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.neonGreen.withValues(
+                                  alpha: 0.12,
+                                ),
+                                borderRadius: BorderRadius.circular(100),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    width: 5,
+                                    height: 5,
+                                    decoration: const BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: AppColors.neonGreen,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 3),
+                                  const Text(
+                                    'LIVE',
+                                    style: TextStyle(
+                                      fontSize: 9,
+                                      fontWeight: FontWeight.w800,
+                                      color: AppColors.neonGreen,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
                         const SizedBox(height: 2),
                         Text(
                           store.userName,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w600,
+                            fontSize: 19,
+                            fontWeight: FontWeight.bold,
                             color: p.text,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          store.tr('Stay healthy, stay happy!'),
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
+                            color: p.secondary,
                           ),
                         ),
                       ],
@@ -399,8 +439,8 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           ),
-          const SizedBox(width: 8),
-          // SOS stays red: it means emergency.
+          const SizedBox(width: 6),
+          // SOS (:100-118)
           GestureDetector(
             key: const Key('home-sos'),
             onTap: () {
@@ -408,24 +448,36 @@ class _HomeScreenState extends State<HomeScreen> {
               showEmergencyHelp(context);
             },
             child: Container(
-              height: 32,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              alignment: Alignment.center,
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
               decoration: BoxDecoration(
-                color: AppColors.primaryRed,
-                borderRadius: BorderRadius.circular(10),
+                gradient: AppColors.heroRedGradient,
+                borderRadius: BorderRadius.circular(100),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.primaryRed.withValues(alpha: 0.35),
+                    blurRadius: 10,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
               ),
-              child: const Text(
-                'SOS',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.white,
-                ),
+              child: const Row(
+                children: [
+                  Icon(Icons.add_circle, size: 12, color: Colors.white),
+                  SizedBox(width: 3),
+                  Text(
+                    'SOS',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 6),
+          // Language (:121-135)
           GestureDetector(
             key: const Key('home-language'),
             onTap: () {
@@ -433,25 +485,35 @@ class _HomeScreenState extends State<HomeScreen> {
               showLanguageSheet(context);
             },
             child: Container(
-              height: 32,
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: p.card,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: p.hairline),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              decoration: liquidGlassDecoration(
+                radius: 14,
+                accent: AppColors.primaryRed,
+                elevation: 2,
+                dark: p.isDark,
               ),
-              child: Text(
-                store.currentLanguage.shortLabel,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: p.text,
-                ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.public,
+                    size: 12,
+                    color: AppColors.primaryRed,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    store.currentLanguage.shortLabel,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.primaryRed,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 6),
+          // Bell (:138-165)
           GestureDetector(
             key: const Key('home-bell'),
             onTap: () {
@@ -464,42 +526,53 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  Positioned(
-                    left: 2,
-                    top: 2,
-                    child: Container(
-                      width: 32,
-                      height: 32,
-                      decoration: BoxDecoration(
-                        color: p.card,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: p.hairline),
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: p.isDark
+                          ? const Color(0xFF161C2C).withValues(alpha: 0.85)
+                          : Colors.white.withValues(alpha: 0.9),
+                      border: Border.all(
+                        color: Colors.white.withValues(
+                          alpha: p.isDark ? 0.25 : 0.75,
+                        ),
                       ),
-                      child: Icon(
-                        Icons.notifications_none_rounded,
-                        size: 18,
-                        color: p.text,
-                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.05),
+                          blurRadius: 8,
+                          offset: const Offset(0, 1),
+                        ),
+                      ],
+                    ),
+                    child: const Icon(
+                      Icons.notifications_active,
+                      size: 16,
+                      color: AppColors.primaryRed,
                     ),
                   ),
                   if (store.unreadNotificationsCount > 0)
                     Positioned(
-                      right: -2,
-                      top: -2,
+                      right: 0,
+                      top: -1,
                       child: Container(
                         key: const Key('home-bell-badge'),
-                        constraints: const BoxConstraints(minWidth: 16),
-                        height: 16,
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        width: 14,
+                        height: 14,
                         alignment: Alignment.center,
-                        decoration: BoxDecoration(
+                        decoration: const BoxDecoration(
+                          shape: BoxShape.circle,
                           color: AppColors.primaryRed,
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: p.screen, width: 1.5),
                         ),
                         child: Text(
                           '${store.unreadNotificationsCount}',
-                          style: figures(9, FontWeight.w600, Colors.white),
+                          style: const TextStyle(
+                            fontSize: 8,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
+                          ),
                         ),
                       ),
                     ),
@@ -512,57 +585,56 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // Low stock / expiry note (:175-208)
+  // MARK: Low stock / expiry strip (:175-208)
   Widget _alertStrip(AppStore store, Medicine m) {
     final color = m.isLowStock ? AppColors.alertOrange : AppColors.primaryRed;
     final detail = m.isLowStock
         ? '${m.stockCount} pills left'
-        : m.expiryStatusString(store.now).toLowerCase();
+        : m.expiryStatusString(store.now);
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
-      padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: _p.isDark ? 0.14 : 0.08),
-        borderRadius: BorderRadius.circular(12),
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(100),
+        border: Border.all(color: color.withValues(alpha: 0.25)),
       ),
       child: Row(
         children: [
-          Container(
-            width: 6,
-            height: 6,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: color),
+          Icon(
+            m.isLowStock ? Icons.warning_rounded : Icons.hourglass_bottom,
+            size: 12,
+            color: color,
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 8),
           Expanded(
             child: Text(
-              '${m.name} ${m.isLowStock ? 'has' : ''} $detail'.replaceAll(
-                '  ',
-                ' ',
-              ),
+              '${m.name}: $detail',
               key: const Key('home-alert-text'),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 13, color: _p.text),
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: _p.text,
+              ),
             ),
           ),
           GestureDetector(
             key: const Key('home-alert-refill'),
             onTap: () => store.refillMedicine(m.id, amount: 30),
             child: Container(
-              height: 28,
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              alignment: Alignment.center,
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(
-                color: _p.card,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: _p.hairline),
+                color: color,
+                borderRadius: BorderRadius.circular(100),
               ),
-              child: Text(
-                'Refill 30',
+              child: const Text(
+                '+30 Refill',
                 style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: _p.text,
+                  fontSize: 10,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
                 ),
               ),
             ),
@@ -582,7 +654,7 @@ class _HomeScreenState extends State<HomeScreen> {
             title,
             style: TextStyle(
               fontSize: 15,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.bold,
               color: _p.text,
             ),
           ),
@@ -590,7 +662,7 @@ class _HomeScreenState extends State<HomeScreen> {
           Row(
             children: [
               for (final (i, t) in tiles.indexed) ...[
-                if (i > 0) const SizedBox(width: 8),
+                if (i > 0) const SizedBox(width: 10),
                 Expanded(child: t),
               ],
             ],
@@ -601,11 +673,9 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-/// The next dose: the screen's one rich moment. A red card with today's doses drawn as a blister
-/// strip (taken ones pressed through, the next one ringed).
+/// Hero "Next Medicine" card (:211-311).
 class _NextMedicineCard extends StatelessWidget {
   const _NextMedicineCard({
-    super.key,
     required this.store,
     required this.next,
     required this.onTake,
@@ -617,173 +687,374 @@ class _NextMedicineCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final doses = store.todaySchedule;
-    final taken = doses.where((d) => d.isTaken).length;
+    final animate = Motion.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Container(
         key: const Key('home-next-card'),
-        padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          // A tone shift inside the brand red only.
           gradient: AppColors.heroRedGradient,
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    '${store.tr('Next dose')} · ${next.assignedMemberName}',
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: Colors.white.withValues(alpha: 0.82),
-                    ),
-                  ),
-                ),
-                Text(
-                  next.timeString,
-                  key: const Key('home-next-time'),
-                  style: figures(15, FontWeight.w600, Colors.white),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text(
-              next.medicineName,
-              key: const Key('home-next-name'),
-              style: const TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w600,
-                color: Colors.white,
-                height: 1.2,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              next.doseDescription,
-              style: TextStyle(
-                fontSize: 14,
-                color: Colors.white.withValues(alpha: 0.85),
-              ),
-            ),
-            const SizedBox(height: 20),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // The strip: one blister per dose today.
-                      Container(
-                        key: const Key('home-blister-strip'),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.22),
-                          ),
-                        ),
-                        child: Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            for (final d in doses)
-                              BlisterPip(
-                                taken: d.isTaken,
-                                size: 20,
-                                onAccent: true,
-                                highlight: d.id == next.id,
-                              ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        '$taken of ${doses.length} taken today',
-                        style: figures(
-                          12,
-                          FontWeight.w400,
-                          Colors.white.withValues(alpha: 0.8),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Pressable(
-                  key: const Key('home-take-now'),
-                  onTap: onTake,
-                  child: Container(
-                    height: 40,
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      store.tr('Take Now'),
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.primaryRed,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+          borderRadius: BorderRadius.circular(18),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.primaryRed.withValues(alpha: 0.4),
+              blurRadius: 24,
+              offset: const Offset(0, 5),
             ),
           ],
+        ),
+        foregroundDecoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: Colors.white.withValues(alpha: 0.45),
+            width: 1.2,
+          ),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(18),
+          child: Stack(
+            children: [
+              if (animate) const Positioned.fill(child: _DiagonalSweep()),
+              Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        _PulsingHalo(animate: animate),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Text(
+                                    store.tr('Next Medicine').toUpperCase(),
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.white.withValues(
+                                        alpha: 0.9,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Text(
+                                    '• ${next.assignedMemberName}',
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w600,
+                                      color: Colors.white.withValues(
+                                        alpha: 0.85,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                next.medicineName,
+                                key: const Key('home-next-name'),
+                                style: const TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                next.doseDescription,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
+                                  color: Colors.white.withValues(alpha: 0.92),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Divider(
+                      height: 1,
+                      color: Colors.white.withValues(alpha: 0.25),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.watch_later,
+                          size: 13,
+                          color: Colors.white,
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          next.timeString,
+                          style: mono(13, FontWeight.bold, Colors.white),
+                        ),
+                        const Spacer(),
+                        GestureDetector(
+                          key: const Key('home-take-now'),
+                          onTap: onTake,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 7,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(100),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.15),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.check_circle,
+                                  size: 14,
+                                  color: AppColors.primaryRed,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  store.tr('Take Now'),
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                    color: AppColors.primaryRed,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-/// Shown when every dose today is taken.
+/// White halo around the pill icon, breathing 0.97 ↔ 1.05 over 1.5 s (:215-226).
+class _PulsingHalo extends StatefulWidget {
+  const _PulsingHalo({required this.animate});
+
+  final bool animate;
+
+  @override
+  State<_PulsingHalo> createState() => _PulsingHaloState();
+}
+
+class _PulsingHaloState extends State<_PulsingHalo>
+    with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1500),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.animate) _c.repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 42,
+      height: 42,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          ScaleTransition(
+            scale: Tween(
+              begin: 0.97,
+              end: 1.05,
+            ).animate(CurvedAnimation(parent: _c, curve: Curves.easeInOut)),
+            child: Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.white.withValues(alpha: 0.18),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.5)),
+              ),
+            ),
+          ),
+          const MedicineFormIcon(
+            form: MedicineForm.capsule,
+            color: Colors.white,
+            size: 20,
+          ), // pill.fill
+        ],
+      ),
+    );
+  }
+}
+
+/// `UpcomingContainerDiagonalSweepAnimation` (:1079-1139): a bright diagonal beam plus a flare
+/// travelling top-left → bottom-right every 1.15 s.
+class _DiagonalSweep extends StatefulWidget {
+  const _DiagonalSweep();
+
+  @override
+  State<_DiagonalSweep> createState() => _DiagonalSweepState();
+}
+
+class _DiagonalSweepState extends State<_DiagonalSweep>
+    with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1150),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final w = box.maxWidth, h = box.maxHeight;
+          return AnimatedBuilder(
+            animation: CurvedAnimation(parent: _c, curve: Curves.easeInOut),
+            builder: (context, _) {
+              final t = Curves.easeInOut.transform(_c.value) * 2 - 1; // -1 → 1
+              return Stack(
+                clipBehavior: Clip.hardEdge,
+                children: [
+                  Positioned(
+                    left: w / 2 - w * 0.6 + t * w * 1.4,
+                    top: h / 2 - h * 1.2 + t * h * 1.4,
+                    child: Transform.rotate(
+                      angle: 25 * 3.1415926 / 180,
+                      child: Container(
+                        width: w * 1.2,
+                        height: h * 2.4,
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [
+                              Colors.transparent,
+                              Colors.white.withValues(alpha: 0.12),
+                              Colors.white.withValues(alpha: 0.65),
+                              Colors.white.withValues(alpha: 0.12),
+                              Colors.transparent,
+                            ],
+                            stops: const [0, 0.25, 0.5, 0.75, 1],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: w / 2 - 45 + t * (w / 2 + 80),
+                    top: h / 2 - 45 + t * (h / 2 + 55),
+                    child: Container(
+                      width: 90,
+                      height: 90,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: RadialGradient(
+                          colors: [
+                            Colors.white.withValues(alpha: 0.92),
+                            Colors.white.withValues(alpha: 0.35),
+                            Colors.transparent,
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// "All Doses Completed!" card (:313-339).
 class _AllDoneCard extends StatelessWidget {
-  const _AllDoneCard() : super(key: const ValueKey('all-done'));
+  const _AllDoneCard();
 
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    final store = context.read<AppStore>();
     return Container(
       key: const Key('home-all-done'),
       margin: const EdgeInsets.symmetric(horizontal: 16),
-      padding: const EdgeInsets.all(20),
-      decoration: liquidGlassDecoration(radius: 20, dark: p.isDark),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      padding: const EdgeInsets.all(12),
+      decoration: liquidGlassDecoration(
+        radius: 16,
+        accent: AppColors.neonGreen,
+        elevation: 3,
+        dark: p.isDark,
+      ),
+      child: Row(
         children: [
-          Text(
-            "All of today's doses are taken",
-            style: TextStyle(
-              fontSize: 17,
-              fontWeight: FontWeight.w600,
-              color: p.text,
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.neonGreen.withValues(alpha: 0.2),
+            ),
+            child: const Icon(
+              Icons.verified,
+              size: 22,
+              color: AppColors.neonGreen,
             ),
           ),
-          const SizedBox(height: 4),
-          Text(
-            'Nothing left until tomorrow',
-            style: TextStyle(fontSize: 13, color: p.secondary),
-          ),
-          const SizedBox(height: 16),
-          Wrap(
-            spacing: 8,
-            children: [
-              for (final _ in store.todaySchedule)
-                const BlisterPip(taken: true, size: 20),
-            ],
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'All Doses Completed!',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                    color: p.text,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '100% adherence score achieved for today.',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: p.secondary,
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -791,7 +1062,7 @@ class _AllDoneCard extends StatelessWidget {
   }
 }
 
-/// Service shortcut: quiet surface, one line icon in the text color.
+/// `SleekSquareFeatureCard` (:520-567).
 class _FeatureTile extends StatelessWidget {
   const _FeatureTile({
     super.key,
@@ -805,48 +1076,62 @@ class _FeatureTile extends StatelessWidget {
   final String title;
   final String subtitle;
   final IconData icon;
-  // Kept for call-site compatibility; tiles no longer get their own colors.
   final Color color;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    return Pressable(
+    return GestureDetector(
       onTap: () {
         Haptics.medium();
         onTap();
       },
       child: Container(
-        height: 88,
-        padding: const EdgeInsets.all(12),
-        decoration: liquidGlassDecoration(radius: 14, dark: p.isDark),
+        height: 82,
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        decoration: liquidGlassDecoration(
+          radius: 16,
+          accent: color,
+          elevation: 3,
+          dark: p.isDark,
+        ),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 18, color: p.secondary),
-            const Spacer(),
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: color.withValues(alpha: p.isDark ? 0.22 : 0.14),
+              ),
+              child: Icon(icon, size: 17, color: color),
+            ),
+            const SizedBox(height: 5),
             FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
+              fit: BoxFit.scaleDown, // minimumScaleFactor(0.8)
               child: Text(
                 title,
                 maxLines: 1,
                 style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
                   color: p.text,
                 ),
               ),
             ),
-            const SizedBox(height: 2),
+            const SizedBox(height: 1),
             FittedBox(
               fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
               child: Text(
                 subtitle,
                 maxLines: 1,
-                style: figures(11, FontWeight.w400, p.secondary),
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w600,
+                  color: p.secondary,
+                ),
               ),
             ),
           ],
@@ -856,7 +1141,7 @@ class _FeatureTile extends StatelessWidget {
   }
 }
 
-/// Segmented filter: the selected one is a surface step, not a colored pill.
+/// `FilterStatusButton` (HomeDashboardView.swift:874-901).
 class _FilterChip extends StatelessWidget {
   const _FilterChip({
     super.key,
@@ -877,23 +1162,34 @@ class _FilterChip extends StatelessWidget {
         Haptics.light();
         onTap();
       },
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        curve: Curves.easeOut,
-        height: 32,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        alignment: Alignment.center,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
         decoration: BoxDecoration(
-          color: selected ? p.text : p.card,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: selected ? p.text : p.hairline),
+          color: selected
+              ? AppColors.primaryRed
+              : (p.isDark ? const Color(0xFF182032) : Colors.white),
+          borderRadius: BorderRadius.circular(100),
+          border: Border.all(
+            color: selected
+                ? Colors.transparent
+                : p.secondary.withValues(alpha: 0.18),
+          ),
+          boxShadow: selected
+              ? [
+                  BoxShadow(
+                    color: AppColors.primaryRed.withValues(alpha: 0.3),
+                    blurRadius: 6,
+                    offset: const Offset(0, 1),
+                  ),
+                ]
+              : null,
         ),
         child: Text(
           title,
-          style: figures(
-            12,
-            FontWeight.w600,
-            selected ? p.screen : p.secondary,
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.bold,
+            color: selected ? Colors.white : p.secondary,
           ),
         ),
       ),
@@ -901,59 +1197,173 @@ class _FilterChip extends StatelessWidget {
   }
 }
 
-/// Floating voice button: frosted glass over the list, one mic in the brand red.
-class _AskVoiceButton extends StatelessWidget {
+/// `AskVoiceFloatingButton` (:570-670): purple orb with a waveform, frosted capsule, breathing halo.
+class _AskVoiceButton extends StatefulWidget {
   const _AskVoiceButton({required this.onTap});
 
   final VoidCallback onTap;
 
   @override
+  State<_AskVoiceButton> createState() => _AskVoiceButtonState();
+}
+
+class _AskVoiceButtonState extends State<_AskVoiceButton>
+    with SingleTickerProviderStateMixin {
+  late final _breath = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 2),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (Motion.of(context)) {
+      if (!_breath.isAnimating) _breath.repeat();
+    } else {
+      _breath.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    _breath.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
+    final capsule = BorderRadius.circular(100);
     return Semantics(
       button: true,
       label: 'Ask Voice',
-      hint: 'Opens the voice assistant',
-      child: KeyedSubtree(
+      hint: 'Opens the AI voice health assistant',
+      child: GestureDetector(
         key: const Key('home-ask-voice'),
-        // No live blur here: re-blurring the list on every scroll frame costs smoothness.
-        child: Pressable(
-          onTap: onTap,
-          child: Container(
-            height: 48,
-            padding: const EdgeInsets.fromLTRB(6, 6, 16, 6),
-            decoration: frostedGlass(
-              dark: p.isDark,
-              radius: 24,
-            ).copyWith(color: p.card.withValues(alpha: 0.94)),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: const BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: AppColors.primaryRed,
-                  ),
-                  child: const Icon(
-                    Icons.mic_none_rounded,
-                    size: 18,
-                    color: Colors.white,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Text(
-                  'Ask',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: p.text,
-                  ),
-                ),
-              ],
+        onTap: widget.onTap,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            // Breathing halo: scale 1 → 1.14, opacity 0.7 → 0 (:653-658, :665-667)
+            Positioned.fill(
+              child: AnimatedBuilder(
+                animation: _breath,
+                builder: (context, _) {
+                  final t = Curves.easeOut.transform(_breath.value);
+                  return Transform.scale(
+                    scale: 1 + 0.14 * t,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        borderRadius: capsule,
+                        border: Border.all(
+                          color: AppColors.quantumPurple.withValues(
+                            alpha: 0.45 * (0.7 * (1 - t)) / 0.7,
+                          ),
+                          width: 2,
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
             ),
-          ),
+            Container(
+              padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
+              decoration: BoxDecoration(
+                borderRadius: capsule,
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Color.alphaBlend(
+                      AppColors.quantumPurple.withValues(
+                        alpha: p.isDark ? 0.28 : 0.20,
+                      ),
+                      p.isDark ? const Color(0xFF141A2A) : Colors.white,
+                    ),
+                    Color.alphaBlend(
+                      AppColors.cyberCyan.withValues(
+                        alpha: p.isDark ? 0.16 : 0.10,
+                      ),
+                      p.isDark ? const Color(0xFF141A2A) : Colors.white,
+                    ),
+                  ],
+                ),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: p.isDark ? 0.55 : 0.95),
+                  width: 1.2,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.quantumPurple.withValues(alpha: 0.35),
+                    blurRadius: 28,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: const LinearGradient(
+                        colors: [
+                          Color(0xFFB45AFF),
+                          Color(0xFF7828E6),
+                        ], // quantumPurpleGradient
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.55),
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.quantumPurple.withValues(
+                            alpha: 0.55,
+                          ),
+                          blurRadius: 16,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                    child: const Icon(
+                      Icons.graphic_eq,
+                      size: 18,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Ask Voice',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                          color: p.text,
+                        ),
+                      ),
+                      const SizedBox(height: 1),
+                      Text(
+                        'AI Health Chat',
+                        style: TextStyle(
+                          fontSize: 9,
+                          fontWeight: FontWeight.w600,
+                          color: p.secondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );

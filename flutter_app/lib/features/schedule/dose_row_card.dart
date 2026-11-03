@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/medicine_form_icon.dart';
-import '../../core/widgets/blister_pip.dart';
 import '../../models/medicine.dart';
 import '../../models/scheduled_dose.dart';
 import '../../store/app_store.dart';
@@ -30,6 +29,9 @@ class DoseRowCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final taken = dose.isTaken;
     final p = Palette.of(context);
+    final tint = medicine != null
+        ? AppColors.fromHex(medicine!.colorHex)
+        : AppColors.primaryRed;
     final med = medicine;
     final now = context.read<AppStore>().now;
     final showDot = med != null && (med.isLowStock || med.isExpiringSoon(now));
@@ -37,23 +39,32 @@ class DoseRowCard extends StatelessWidget {
     return GestureDetector(
       onLongPress: () => _showActions(context),
       onSecondaryTap: () => _showActions(context),
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-        decoration: liquidGlassDecoration(radius: 14, dark: p.isDark),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 250),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        // iOS 26 path of `.liquidGlass` (AppTheme.swift:89-97): glass + neutral shadow, no accent border.
+        decoration: liquidGlassDecoration(
+          radius: 16,
+          elevation: 3,
+          dark: p.isDark,
+        ),
         child: Row(
           children: [
+            // Medicine form icon in a tinted circle
             Container(
-              width: 40,
-              height: 40,
+              width: 42,
+              height: 42,
               decoration: BoxDecoration(
-                color: p.well,
-                borderRadius: BorderRadius.circular(10),
+                shape: BoxShape.circle,
+                color: (taken ? AppColors.neonGreen : tint).withValues(
+                  alpha: taken ? 0.15 : 0.12,
+                ),
               ),
               alignment: Alignment.center,
               child: MedicineFormIcon(
                 form: med?.form ?? MedicineForm.tablet,
-                size: 18,
-                color: taken ? p.muted : p.secondary,
+                size: 20,
+                color: taken ? AppColors.neonGreen : tint,
               ),
             ),
             const SizedBox(width: 12),
@@ -70,8 +81,12 @@ class DoseRowCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 15,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.bold,
                             color: taken ? p.secondary : p.text,
+                            decoration: taken
+                                ? TextDecoration.lineThrough
+                                : null,
+                            decorationColor: p.secondary.withValues(alpha: 0.5),
                           ),
                         ),
                       ),
@@ -91,37 +106,61 @@ class DoseRowCard extends StatelessWidget {
                       ],
                     ],
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 3),
+                  // SwiftUI HStack(spacing: 6): one row; only the description may wrap (as "1 tablet •
+                  // After dinner" does in the iOS screenshot).
                   Row(
                     children: [
-                      Text(
-                        dose.timeString,
-                        style: figures(
-                          12,
-                          FontWeight.w600,
-                          taken ? p.muted : p.text,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
                       Flexible(
                         child: Text(
-                          [
-                            dose.doseDescription,
-                            // Whose dose, when it is not this phone's person.
-                            if (dose.assignedMemberName !=
-                                context.read<AppStore>().userName)
-                              dose.assignedMemberName,
-                          ].join(' · '),
-                          maxLines: 2,
-                          style: TextStyle(fontSize: 12, color: p.secondary),
+                          dose.doseDescription,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                            color: p.secondary,
+                          ),
                         ),
                       ),
+                      const SizedBox(width: 6),
+                      Text(
+                        '•',
+                        style: TextStyle(
+                          color: p.secondary.withValues(alpha: 0.5),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Icon(
+                        Icons.schedule,
+                        size: 11,
+                        color: taken ? p.secondary : AppColors.primaryRed,
+                      ),
+                      const SizedBox(width: 3),
+                      Text(
+                        dose.timeString,
+                        style: mono(
+                          11,
+                          FontWeight.bold,
+                          taken ? p.secondary : AppColors.primaryRed,
+                        ),
+                      ),
+                      if (dose.assignedMemberName != 'Ayush') ...[
+                        const SizedBox(width: 6),
+                        Text(
+                          '(${dose.assignedMemberName})',
+                          style: const TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.quantumPurple,
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ],
               ),
             ),
             const SizedBox(width: 8),
+            // Checkmark toggle
             Semantics(
               button: true,
               checked: taken,
@@ -130,23 +169,38 @@ class DoseRowCard extends StatelessWidget {
                   : 'Mark ${dose.medicineName} taken',
               child: GestureDetector(
                 key: Key('toggle-${dose.id}'),
-                behavior: HitTestBehavior.opaque,
                 onTap: onToggle,
-                child: Padding(
-                  padding: const EdgeInsets.all(4),
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 200),
-                    switchInCurve: Curves.easeOutBack,
-                    transitionBuilder: (child, anim) => ScaleTransition(
-                      scale: Tween(begin: 0.8, end: 1.0).animate(anim),
-                      child: FadeTransition(opacity: anim, child: child),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 250),
+                  curve: Curves.easeOutBack,
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: taken ? AppColors.neonGreen : Colors.transparent,
+                    border: Border.all(
+                      color: taken
+                          ? AppColors.neonGreen
+                          : p.secondary.withValues(alpha: 0.35),
+                      width: 2,
                     ),
-                    child: BlisterPip(
-                      key: ValueKey(taken),
-                      taken: taken,
-                      size: 28,
-                    ),
+                    boxShadow: taken
+                        ? [
+                            BoxShadow(
+                              color: AppColors.neonGreen.withValues(alpha: 0.4),
+                              blurRadius: 10,
+                            ),
+                          ]
+                        : null,
                   ),
+                  child: taken
+                      ? const Icon(
+                          Icons.check_rounded,
+                          size: 18,
+                          color: Colors.white,
+                          weight: 900,
+                        )
+                      : null,
                 ),
               ),
             ),

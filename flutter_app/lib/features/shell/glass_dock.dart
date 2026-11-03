@@ -48,7 +48,7 @@ class GlassDock extends StatelessWidget {
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
                     color: dark
-                        ? const Color(0xFF1C1D21).withValues(alpha: 0.85)
+                        ? const Color(0xFF141A2A).withValues(alpha: 0.85)
                         : Colors.white.withValues(alpha: 0.82),
                     borderRadius: BorderRadius.circular(radius),
                     border: GradientBoxBorder.top(dark),
@@ -180,7 +180,7 @@ class _DockTab extends StatelessWidget {
                   maxLines: 1,
                   style: TextStyle(
                     fontSize: 10,
-                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                    fontWeight: selected ? FontWeight.bold : FontWeight.w500,
                     color: color,
                   ),
                 ),
@@ -239,7 +239,7 @@ class _ScanButtonState extends State<_ScanButton> {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: dark
-                        ? const Color(0xFF1C1D21).withValues(alpha: 0.85)
+                        ? const Color(0xFF141A2A).withValues(alpha: 0.85)
                         : Colors.white.withValues(alpha: 0.9),
                     border: Border.all(
                       color: Colors.white.withValues(alpha: dark ? 0.38 : 0.85),
@@ -301,7 +301,7 @@ class _ScanButtonState extends State<_ScanButton> {
                   maxLines: 1,
                   style: TextStyle(
                     fontSize: 10,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.bold,
                     color: AppColors.primaryRed,
                   ),
                 ),
