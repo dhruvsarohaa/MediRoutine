@@ -30,6 +30,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
+from agent import router as agent_router
 from ai import router as ai_router
 from auth import firebase_auth_middleware
 from vision import router as vision_router
@@ -124,6 +125,7 @@ app.middleware("http")(firebase_auth_middleware)
 
 app.include_router(ai_router)
 app.include_router(vision_router)
+app.include_router(agent_router)
 
 
 # MARK: - Request / response models
