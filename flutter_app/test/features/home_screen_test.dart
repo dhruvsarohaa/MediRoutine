@@ -60,6 +60,8 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('NEXT MEDICINE'), findsOneWidget);
+      // Calm card: a countdown ring around the pill (no fast beam or breathing halo).
+      expect(find.byKey(const Key('home-countdown-ring')), findsOneWidget);
       expect(find.text('• Ayush'), findsOneWidget);
       for (final t in [
         'Govt Schemes',

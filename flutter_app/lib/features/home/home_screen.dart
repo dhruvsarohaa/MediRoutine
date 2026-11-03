@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -714,7 +717,7 @@ class _NextMedicineCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(18),
           child: Stack(
             children: [
-              if (animate) const Positioned.fill(child: _DiagonalSweep()),
+              if (animate) const Positioned.fill(child: _GlassSheen()),
               Padding(
                 padding: const EdgeInsets.all(14),
                 child: Column(
@@ -722,7 +725,7 @@ class _NextMedicineCard extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        _PulsingHalo(animate: animate),
+                        _CountdownRing(store: store, next: next),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Column(
@@ -848,56 +851,76 @@ class _NextMedicineCard extends StatelessWidget {
   }
 }
 
-/// White halo around the pill icon, breathing 0.97 ↔ 1.05 over 1.5 s (:215-226).
-class _PulsingHalo extends StatefulWidget {
-  const _PulsingHalo({required this.animate});
+/// The pill icon inside a thin ring that fills as the dose time gets closer (full when it is
+/// time). The window starts at the previous dose today, or 4 hours before, whichever is later.
+/// Updates every 30 seconds; no looping motion.
+class _CountdownRing extends StatefulWidget {
+  const _CountdownRing({required this.store, required this.next});
 
-  final bool animate;
+  final AppStore store;
+  final ScheduledDose next;
 
   @override
-  State<_PulsingHalo> createState() => _PulsingHaloState();
+  State<_CountdownRing> createState() => _CountdownRingState();
 }
 
-class _PulsingHaloState extends State<_PulsingHalo>
-    with SingleTickerProviderStateMixin {
-  late final _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1500),
-  );
+class _CountdownRingState extends State<_CountdownRing> {
+  Timer? _tick;
 
   @override
   void initState() {
     super.initState();
-    if (widget.animate) _c.repeat(reverse: true);
+    _tick = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted) setState(() {});
+    });
   }
 
   @override
   void dispose() {
-    _c.dispose();
+    _tick?.cancel();
     super.dispose();
+  }
+
+  double get _progress {
+    final now = widget.store.now;
+    final due = widget.next.scheduledTime;
+    var start = due.subtract(const Duration(hours: 4));
+    for (final d in widget.store.todaySchedule) {
+      if (d.scheduledTime.isBefore(due) && d.scheduledTime.isAfter(start)) {
+        start = d.scheduledTime;
+      }
+    }
+    final total = due.difference(start).inSeconds;
+    if (total <= 0) return 1;
+    return (now.difference(start).inSeconds / total).clamp(0.0, 1.0);
   }
 
   @override
   Widget build(BuildContext context) {
+    final progress = _progress;
     return SizedBox(
+      key: const Key('home-countdown-ring'),
       width: 42,
       height: 42,
       child: Stack(
         alignment: Alignment.center,
         children: [
-          ScaleTransition(
-            scale: Tween(
-              begin: 0.97,
-              end: 1.05,
-            ).animate(CurvedAnimation(parent: _c, curve: Curves.easeInOut)),
-            child: Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.white.withValues(alpha: 0.18),
-                border: Border.all(color: Colors.white.withValues(alpha: 0.5)),
-              ),
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: Colors.white.withValues(alpha: 0.18),
+            ),
+          ),
+          // The ring eases to its new value instead of jumping.
+          TweenAnimationBuilder<double>(
+            tween: Tween(end: progress),
+            duration: const Duration(milliseconds: 900),
+            curve: Curves.easeOutCubic,
+            builder: (context, value, _) => CustomPaint(
+              size: const Size.square(42),
+              painter: _RingPainter(value),
             ),
           ),
           const MedicineFormIcon(
@@ -911,20 +934,52 @@ class _PulsingHaloState extends State<_PulsingHalo>
   }
 }
 
-/// `UpcomingContainerDiagonalSweepAnimation` (:1079-1139): a bright diagonal beam plus a flare
-/// travelling top-left → bottom-right every 1.15 s.
-class _DiagonalSweep extends StatefulWidget {
-  const _DiagonalSweep();
+class _RingPainter extends CustomPainter {
+  const _RingPainter(this.progress);
+
+  final double progress;
 
   @override
-  State<_DiagonalSweep> createState() => _DiagonalSweepState();
+  void paint(Canvas canvas, Size size) {
+    final rect = (Offset.zero & size).deflate(1.5);
+    final track = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.5
+      ..color = Colors.white.withValues(alpha: 0.28);
+    canvas.drawArc(rect, 0, 2 * math.pi, false, track);
+    if (progress <= 0) return;
+    canvas.drawArc(
+      rect,
+      -math.pi / 2,
+      2 * math.pi * progress,
+      false,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.5
+        ..strokeCap = StrokeCap.round
+        ..color = Colors.white,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter old) => old.progress != progress;
 }
 
-class _DiagonalSweepState extends State<_DiagonalSweep>
+/// A wide, faint band of light that drifts across the card once every 7 seconds and then rests,
+/// like light moving over glass. Transform and opacity only, in its own repaint layer.
+class _GlassSheen extends StatefulWidget {
+  const _GlassSheen();
+
+  @override
+  State<_GlassSheen> createState() => _GlassSheenState();
+}
+
+class _GlassSheenState extends State<_GlassSheen>
     with SingleTickerProviderStateMixin {
+  // 7 s cycle: the band crosses during the first 2.4 s, then the card is still.
   late final _c = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1150),
+    duration: const Duration(seconds: 7),
   )..repeat();
 
   @override
@@ -936,64 +991,47 @@ class _DiagonalSweepState extends State<_DiagonalSweep>
   @override
   Widget build(BuildContext context) {
     return IgnorePointer(
-      child: LayoutBuilder(
-        builder: (context, box) {
-          final w = box.maxWidth, h = box.maxHeight;
-          return AnimatedBuilder(
-            animation: CurvedAnimation(parent: _c, curve: Curves.easeInOut),
-            builder: (context, _) {
-              final t = Curves.easeInOut.transform(_c.value) * 2 - 1; // -1 → 1
-              return Stack(
-                clipBehavior: Clip.hardEdge,
-                children: [
-                  Positioned(
-                    left: w / 2 - w * 0.6 + t * w * 1.4,
-                    top: h / 2 - h * 1.2 + t * h * 1.4,
-                    child: Transform.rotate(
-                      angle: 25 * 3.1415926 / 180,
-                      child: Container(
-                        width: w * 1.2,
-                        height: h * 2.4,
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [
-                              Colors.transparent,
-                              Colors.white.withValues(alpha: 0.12),
-                              Colors.white.withValues(alpha: 0.65),
-                              Colors.white.withValues(alpha: 0.12),
-                              Colors.transparent,
-                            ],
-                            stops: const [0, 0.25, 0.5, 0.75, 1],
-                          ),
-                        ),
+      child: RepaintBoundary(
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final w = box.maxWidth;
+            return AnimatedBuilder(
+              animation: _c,
+              builder: (context, child) {
+                final cross = (_c.value / 0.34).clamp(0.0, 1.0);
+                final t = Curves.easeInOutSine.transform(cross);
+                // Fade in and out at the ends so the band never pops.
+                final fade = math.sin(math.pi * cross);
+                return Opacity(
+                  opacity: fade,
+                  child: Transform.translate(
+                    offset: Offset(-w * 0.9 + t * w * 1.8, 0),
+                    child: child,
+                  ),
+                );
+              },
+              child: Transform.rotate(
+                angle: 18 * math.pi / 180,
+                child: OverflowBox(
+                  maxHeight: double.infinity,
+                  child: Container(
+                    width: w * 0.55,
+                    height: box.maxHeight * 3,
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [
+                          Colors.white.withValues(alpha: 0),
+                          Colors.white.withValues(alpha: 0.16),
+                          Colors.white.withValues(alpha: 0),
+                        ],
                       ),
                     ),
                   ),
-                  Positioned(
-                    left: w / 2 - 45 + t * (w / 2 + 80),
-                    top: h / 2 - 45 + t * (h / 2 + 55),
-                    child: Container(
-                      width: 90,
-                      height: 90,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: RadialGradient(
-                          colors: [
-                            Colors.white.withValues(alpha: 0.92),
-                            Colors.white.withValues(alpha: 0.35),
-                            Colors.transparent,
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              );
-            },
-          );
-        },
+                ),
+              ),
+            );
+          },
+        ),
       ),
     );
   }
