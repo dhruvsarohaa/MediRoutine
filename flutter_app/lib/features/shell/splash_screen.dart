@@ -2,10 +2,11 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/theme/app_theme.dart';
+import '../../core/theme/motion.dart';
+import '../../core/widgets/app_logo.dart';
 
-/// `SplashScreenView` (Views/SplashScreenView.swift): pulsing rings, red shield with an ECG
-/// glyph, "MediRoutine" wordmark, taglines, spinner; finishes after 1.8 s.
+/// Launch screen: the logo animates in (tile settles, heartbeat line draws across, the heart beats
+/// once, the clock hand turns), then the name rises in; finishes after 1.8 s like the Swift splash.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key, required this.onFinished});
 
@@ -16,177 +17,89 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen>
-    with TickerProviderStateMixin {
-  // .easeInOut(duration: 1.2).repeatForever(autoreverses: true) (:24)
-  late final _pulse = AnimationController(
+    with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1200),
-  )..repeat(reverse: true);
-  // logo spring 0.7 s (:79-81); text easeOut 0.8 s after 0.2 s (:82-84)
-  late final _intro = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1000),
-  )..forward();
+    duration: const Duration(milliseconds: 1500),
+  );
   Timer? _finish;
 
   @override
   void initState() {
     super.initState();
-    _finish = Timer(
-      const Duration(milliseconds: 1800),
-      widget.onFinished,
-    ); // :87-91
+    _finish = Timer(const Duration(milliseconds: 1800), widget.onFinished);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Reduced motion (and tests): show the finished logo at once.
+    if (Motion.of(context)) {
+      if (!_c.isAnimating && _c.value == 0) _c.forward();
+    } else {
+      _c.value = 1;
+    }
   }
 
   @override
   void dispose() {
     _finish?.cancel();
-    _pulse.dispose();
-    _intro.dispose();
+    _c.dispose();
     super.dispose();
   }
 
+  double _phase(
+    double t,
+    double from,
+    double to, [
+    Curve curve = Curves.easeOutCubic,
+  ]) => curve.transform(((t - from) / (to - from)).clamp(0.0, 1.0));
+
   @override
   Widget build(BuildContext context) {
-    final logoScale = CurvedAnimation(
-      parent: _intro,
-      curve: const Interval(0, 0.7, curve: Curves.easeOutBack),
-    );
-    final textIn = CurvedAnimation(
-      parent: _intro,
-      curve: const Interval(0.2, 1, curve: Curves.easeOut),
-    );
-    final pulse = CurvedAnimation(parent: _pulse, curve: Curves.easeInOut);
-
-    // Scaffold gives the text a Material ancestor (otherwise Flutter's debug fallback style shows)
-    // and fills the screen like `.ignoresSafeArea()` (:11-12).
     return Scaffold(
-      backgroundColor: const Color(0xFFFFF5F7), // :11
-      body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Spacer(),
-            ScaleTransition(
-              scale: Tween(begin: 0.6, end: 1.0).animate(logoScale),
-              child: SizedBox(
-                width: 200,
-                height: 200,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    ScaleTransition(
-                      scale: Tween(begin: 0.95, end: 1.25).animate(pulse),
-                      child: _circle(
-                        160,
-                        AppColors.primaryRed.withValues(alpha: 0.12),
-                      ),
+      // Same color as the native launch background, so the hand-off is seamless.
+      backgroundColor: const Color(0xFFF1F2F8),
+      body: AnimatedBuilder(
+        animation: _c,
+        builder: (context, _) {
+          final t = _c.value;
+          final tileIn = _phase(t, 0, 0.35);
+          final ecg = _phase(t, 0.22, 0.68, Curves.easeInOut);
+          final beat = _phase(t, 0.68, 0.88, Curves.linear);
+          final clock = _phase(t, 0.15, 1, Curves.easeInOutCubic);
+          final textIn = _phase(t, 0.5, 0.85);
+          return Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Opacity(
+                  opacity: tileIn,
+                  child: Transform.scale(
+                    scale: 0.86 + 0.14 * tileIn,
+                    child: AppLogo(
+                      size: 168,
+                      ecg: ecg,
+                      beat: beat,
+                      clock: clock,
                     ),
-                    _circle(125, AppColors.primaryRed.withValues(alpha: 0.2)),
-                    Container(
-                      width: 90,
-                      height: 90,
-                      decoration: BoxDecoration(
-                        gradient: AppColors.heroRedGradient,
-                        borderRadius: BorderRadius.circular(32),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColors.primaryRed.withValues(alpha: 0.4),
-                            blurRadius: 30,
-                            offset: const Offset(0, 8),
-                          ),
-                        ],
-                      ),
-                      child: Center(
-                        child: ScaleTransition(
-                          scale: Tween(begin: 0.9, end: 1.1).animate(pulse),
-                          child: const CustomPaint(
-                            size: Size(48, 30),
-                            painter: EcgGlyphPainter(color: Colors.white),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 24),
-            FadeTransition(
-              opacity: textIn,
-              child: SlideTransition(
-                position: Tween(
-                  begin: const Offset(0, 0.15),
-                  end: Offset.zero,
-                ).animate(textIn),
-                child: const Column(
-                  children: [
-                    Text.rich(
-                      TextSpan(
-                        children: [
-                          TextSpan(
-                            text: 'Medi',
-                            style: TextStyle(color: Color(0xFF141923)),
-                          ),
-                          TextSpan(text: ' '),
-                          TextSpan(
-                            text: 'Routine',
-                            style: TextStyle(color: AppColors.primaryRed),
-                          ),
-                        ],
-                      ),
-                      style: TextStyle(
-                        fontSize: 34,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    SizedBox(height: 8),
-                    Text(
-                      'Your Health • Our Priority',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.secondaryLight,
-                      ),
-                    ),
-                    SizedBox(height: 12),
-                    Text(
-                      'Healthy Today • Happier Tomorrow',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xD9EB2D4B),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const Spacer(),
-            const Padding(
-              padding: EdgeInsets.only(bottom: 40),
-              child: Center(
-                child: SizedBox(
-                  width: 24,
-                  height: 24,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2.5,
-                    color: AppColors.primaryRed,
                   ),
                 ),
-              ),
+                const SizedBox(height: 28),
+                Opacity(
+                  opacity: textIn,
+                  child: Transform.translate(
+                    offset: Offset(0, 12 * (1 - textIn)),
+                    child: const AppWordmark(size: 32),
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }
-
-  Widget _circle(double size, Color color) => Container(
-    width: size,
-    height: size,
-    decoration: BoxDecoration(shape: BoxShape.circle, color: color),
-  );
 }
 
 /// SF Symbol `waveform.path.ecg`: a flat line with one QRS spike.

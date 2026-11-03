@@ -61,7 +61,7 @@ void main() {
         ),
       );
       expect(find.byType(SplashScreen), findsOneWidget);
-      expect(find.text('Your Health • Our Priority'), findsOneWidget);
+      expect(find.text('Smart Reminders'), findsOneWidget);
       await tester.pump(const Duration(milliseconds: 1700));
       expect(find.byType(MainShell), findsNothing);
       await tester.pump(const Duration(milliseconds: 200));

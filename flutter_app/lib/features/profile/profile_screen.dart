@@ -8,6 +8,7 @@ import '../emergency/emergency_sheet.dart';
 import '../../core/api/api_client.dart';
 import '../../core/platform/haptics.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/app_logo.dart';
 import '../../models/vital.dart';
 import '../../store/app_store.dart';
 import '../health/health_check_screen.dart';
@@ -1262,6 +1263,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ),
             ),
+          ),
+        ),
+        // About: the logo and name at the foot of Account & Care.
+        Padding(
+          key: const Key('profile-about-logo'),
+          padding: const EdgeInsets.fromLTRB(20, 28, 20, 8),
+          child: Column(
+            children: [
+              const AppLogo(size: 64),
+              const SizedBox(height: 10),
+              const AppWordmark(size: 18),
+              const SizedBox(height: 6),
+              Text(
+                'Version 1.0',
+                style: TextStyle(fontSize: 12, color: _p.secondary),
+              ),
+            ],
           ),
         ),
       ],
