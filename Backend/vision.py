@@ -27,6 +27,7 @@ import json
 import logging
 import os
 import re
+import time
 from typing import Any, Literal
 
 import httpx
@@ -245,7 +246,7 @@ async def groq_read(client: httpx.AsyncClient, image: bytes, mime: str, prompt: 
         except ProviderError as error:
             # The free tier allows very few output tokens per minute: wait once and retry.
             wait = re.search(r"try again in ([0-9.]+)s", str(error))
-            if attempt == 0 and "(429)" in str(error) and wait and float(wait.group(1)) <= 30:
+            if attempt == 0 and "(429)" in str(error) and wait and float(wait.group(1)) <= 5:
                 await asyncio.sleep(float(wait.group(1)) + 1)
                 continue
             raise
@@ -262,6 +263,8 @@ def _mistral_body(model: str, prompt: str, image: bytes, mime: str) -> dict[str,
     return {
         "model": model,
         "temperature": 0,
+        # mistral-large-4 refuses greedy sampling unless top_p is exactly 1 (live error 3054, 2026-11-03).
+        "top_p": 1,
         "max_tokens": 4000,
         "response_format": {"type": "json_object"},
         "messages": [
@@ -504,61 +507,120 @@ def apply_disagreements(
 # MARK: - Orchestration
 
 
+def majority_merge(
+    a: dict[str, Any] | None, b: dict[str, Any] | None, c: dict[str, Any] | None
+) -> dict[str, Any] | None:
+    """With three readings: Gemini's (or Mistral's) reading when at least two readers agree on every
+    medicine it lists and no medicine found by the other two is missing from it. None when some
+    medicine has no majority, so an extra look at the image is needed."""
+    readers = [r for r in (a, b, c) if r]
+    if len(readers) < 3:
+        return None
+    base = a or c  # Groq's compact reading has no transcript or details
+    if base is None:
+        return None
+    for med in base["medicines"]:
+        if sum(1 for r in readers if _agrees(r, med)[0]) < 2:
+            return None
+    others = [r for r in readers if r is not base]
+    for x in others[0]["medicines"]:
+        if _agrees(others[1], x)[0] and not _agrees(base, x)[0]:
+            return None  # the other two both found a medicine the base reading lacks
+    return {**base, "medicines": [dict(m) for m in base["medicines"]], "warnings": list(base["warnings"])}
+
+
+# How long one scan may wait (seconds), measured live on 2026-11-03: Gemini answers in about 7-9 s,
+# Groq in 1-2 s (much longer when its per-minute limit is hit), Mistral in 17-29 s.
+PRIMARY_DEADLINE = float(os.getenv("VISION_PRIMARY_DEADLINE", "40"))  # the main (Gemini) reading
+SECOND_OPINION_GRACE = float(os.getenv("VISION_SECOND_OPINION_GRACE", "6"))  # extra wait after it
+ALONE_DEADLINE = float(os.getenv("VISION_ALONE_DEADLINE", "30"))  # Gemini unavailable
+
+
 async def read_image(client: httpx.AsyncClient, image: bytes, mime: str, mode: str) -> dict[str, Any]:
+    """Gemini, Groq and Mistral read at the same time. Gemini's detailed reading leads; the first other
+    reader that agrees with it is the second opinion, so a slow or rate-limited reader never holds the
+    scan up. When they disagree, the third reading (if it arrives in time) settles it by majority;
+    anything still unsure is marked for the user to check. No extra re-read pass."""
     prompt = read_prompt(mode)
     results = {}
     errors: list[str] = []
+    started = time.monotonic()
 
     async def run(name: str, coro):
+        t0 = time.monotonic()
         try:
             results[name] = clean_reading(await coro)
+            log.info("vision reader %s answered in %.1fs", name, time.monotonic() - t0)
         except ProviderError as error:
             errors.append(str(error))
-            log.warning("vision reader %s failed: %s", name, error)
+            log.warning("vision reader %s failed after %.1fs: %s", name, time.monotonic() - t0, error)
 
-    # 1. Two independent readers at the same time (the wait is the slower of the two).
-    await asyncio.gather(
-        run("gemini", gemini_read_any(client, image, mime, prompt)) if gemini_keys() else asyncio.sleep(0),
-        run("groq", groq_read(client, image, mime, prompt)) if groq_key() else asyncio.sleep(0),
-    )
-    a, b = results.get("gemini"), results.get("groq")
-    # 2. Mistral only when needed: a reader failed, or the two disagree.
-    if mistral_key() and (a is None or b is None or readings_disagree(a, b)):
-        await run("mistral", mistral_read(client, image, mime, prompt))
-    c = results.get("mistral")
+    tasks: dict[str, asyncio.Task] = {}
+    if gemini_keys():
+        tasks["gemini"] = asyncio.create_task(run("gemini", gemini_read_any(client, image, mime, prompt)))
+    if groq_key():
+        tasks["groq"] = asyncio.create_task(run("groq", groq_read(client, image, mime, prompt)))
+    if mistral_key():
+        tasks["mistral"] = asyncio.create_task(run("mistral", mistral_read(client, image, mime, prompt)))
+
+    def agreeing_pair() -> tuple[str, str] | None:
+        names = [n for n in ("gemini", "mistral", "groq") if n in results]
+        for i, x in enumerate(names):
+            for y in names[i + 1 :]:
+                if not readings_disagree(results[x], results[y]):
+                    return x, y
+        return None
+
+    try:
+        # 1. Wait for the main reading (others keep running meanwhile).
+        if "gemini" in tasks:
+            await asyncio.wait([tasks["gemini"]], timeout=PRIMARY_DEADLINE)
+        lead_ok = "gemini" in results
+        # 2. Then only a short wait for a second opinion, stopping at the first one that agrees.
+        until = time.monotonic() + (SECOND_OPINION_GRACE if lead_ok else ALONE_DEADLINE)
+        while agreeing_pair() is None:
+            others = [t for n, t in tasks.items() if n != "gemini" and not t.done()]
+            left = until - time.monotonic()
+            if not others or left <= 0:
+                break
+            await asyncio.wait(others, timeout=left, return_when=asyncio.FIRST_COMPLETED)
+    finally:
+        pending = [t for t in tasks.values() if not t.done()]
+        for t in pending:
+            t.cancel()
+        if pending:
+            await asyncio.gather(*pending, return_exceptions=True)
+
+    pair = agreeing_pair()
+    a, b, c = results.get("gemini"), results.get("groq"), results.get("mistral")
     readers = [r for r in (a, b, c) if r]
     if not readers:
-        raise ProviderError(errors[0] if errors else "No AI provider is configured.")
+        raise ProviderError(errors[0] if errors else "No AI reader answered in time. Please try again.")
 
     warnings: list[str] = []
-    if a and b and c is None and not readings_disagree(a, b):
-        # They agree: no extra pass needed (Gemini's reading carries the transcript and details).
-        final, method = a, "two readers agree"
-    elif len(readers) >= 2:
-        # 3. One more look at the image with every reading, by Gemini, or Mistral if Gemini is out.
-        final = None
-        for name, reader in (("gemini", gemini_read_any), ("mistral", mistral_read)):
-            if (name == "gemini" and not gemini_keys()) or (name == "mistral" and not mistral_key()):
-                continue
-            try:
-                final = clean_reading(await reader(client, image, mime, reconcile_prompt(mode, a, b, c)))
-                break
-            except ProviderError as error:
-                log.warning("reconcile via %s failed: %s", name, error)
-        n = "three" if len(readers) == 3 else "two"
-        if final is not None:
-            method = f"{n} readers + reconciliation"
-        else:
-            final = readers[0]
-            method = f"{n} readers (reconciliation failed)"
-            warnings.append("The readings could not be reconciled; showing the first reader's reading.")
-    else:
+    final = None
+    if pair is not None and "gemini" in pair:
+        # The usual case: Gemini's detailed reading, confirmed by a second reader.
+        final, method = a, f"two readers agree ({' + '.join(pair)})"
+    elif len(readers) == 3:
+        final = majority_merge(a, b, c)
+        method = "three readers, majority"
+    elif pair is not None:
+        # Gemini unavailable: the two other readers agree.
+        final = c or b
+        method = f"two readers agree ({' + '.join(pair)})"
+    if final is None and len(readers) >= 2:
+        final = a or c or b
+        method = f"{len(readers)} readers disagree (marked for checking)"
+        warnings.append("The AI readers did not agree on everything. Check the marked medicines against the paper.")
+    if final is None:
         final = readers[0]
         method = "gemini only" if a else ("groq only" if b else "mistral only")
-        warnings.append("Only one AI reader was available for this picture, so there was no second opinion.")
+        warnings.append("Only one AI reader answered in time, so there was no second opinion. Check the medicines.")
     apply_disagreements(final, a, b, c)
     final["warnings"] = list(dict.fromkeys(final["warnings"] + warnings))
     final["method"] = method
+    log.info("prescription read in %.1fs (%s)", time.monotonic() - started, method)
     return final
 
 

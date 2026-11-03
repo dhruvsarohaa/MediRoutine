@@ -6,6 +6,7 @@ import asyncio
 import json
 import os
 import sys
+import time
 
 import httpx
 import pytest
@@ -59,99 +60,151 @@ def test_keys_are_collected_without_duplicates(monkeypatch):
     assert ai.gemini_keys() == ["FAKE_SINGLE_KEY_FOR_TESTS"]
 
 
+def route(gemini=None, groq=None, mistral=None):
+    """Mock handler: each host answers with its reading, or an error response."""
+    def handler(request: httpx.Request) -> httpx.Response:
+        host = request.url.host
+        if host == "api.groq.com":
+            return groq_resp(groq) if isinstance(groq, dict) else (groq or httpx.Response(500, json={"error": {"message": "down"}}))
+        if host == "api.mistral.ai":
+            return mistral_resp(mistral) if isinstance(mistral, dict) else (mistral or httpx.Response(500, json={"error": {"message": "down"}}))
+        g = gemini(request) if callable(gemini) else gemini
+        return gemini_resp(g) if isinstance(g, dict) else (g or httpx.Response(500, json={"error": {"message": "down"}}))
+    return handler
+
+
 def test_a_key_out_of_quota_hands_over_and_is_skipped_next_time():
     used = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
-        if request.url.host == "api.groq.com":
-            return groq_resp(reading(med("Metformin")))
+    def gem(request):
         key = request.headers["x-goog-api-key"]
         used.append(key)
         if key == K1:
             return httpx.Response(429, json={"error": {"message": "quota exceeded"}})
-        return gemini_resp(reading(med("Metformin")))
+        return reading(med("Metformin"))
 
-    r = read(handler)
+    h = route(gem, reading(med("Metformin")), reading(med("Metformin")))
+    r = read(h)
     assert used == [K1, K2]
-    assert r["method"] == "two readers agree"
+    assert r["method"].startswith("two readers agree")
     used.clear()
-    read(handler)
+    read(h)
     assert used == [K2]  # the empty key is tried last for a minute
 
 
 def test_an_invalid_key_is_passed_over():
     used = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
-        if request.url.host == "api.groq.com":
-            return groq_resp(reading(med("A")))
+    def gem(request):
         key = request.headers["x-goog-api-key"]
         used.append(key)
         if key in (K1, K2):
             return httpx.Response(400, json={"error": {"message": "API key not valid"}})
-        return gemini_resp(reading(med("A")))
+        return reading(med("A"))
 
-    read(handler)
+    read(route(gem, reading(med("A")), reading(med("A"))))
     assert used == [K1, K2, K3]
 
 
-def test_mistral_is_not_asked_when_the_two_agree():
+def test_all_three_read_at_once_and_agreement_needs_no_extra_call():
+    hosts = []
+    inner = route(reading(med("Metformin")), reading(med("Metformin")), reading(med("Metformin")))
+
+    def h(request):
+        hosts.append(request.url.host)
+        return inner(request)
+
+    r = read(h)
+    assert hosts.count("generativelanguage.googleapis.com") == 1  # no extra pass
+    assert r["method"].startswith("two readers agree")
+
+
+def test_two_of_three_settle_a_disagreement_without_an_extra_call():
     hosts = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
-        hosts.append(request.url.host)
-        if request.url.host == "api.groq.com":
-            return groq_resp(reading(med("Metformin")))
-        return gemini_resp(reading(med("Metformin")))
+    def gem(request):
+        hosts.append("gemini")
+        return reading(med("Metformin"))
 
-    read(handler)
-    assert "api.mistral.ai" not in hosts
-
-
-def test_three_readers_majority_settles_a_disagreement():
-    hosts = []
-
-    def handler(request: httpx.Request) -> httpx.Response:
-        hosts.append(request.url.host)
-        if request.url.host == "api.groq.com":
-            return groq_resp(reading(med("Metformin", dosage="850 mg")))
-        if request.url.host == "api.mistral.ai":
-            body = json.loads(request.content)
-            assert body["messages"][0]["content"][1]["image_url"].startswith("data:image/jpeg;base64,")
-            return mistral_resp(reading(med("Metformin")))
-        prompt = json.loads(request.content)["contents"][0]["parts"][0]["text"]
-        if "READER C (Mistral)" in prompt:
-            assert "prefer them" in prompt
-        return gemini_resp(reading(med("Metformin")))
-
-    r = read(handler)
-    assert r["method"] == "three readers + reconciliation"
-    assert hosts.count("api.mistral.ai") == 1
+    r = read(route(gem, reading(med("Metformin", dosage="850 mg")), reading(med("Metformin"))))
+    assert hosts == ["gemini"]  # no reconciliation pass
+    assert r["method"] == "two readers agree (gemini + mistral)"
     m = r["medicines"][0]
     assert m["needs_check"] is False  # Gemini and Mistral agree on 500 mg
     assert "Groq read the strength as '850 mg'" in m["check_reason"]
 
 
-def test_mistral_steps_in_when_gemini_is_out_and_reconciles():
-    def handler(request: httpx.Request) -> httpx.Response:
-        if request.url.host == "api.groq.com":
-            return groq_resp(reading(med("Metformin")))
-        if request.url.host == "api.mistral.ai":
-            return mistral_resp(reading(med("Metformin")))
-        return httpx.Response(429, json={"error": {"message": "quota exceeded"}})
+def test_no_majority_is_marked_for_checking_without_an_extra_call():
+    calls = []
 
-    r = read(handler)
-    assert r["method"] == "two readers + reconciliation"
+    def gem(request):
+        calls.append(1)
+        return reading(med("Metformin"))
+
+    r = read(route(gem, reading(med("Metformin", dosage="850 mg")), reading(med("Metformin", dosage="1000 mg"))))
+    assert len(calls) == 1
+    assert r["method"] == "3 readers disagree (marked for checking)"
+    assert r["medicines"][0]["needs_check"] is True
+    assert any("did not agree" in w for w in r["warnings"])
+
+
+def test_a_medicine_only_the_other_two_found_is_reported():
+    r = read(route(reading(med("Metformin")), reading(med("Metformin"), med("Aspirin", dosage="75 mg")), reading(med("Metformin"), med("Aspirin", dosage="75 mg"))))
+    assert r["method"] == "3 readers disagree (marked for checking)"
+    assert any("Aspirin" in w for w in r["warnings"])
+
+
+def _slow_mistral(gemini, groq):
+    """Mistral never answers: proves the scan does not wait for it beyond its deadline."""
+    forever = asyncio.Event()
+
+    async def h(request):
+        if request.url.host == "api.mistral.ai":
+            await forever.wait()
+        return route(gemini, groq)(request)
+
+    return h
+
+
+def test_a_slow_mistral_never_delays_an_agreeing_scan(monkeypatch):
+    monkeypatch.setattr(vision, "SECOND_OPINION_GRACE", 30.0)
+    t = time.monotonic()
+    r = read(_slow_mistral(reading(med("Metformin")), reading(med("Metformin"))))
+    assert r["method"].startswith("two readers agree")
+    assert time.monotonic() - t < 2
+
+
+def test_the_tie_break_wait_is_capped(monkeypatch):
+    monkeypatch.setattr(vision, "SECOND_OPINION_GRACE", 0.3)
+    t = time.monotonic()
+    r = read(_slow_mistral(reading(med("Metformin")), reading(med("Metformin", dosage="850 mg"))))
+    assert time.monotonic() - t < 2
+    assert r["method"] == "2 readers disagree (marked for checking)"
+    assert r["medicines"][0]["needs_check"] is True
+
+
+def test_mistral_payload_has_image_and_greedy_settings():
+    seen = {}
+
+    def h(request):
+        if request.url.host == "api.mistral.ai":
+            seen.update(json.loads(request.content))
+            return mistral_resp(reading(med("A")))
+        return route(reading(med("A")), reading(med("A")))(request)
+
+    read(h)
+    assert seen["top_p"] == 1 and seen["temperature"] == 0
+    assert seen["messages"][0]["content"][1]["image_url"].startswith("data:image/jpeg;base64,")
+
+
+def test_gemini_out_leaves_two_readers_that_agree():
+    r = read(route(httpx.Response(429, json={"error": {"message": "quota exceeded"}}), reading(med("Metformin")), reading(med("Metformin"))))
+    assert r["method"].startswith("two readers agree")
     assert r["medicines"][0]["name"] == "Metformin"
 
 
 def test_only_mistral_left():
-    def handler(request: httpx.Request) -> httpx.Response:
-        if request.url.host == "api.mistral.ai":
-            return mistral_resp(reading(med("Metformin")))
-        return httpx.Response(500, json={"error": {"message": "down"}})
-
-    r = read(handler)
+    r = read(route(None, None, reading(med("Metformin"))))
     assert r["method"] == "mistral only"
 
 

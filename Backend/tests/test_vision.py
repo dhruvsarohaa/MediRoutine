@@ -162,12 +162,12 @@ def test_two_readers_then_reconciliation():
 
     r = run(go())
     # They agree, so there is no extra reconciliation pass (faster).
-    assert r["method"] == "two readers agree"
+    assert r["method"].startswith("two readers agree")
     assert calls.count("generativelanguage.googleapis.com") == 1 and calls.count("api.groq.com") == 1
     assert r["medicines"][0]["slots"] == ["morning", "night"]
 
 
-def test_disagreement_is_reconciled_with_gemini():
+def test_disagreement_is_marked_without_an_extra_call():
     calls = []
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -181,8 +181,8 @@ def test_disagreement_is_reconciled_with_gemini():
             return await vision.read_image(c, IMG, "image/jpeg", "prescription")
 
     r = run(go())
-    assert r["method"] == "two readers + reconciliation"
-    assert calls.count("generativelanguage.googleapis.com") == 2
+    assert r["method"] == "2 readers disagree (marked for checking)"
+    assert calls.count("generativelanguage.googleapis.com") == 1  # fast: no second Gemini pass
     assert r["medicines"][0]["needs_check"] is True  # Groq read 850 mg
 
 
@@ -251,26 +251,6 @@ def test_both_fail_raises():
 
     with pytest.raises(vision.ProviderError):
         run(go())
-
-
-def test_reconciliation_failure_falls_back_to_gemini_reading():
-    n = {"gemini": 0}
-
-    def handler(request: httpx.Request) -> httpx.Response:
-        if request.url.host == "api.groq.com":
-            return groq_resp(reading(med("Metformin", dosage="850 mg")))
-        n["gemini"] += 1
-        if n["gemini"] == 1:
-            return gemini_resp(reading(med("Metformin")))
-        return httpx.Response(400, json={"error": {"message": "bad"}})
-
-    async def go():
-        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as c:
-            return await vision.read_image(c, IMG, "image/jpeg", "prescription")
-
-    r = run(go())
-    assert "reconciliation failed" in r["method"]
-    assert any("could not be reconciled" in w for w in r["warnings"])
 
 
 def test_invalid_json_from_a_reader_is_an_error_not_a_crash():
