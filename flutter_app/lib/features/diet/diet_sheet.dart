@@ -74,7 +74,7 @@ class _DietPlanSheetState extends State<DietPlanSheet> {
                                 style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: condition == i
-                                      ? FontWeight.bold
+                                      ? FontWeight.w600
                                       : FontWeight.w500,
                                 ),
                               ),
@@ -119,7 +119,7 @@ class _DietPlanSheetState extends State<DietPlanSheet> {
                             key: const Key('example-water'),
                             style: const TextStyle(
                               fontSize: 16,
-                              fontWeight: FontWeight.w900,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ],
@@ -194,7 +194,7 @@ class _DietPlanSheetState extends State<DietPlanSheet> {
                         '${conditions[condition]} source notes (medical review)',
                         style: const TextStyle(
                           fontSize: 13,
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
@@ -223,7 +223,7 @@ class _DietPlanSheetState extends State<DietPlanSheet> {
               children: [
                 const Text(
                   'Source medicine & food notes (medical review)',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 10),
                 for (final note in kFoodNotes)
@@ -258,7 +258,7 @@ class _MacroTile extends StatelessWidget {
           item.$1,
           style: TextStyle(fontSize: 10, color: Palette.of(context).secondary),
         ),
-        Text(item.$2, style: mono(13, FontWeight.bold, item.$4)),
+        Text(item.$2, style: mono(13, FontWeight.w600, item.$4)),
         Text(item.$3, style: mono(9, FontWeight.w500, item.$4)),
       ],
     ),
@@ -308,13 +308,13 @@ class _MealCard extends StatelessWidget {
                   children: [
                     Text(
                       '${m.mealTime.toUpperCase()} • ${m.optimalTime}',
-                      style: mono(10, FontWeight.bold, color),
+                      style: mono(10, FontWeight.w600, color),
                     ),
                     Text(
                       title,
                       style: const TextStyle(
                         fontSize: 15,
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ],
@@ -327,7 +327,7 @@ class _MealCard extends StatelessWidget {
                     '${m.calories} kcal',
                     style: const TextStyle(
                       fontSize: 12,
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                   Text(

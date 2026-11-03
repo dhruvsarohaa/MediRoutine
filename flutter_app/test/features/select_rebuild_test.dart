@@ -55,11 +55,11 @@ void main() {
     testWidgets('a dose taken still updates the progress text', (tester) async {
       await pumpApp(tester);
       final before = debugHomeBuilds;
-      expect(find.text('1 of 4 completed'), findsOneWidget);
+      expect(find.text('1 of 4 taken'), findsOneWidget);
       store.toggleDoseTaken(store.todaySchedule.last.id);
       await tester.pumpAndSettle();
       expect(debugHomeBuilds, greaterThan(before));
-      expect(find.text('2 of 4 completed'), findsOneWidget);
+      expect(find.text('2 of 4 taken'), findsOneWidget);
     });
 
     testWidgets('the bell badge follows the unread count', (tester) async {

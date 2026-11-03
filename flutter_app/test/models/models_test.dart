@@ -49,11 +49,11 @@ void main() {
       );
       expect(
         med(expiry: DateTime(2026, 10, 28)).expiryStatusString(now),
-        'Expires in 1 days!',
+        'Expires in 1 days',
       );
       expect(
         med(expiry: DateTime(2026, 11, 3)).expiryStatusString(now),
-        'Expires in 7 days!',
+        'Expires in 7 days',
       );
       expect(
         med(expiry: DateTime(2026, 11, 4)).expiryStatusString(now),

@@ -60,7 +60,7 @@ class FamilySyncCard extends StatelessWidget {
                     title,
                     style: const TextStyle(
                       fontSize: 16,
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                   Text(
@@ -101,7 +101,7 @@ class _FamilySyncSheetState extends State<FamilySyncSheet> {
     children: [
       Text(
         'YOUR NAME ON THIS PHONE',
-        style: mono(10, FontWeight.bold, p.secondary),
+        style: mono(10, FontWeight.w600, p.secondary),
       ),
       const SizedBox(height: 6),
       Container(
@@ -200,7 +200,7 @@ class _FamilySyncSheetState extends State<FamilySyncSheet> {
                 children: [
                   Text(
                     'YOUR FAMILY CODE',
-                    style: mono(10, FontWeight.bold, p.secondary),
+                    style: mono(10, FontWeight.w600, p.secondary),
                   ),
                   const SizedBox(height: 8),
                   Row(
@@ -209,7 +209,7 @@ class _FamilySyncSheetState extends State<FamilySyncSheet> {
                         child: Text(
                           formatFamilyCode(sync.familyCode!),
                           key: const Key('family-code'),
-                          style: mono(30, FontWeight.bold, p.text),
+                          style: mono(30, FontWeight.w600, p.text),
                         ),
                       ),
                       PillButton(
@@ -310,7 +310,7 @@ class _FamilySyncSheetState extends State<FamilySyncSheet> {
                     'Start a family',
                     style: TextStyle(
                       fontSize: 18,
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w600,
                       color: p.text,
                     ),
                   ),
@@ -345,7 +345,7 @@ class _FamilySyncSheetState extends State<FamilySyncSheet> {
                     'Join a family',
                     style: TextStyle(
                       fontSize: 18,
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w600,
                       color: p.text,
                     ),
                   ),
@@ -373,7 +373,7 @@ class _FamilySyncSheetState extends State<FamilySyncSheet> {
                       decoration: const InputDecoration.collapsed(
                         hintText: 'ABCD-EFGH',
                       ),
-                      style: mono(22, FontWeight.bold, p.text),
+                      style: mono(22, FontWeight.w600, p.text),
                     ),
                   ),
                   const SizedBox(height: 14),

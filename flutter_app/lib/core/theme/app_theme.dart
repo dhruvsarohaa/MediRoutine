@@ -23,20 +23,23 @@ class AppColors {
     end: Alignment.bottomRight,
   );
 
-  static const primaryRed = Color(0xFFEB2D4B); // :5
-  static const primaryGradientStart = Color(0xFFFF415F); // :6
-  static const primaryGradientEnd = Color(0xFFD71E3C); // :7
-  static const cyberCyan = Color(0xFF00DCFF); // :10
-  static const neonGreen = Color(0xFF10DC82); // :11
-  static const quantumPurple = Color(0xFFA855F7); // :12
-  static const electricAmber = Color(0xFFFBAF1E); // :13
-  static const cardBackgroundDark = Color(0xFF121826); // :17
-  static const screenBackgroundLight = Color(0xFFF6F8FC); // :19
-  static const screenBackgroundDark = Color(0xFF0A0E18); // :20
-  static const alertOrange = Color(0xFFF97316); // :23
+  // Unslop (2026-11-03, owner-approved direction): the brand red is the one accent. The other
+  // former neons keep their names (they are used across the app) but are toned down so they only
+  // carry meaning: green = taken/OK, amber/orange = attention, teal = secondary controls.
+  static const primaryRed = Color(0xFFE0344D);
+  static const primaryGradientStart = Color(0xFFE53D55);
+  static const primaryGradientEnd = Color(0xFFD02E46);
+  static const cyberCyan = Color(0xFF2A7F8F);
+  static const neonGreen = Color(0xFF2E9A68);
+  static const quantumPurple = Color(0xFF6F6A8A);
+  static const electricAmber = Color(0xFFC98A1E);
+  static const cardBackgroundDark = Color(0xFF1C1D21);
+  static const screenBackgroundLight = Color(0xFFF5F4F1);
+  static const screenBackgroundDark = Color(0xFF0F1012);
+  static const alertOrange = Color(0xFFC9662B);
 
-  /// SwiftUI `.secondary` label colour (iOS: #3C3C43 at 60% in light mode).
-  static const secondaryLight = Color(0x993C3C43);
+  /// Secondary text (warm grey).
+  static const secondaryLight = Color(0xFF6E6A64);
 
   static const heroRedGradient = LinearGradient(
     colors: [primaryGradientStart, primaryGradientEnd],
@@ -64,51 +67,87 @@ class Palette {
   Color get screen =>
       isDark ? AppColors.screenBackgroundDark : AppColors.screenBackgroundLight;
 
-  /// `Color.white` / `Color(red: 22/255, green: 30/255, blue: 48/255)` (MedicineScheduleView:117, :142).
-  Color get card => isDark ? const Color(0xFF161E30) : Colors.white;
+  /// Raised surface (cards, rows).
+  Color get card => isDark ? const Color(0xFF18191C) : Colors.white;
 
   /// `AppTheme.cardBackgroundDark` / white (AddMedicineView fields and tiles).
   Color get field => isDark ? AppColors.cardBackgroundDark : Colors.white;
 
-  /// SwiftUI `.primary` label.
-  Color get text => isDark ? Colors.white : Colors.black;
+  /// Primary text.
+  Color get text => isDark ? const Color(0xFFF2F1EE) : const Color(0xFF1B1A18);
 
-  /// SwiftUI `.secondary` label: #3C3C43 @60% (light), #EBEBF5 @60% (dark).
+  /// Secondary text.
   Color get secondary =>
-      isDark ? const Color(0x99EBEBF5) : AppColors.secondaryLight;
+      isDark ? const Color(0xFF9C9A95) : AppColors.secondaryLight;
+
+  /// Muted text and meta.
+  Color get muted => isDark ? const Color(0xFF6F6D69) : const Color(0xFF9A968F);
+
+  /// Hairline borders.
+  Color get hairline => text.withValues(alpha: isDark ? 0.10 : 0.08);
+
+  /// A step below the card, for wells, inactive chips and icon boxes.
+  Color get well => isDark ? const Color(0xFF222327) : const Color(0xFFF0EEEA);
 
   /// Reminder promo card (MedicineScheduleView:260).
-  Color get promo => isDark ? const Color(0xFF231E14) : const Color(0xFFFFFBEB);
+  Color get promo => isDark ? const Color(0xFF1E1C18) : const Color(0xFFFBF7EE);
 }
 
-/// `.liquidGlass(...)` as iOS 26 draws it (AppTheme.swift:89-97, the path your screenshots show):
-/// glass card with a hairline highlight and a neutral shadow. iOS 26 ignores the accent colour,
-/// so [accent] is accepted for call-site parity but not drawn (the pre-iOS 26 tinted border at
-/// :98-133 is not what the screenshots show).
+/// Card surface. Unslop: content cards are plain raised surfaces with a hairline (no white inner
+/// highlight, no colored shadow); real frosted glass is kept for the chrome (dock, sheet headers,
+/// floating controls). [accent] and [elevation] stay for call-site compatibility; elevation only
+/// sets a small neutral shadow in light mode, dark mode uses surface steps instead.
 BoxDecoration liquidGlassDecoration({
-  double radius = 20,
+  double radius = 16,
   Color? accent,
   double elevation = 6,
   bool dark = false,
 }) {
+  final p = dark ? Palette.dark : Palette.light;
   return BoxDecoration(
-    color: dark
-        ? const Color(0xFF121828).withValues(alpha: 0.82)
-        : Colors.white.withValues(alpha: 0.86),
-    borderRadius: BorderRadius.circular(radius),
-    border: Border.all(
-      color: Colors.white.withValues(alpha: dark ? 0.12 : 0.85),
-      width: 1.1,
-    ),
-    boxShadow: [
-      BoxShadow(
-        color: Colors.black.withValues(alpha: dark ? 0.35 : 0.06),
-        blurRadius: elevation * 2,
-        offset: Offset(0, elevation / 2),
-      ),
-    ],
+    color: p.card,
+    borderRadius: BorderRadius.circular(radius > 20 ? 20 : radius),
+    border: Border.all(color: p.hairline),
+    boxShadow: dark
+        ? null
+        : [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.04),
+              blurRadius: elevation.clamp(2, 6) * 2,
+              offset: const Offset(0, 1),
+            ),
+          ],
   );
 }
+
+/// Frosted glass for chrome that floats over content (dock, floating buttons).
+BoxDecoration frostedGlass({required bool dark, double radius = 20}) =>
+    BoxDecoration(
+      color: dark
+          ? const Color(0xFF1C1D21).withValues(alpha: 0.78)
+          : Colors.white.withValues(alpha: 0.72),
+      borderRadius: BorderRadius.circular(radius),
+      border: Border.all(
+        color: (dark ? Colors.white : Colors.black).withValues(
+          alpha: dark ? 0.10 : 0.06,
+        ),
+      ),
+      boxShadow: [
+        BoxShadow(
+          color: Colors.black.withValues(alpha: dark ? 0.35 : 0.08),
+          blurRadius: 24,
+          offset: const Offset(0, 6),
+        ),
+      ],
+    );
+
+/// Figures (times, counts, prices): the interface face with tabular digits.
+TextStyle figures(double size, FontWeight weight, Color color) => TextStyle(
+  fontSize: size,
+  fontWeight: weight,
+  color: color,
+  fontFeatures: const [FontFeature.tabularFigures()],
+);
 
 /// SwiftUI `.font(.system(size:weight:design: .monospaced))`.
 TextStyle mono(double size, FontWeight weight, Color color) => TextStyle(

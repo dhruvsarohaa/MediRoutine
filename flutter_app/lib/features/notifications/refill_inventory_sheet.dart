@@ -71,7 +71,7 @@ class RefillInventorySheet extends StatelessWidget {
                                     med.name,
                                     style: TextStyle(
                                       fontSize: 16,
-                                      fontWeight: FontWeight.bold,
+                                      fontWeight: FontWeight.w600,
                                       color: p.text,
                                     ),
                                   ),
@@ -95,7 +95,7 @@ class RefillInventorySheet extends StatelessWidget {
                                   key: Key('refill-stock-${med.id}'),
                                   style: mono(
                                     13,
-                                    FontWeight.bold,
+                                    FontWeight.w600,
                                     med.isLowStock
                                         ? AppColors.alertOrange
                                         : AppColors.neonGreen,
@@ -144,7 +144,7 @@ class RefillInventorySheet extends StatelessWidget {
                                   '+30 Refill',
                                   style: TextStyle(
                                     fontSize: 12,
-                                    fontWeight: FontWeight.bold,
+                                    fontWeight: FontWeight.w600,
                                     color: Colors.white,
                                   ),
                                 ),

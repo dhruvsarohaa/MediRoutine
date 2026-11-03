@@ -134,7 +134,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           key: const Key('profile-name'),
           style: TextStyle(
             fontSize: 20,
-            fontWeight: FontWeight.bold,
+            fontWeight: FontWeight.w600,
             color: _p.text,
           ),
         ),
@@ -160,7 +160,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   'Blood: ${store.userBloodGroup}',
                   style: const TextStyle(
                     fontSize: 11,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w600,
                     color: AppColors.primaryRed,
                   ),
                 ),
@@ -200,7 +200,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         '$syncText (demo)',
                         style: TextStyle(
                           fontSize: 11,
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w600,
                           color: syncColor,
                         ),
                       ),
@@ -248,7 +248,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       label,
                       style: TextStyle(
                         fontSize: 14,
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w600,
                         color: on ? Colors.white : _p.secondary,
                       ),
                     ),
@@ -313,7 +313,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               'Biometric Telemetry',
                               style: TextStyle(
                                 fontSize: 18,
-                                fontWeight: FontWeight.bold,
+                                fontWeight: FontWeight.w600,
                                 color: _p.text,
                               ),
                             ),
@@ -373,7 +373,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         'Pulse',
                         style: TextStyle(
                           fontSize: 12,
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w600,
                           color: AppColors.primaryRed,
                         ),
                       ),
@@ -413,7 +413,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         'Log',
                         style: TextStyle(
                           fontSize: 12,
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w600,
                           color: Colors.white,
                         ),
                       ),
@@ -488,7 +488,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         decoration: BoxDecoration(
           color: on
               ? AppColors.primaryRed
-              : (_p.isDark ? const Color(0xFF182032) : Colors.white),
+              : (_p.isDark ? const Color(0xFF18191C) : Colors.white),
           borderRadius: BorderRadius.circular(12),
           boxShadow: [
             BoxShadow(
@@ -503,7 +503,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           tab,
           style: TextStyle(
             fontSize: 13,
-            fontWeight: FontWeight.bold,
+            fontWeight: FontWeight.w600,
             color: on ? Colors.white : _p.secondary,
           ),
         ),
@@ -578,7 +578,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           key: const Key('profile-chart-title'),
                           style: TextStyle(
                             fontSize: 16,
-                            fontWeight: FontWeight.bold,
+                            fontWeight: FontWeight.w600,
                             color: _p.text,
                           ),
                         ),
@@ -607,7 +607,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       'Last 7 readings',
                       style: TextStyle(
                         fontSize: 11,
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w600,
                         color: _p.secondary,
                       ),
                     ),
@@ -722,7 +722,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   title,
                   style: TextStyle(
                     fontSize: 16,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w600,
                     color: _p.text,
                   ),
                 ),
@@ -731,7 +731,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 badge,
                 style: TextStyle(
                   fontSize: 12,
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w600,
                   color: badgeColor,
                 ),
               ),
@@ -751,7 +751,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         key: const Key('stat-value'),
                         style: TextStyle(
                           fontSize: 32,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w600,
                           color: accent,
                         ),
                       ),
@@ -776,7 +776,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     right,
                     style: TextStyle(
                       fontSize: 18,
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w600,
                       color: _p.text,
                     ),
                   ),
@@ -808,7 +808,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         t,
         style: TextStyle(
           fontSize: 15,
-          fontWeight: FontWeight.bold,
+          fontWeight: FontWeight.w600,
           color: _p.secondary,
         ),
       ),
@@ -1140,7 +1140,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                       : 'Wristband Telemetry',
                                   style: TextStyle(
                                     fontSize: 15,
-                                    fontWeight: FontWeight.bold,
+                                    fontWeight: FontWeight.w600,
                                     color: _p.text,
                                   ),
                                 ),
@@ -1162,7 +1162,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                         w.isConnected ? 'Demo' : 'Pair',
                                         style: TextStyle(
                                           fontSize: 10,
-                                          fontWeight: FontWeight.w800,
+                                          fontWeight: FontWeight.w600,
                                           color: stateColor,
                                         ),
                                       ),
@@ -1196,7 +1196,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           const SizedBox(width: 4),
                           Text(
                             '${w.batteryLevel}%',
-                            style: mono(11, FontWeight.bold, _p.secondary),
+                            style: mono(11, FontWeight.w600, _p.secondary),
                           ),
                           Icon(
                             Icons.chevron_right,

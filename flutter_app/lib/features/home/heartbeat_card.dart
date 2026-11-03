@@ -185,14 +185,14 @@ class _HeartbeatCardState extends State<HeartbeatCard>
                         '${bpm.toInt()}',
                         style: TextStyle(
                           fontSize: 15,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w600,
                           color: p.text,
                         ),
                       ),
                       const SizedBox(width: 3),
                       Text(
-                        'BPM',
-                        style: mono(10, FontWeight.bold, AppColors.primaryRed),
+                        'bpm',
+                        style: TextStyle(fontSize: 11, color: p.secondary),
                       ),
                     ],
                   ),
@@ -227,14 +227,8 @@ class _HeartbeatCardState extends State<HeartbeatCard>
                   height: 28,
                   padding: const EdgeInsets.symmetric(horizontal: 4),
                   decoration: BoxDecoration(
-                    color: p.isDark
-                        ? Colors.black.withValues(alpha: 0.35)
-                        : const Color(0xFFF0F3FA),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color: AppColors.primaryRed.withValues(alpha: 0.18),
-                      width: 0.8,
-                    ),
+                    color: p.well,
+                    borderRadius: BorderRadius.circular(8),
                   ),
                   child: EcgHeartbeat(
                     lineWidth: 1.8,
@@ -259,31 +253,16 @@ class _HeartbeatCardState extends State<HeartbeatCard>
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.primaryRed.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(100),
-                    border: Border.all(
-                      color: AppColors.primaryRed.withValues(alpha: 0.25),
-                      width: 0.8,
-                    ),
+                    color: p.well,
+                    borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.sensors,
-                        size: 11,
-                        color: AppColors.primaryRed,
-                      ),
-                      SizedBox(width: 3),
-                      Text(
-                        'Scan',
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.primaryRed,
-                        ),
-                      ),
-                    ],
+                  child: Text(
+                    'Scan',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: p.text,
+                    ),
                   ),
                 ),
               ),

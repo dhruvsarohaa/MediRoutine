@@ -177,7 +177,7 @@ class _VaultScreenState extends State<VaultScreen> {
                             'Medical History Vault',
                             style: TextStyle(
                               fontSize: 26,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w600,
                               color: p.text,
                               height: 1.15,
                             ),
@@ -220,7 +220,7 @@ class _VaultScreenState extends State<VaultScreen> {
                               'Import File',
                               style: TextStyle(
                                 fontSize: 13,
-                                fontWeight: FontWeight.bold,
+                                fontWeight: FontWeight.w600,
                                 color: AppColors.cyberCyan,
                               ),
                             ),
@@ -288,7 +288,7 @@ class _VaultScreenState extends State<VaultScreen> {
                                   'Find Doctors',
                                   style: TextStyle(
                                     fontSize: 13,
-                                    fontWeight: FontWeight.bold,
+                                    fontWeight: FontWeight.w600,
                                     color: p.text,
                                   ),
                                 ),
@@ -322,7 +322,7 @@ class _VaultScreenState extends State<VaultScreen> {
                                 'Vault (${store.medicalDocuments.length})',
                                 style: const TextStyle(
                                   fontSize: 13,
-                                  fontWeight: FontWeight.bold,
+                                  fontWeight: FontWeight.w600,
                                   color: Colors.white,
                                 ),
                               ),
@@ -345,7 +345,7 @@ class _VaultScreenState extends State<VaultScreen> {
                   vertical: 2,
                 ),
                 decoration: BoxDecoration(
-                  color: p.isDark ? const Color(0xFF161C2C) : Colors.white,
+                  color: p.isDark ? const Color(0xFF18191C) : Colors.white,
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Row(
@@ -429,7 +429,7 @@ class _VaultScreenState extends State<VaultScreen> {
                               'No medical records found',
                               style: TextStyle(
                                 fontSize: 16,
-                                fontWeight: FontWeight.bold,
+                                fontWeight: FontWeight.w600,
                                 color: p.text,
                               ),
                             ),
@@ -499,7 +499,7 @@ class _VaultScreenState extends State<VaultScreen> {
               label,
               style: TextStyle(
                 fontSize: 12,
-                fontWeight: FontWeight.bold,
+                fontWeight: FontWeight.w600,
                 color: fg,
               ),
             ),
@@ -553,7 +553,7 @@ class _VaultScreenState extends State<VaultScreen> {
                       'SHIFTING DOCTORS?',
                       style: mono(
                         11,
-                        FontWeight.w800,
+                        FontWeight.w600,
                         Colors.white.withValues(alpha: 0.85),
                       ),
                     ),
@@ -562,7 +562,7 @@ class _VaultScreenState extends State<VaultScreen> {
                       '1-Tap Medical History Beam',
                       style: TextStyle(
                         fontSize: 18,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w600,
                         color: Colors.white,
                       ),
                     ),
@@ -615,7 +615,7 @@ class _VaultScreenState extends State<VaultScreen> {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 14,
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w600,
                         color: AppColors.primaryRed,
                       ),
                     ),
@@ -652,7 +652,7 @@ class DocumentRowCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: p.isDark ? const Color(0xFF161C2C) : Colors.white,
+          color: p.isDark ? const Color(0xFF18191C) : Colors.white,
           borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
@@ -692,7 +692,7 @@ class DocumentRowCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 16,
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w600,
                           color: p.text,
                         ),
                       ),
@@ -753,7 +753,7 @@ class DocumentRowCard extends StatelessWidget {
                             e.value,
                             style: mono(
                               10,
-                              FontWeight.bold,
+                              FontWeight.w600,
                               AppColors.neonGreen,
                             ),
                           ),

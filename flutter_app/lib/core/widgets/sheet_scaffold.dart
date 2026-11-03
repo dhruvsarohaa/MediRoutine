@@ -124,7 +124,7 @@ class SheetPillButton extends StatelessWidget {
           style: TextStyle(
             fontSize: fontSize,
             color: color ?? p.text,
-            fontWeight: weight ?? (bold ? FontWeight.bold : FontWeight.normal),
+            fontWeight: weight ?? (bold ? FontWeight.w600 : FontWeight.normal),
           ),
         ),
       ),

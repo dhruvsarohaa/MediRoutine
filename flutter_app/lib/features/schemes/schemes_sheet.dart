@@ -83,7 +83,7 @@ class _GovtSchemesSheetState extends State<GovtSchemesSheet> {
                 ),
                 const Text(
                   'National Health Welfare',
-                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
+                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600),
                 ),
                 Text(
                   'Ayushman Bharat, Jan Aushadhi & Cashless Hospitalization',
@@ -171,14 +171,14 @@ class _GovtSchemesSheetState extends State<GovtSchemesSheet> {
                   children: [
                     Text(
                       'SCHEME REFERENCE (medical review)',
-                      style: mono(9, FontWeight.bold, AppColors.onAccent),
+                      style: mono(9, FontWeight.w600, AppColors.onAccent),
                     ),
                     const SizedBox(height: 8),
                     Text(
                       hero.first.name,
                       style: const TextStyle(
                         fontSize: 17,
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w600,
                         color: AppColors.onAccent,
                       ),
                     ),
@@ -272,7 +272,7 @@ class _GovtSchemesSheetState extends State<GovtSchemesSheet> {
                                   s.acronym,
                                   style: const TextStyle(
                                     fontSize: 13,
-                                    fontWeight: FontWeight.w900,
+                                    fontWeight: FontWeight.w600,
                                   ),
                                 ),
                                 Text(
@@ -316,7 +316,7 @@ class _GovtSchemesSheetState extends State<GovtSchemesSheet> {
                 const Expanded(
                   child: Text(
                     'Listed health helpline: 14555',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
                   ),
                 ),
                 PillButton(
@@ -398,7 +398,7 @@ class _SchemeDetailSheetState extends State<SchemeDetailSheet> {
                   s.name,
                   style: const TextStyle(
                     fontSize: 18,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 Text(s.ministry),
@@ -428,7 +428,7 @@ class _SchemeDetailSheetState extends State<SchemeDetailSheet> {
               children: [
                 const Text(
                   'Reference checklist',
-                  style: TextStyle(fontWeight: FontWeight.bold),
+                  style: TextStyle(fontWeight: FontWeight.w600),
                 ),
                 Text(
                   '${checked.length} / ${s.eligibilityChecklist.length} checked — not an eligibility decision',
@@ -491,7 +491,7 @@ class _SchemeDetailSheetState extends State<SchemeDetailSheet> {
                           '${step.id}. ${step.title}',
                           style: const TextStyle(
                             fontSize: 13,
-                            fontWeight: FontWeight.bold,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                         ReviewText(_sourceText(step.detail)),

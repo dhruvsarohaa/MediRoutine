@@ -307,7 +307,7 @@ class _PrescriptionScannerSheetState extends State<PrescriptionScannerSheet>
                       : 'Reading the medicine pack...',
                   style: TextStyle(
                     fontSize: 16,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                     color: p.text,
                   ),
                 ),
@@ -386,7 +386,7 @@ class _PrescriptionScannerSheetState extends State<PrescriptionScannerSheet>
                 : 'Take a photo of the medicine box or strip',
             style: TextStyle(
               fontSize: 15,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
               color: p.text,
             ),
           ),
@@ -670,7 +670,7 @@ class _PrescriptionScannerSheetState extends State<PrescriptionScannerSheet>
                     key: const Key('scanner-legibility'),
                     style: mono(
                       10.5,
-                      FontWeight.w800,
+                      FontWeight.w600,
                       scan.legibility == 'clear'
                           ? AppColors.neonGreen
                           : AppColors.alertOrange,
@@ -682,7 +682,7 @@ class _PrescriptionScannerSheetState extends State<PrescriptionScannerSheet>
                     key: const Key('scanner-diagnosis'),
                     style: TextStyle(
                       fontSize: 17,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                       color: p.text,
                     ),
                   ),
@@ -711,7 +711,7 @@ class _PrescriptionScannerSheetState extends State<PrescriptionScannerSheet>
             Text(
               'MEDICINES FOUND (${scan.medicines.length})',
               key: const Key('scanner-med-count'),
-              style: mono(11.5, FontWeight.w800, p.secondary),
+              style: mono(11.5, FontWeight.w600, p.secondary),
             ),
             const SizedBox(height: 4),
             Text(
@@ -728,7 +728,7 @@ class _PrescriptionScannerSheetState extends State<PrescriptionScannerSheet>
                   children: [
                     Text(
                       'ADVICE WRITTEN ON THE PAGE',
-                      style: mono(10, FontWeight.w800, p.secondary),
+                      style: mono(10, FontWeight.w600, p.secondary),
                     ),
                     const SizedBox(height: 4),
                     Text(
@@ -754,7 +754,7 @@ class _PrescriptionScannerSheetState extends State<PrescriptionScannerSheet>
                   Expanded(
                     child: Text(
                       'What the AI read, line by line',
-                      style: mono(11, FontWeight.w800, AppColors.cyberCyan),
+                      style: mono(11, FontWeight.w600, AppColors.cyberCyan),
                     ),
                   ),
                 ],
@@ -820,7 +820,7 @@ class _PrescriptionScannerSheetState extends State<PrescriptionScannerSheet>
                             key: const Key('scanner-selected-count'),
                             style: const TextStyle(
                               fontSize: 16,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w600,
                               color: Colors.white,
                             ),
                           ),
@@ -885,7 +885,7 @@ class _PrescriptionScannerSheetState extends State<PrescriptionScannerSheet>
                         m.name,
                         style: TextStyle(
                           fontSize: 15,
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w600,
                           color: p.text,
                         ),
                       ),
@@ -902,7 +902,7 @@ class _PrescriptionScannerSheetState extends State<PrescriptionScannerSheet>
                           m.timing.value,
                           if (m.duration.isNotEmpty) m.duration,
                         ].join(' • '),
-                        style: mono(10.5, FontWeight.bold, AppColors.neonGreen),
+                        style: mono(10.5, FontWeight.w600, AppColors.neonGreen),
                       ),
                     ],
                   ),
@@ -929,13 +929,13 @@ class _PrescriptionScannerSheetState extends State<PrescriptionScannerSheet>
                   ),
                   child: Text(
                     flagged ? 'CHECK' : 'READ OK',
-                    style: mono(9, FontWeight.w800, color),
+                    style: mono(9, FontWeight.w600, color),
                   ),
                 ),
                 const SizedBox(width: 8),
                 Text(
                   'Sure: ${(m.confidence * 100).round()}%',
-                  style: mono(9.5, FontWeight.bold, p.secondary),
+                  style: mono(9.5, FontWeight.w600, p.secondary),
                 ),
                 if (m.slots.isNotEmpty || m.asNeeded) ...[
                   const SizedBox(width: 8),

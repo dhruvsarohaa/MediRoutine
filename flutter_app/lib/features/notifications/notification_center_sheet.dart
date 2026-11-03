@@ -118,7 +118,7 @@ class _NotificationCenterSheetState extends State<NotificationCenterSheet> {
                       vertical: 8,
                     ),
                     decoration: BoxDecoration(
-                      color: p.isDark ? const Color(0xFF182032) : Colors.white,
+                      color: p.isDark ? const Color(0xFF18191C) : Colors.white,
                       borderRadius: BorderRadius.circular(100),
                       boxShadow: [
                         BoxShadow(
@@ -140,7 +140,7 @@ class _NotificationCenterSheetState extends State<NotificationCenterSheet> {
                           'Refill Medicine Stock',
                           style: TextStyle(
                             fontSize: 13,
-                            fontWeight: FontWeight.bold,
+                            fontWeight: FontWeight.w600,
                             color: p.text,
                           ),
                         ),
@@ -183,7 +183,7 @@ class _NotificationCenterSheetState extends State<NotificationCenterSheet> {
                                   'Fire Real Notification (2s)',
                                   style: TextStyle(
                                     fontSize: 12,
-                                    fontWeight: FontWeight.bold,
+                                    fontWeight: FontWeight.w600,
                                     color: AppColors.primaryRed,
                                   ),
                                 ),
@@ -338,7 +338,7 @@ class _ReminderStatusCard extends StatelessWidget {
                         'Reminders',
                         style: TextStyle(
                           fontSize: 13,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w600,
                           color: p.text,
                         ),
                       ),
@@ -396,7 +396,7 @@ class _Empty extends StatelessWidget {
             'No Alerts in this Category',
             style: TextStyle(
               fontSize: 15,
-              fontWeight: FontWeight.bold,
+              fontWeight: FontWeight.w600,
               color: p.text,
             ),
           ),
@@ -490,7 +490,7 @@ class NotificationCard extends StatelessWidget {
                             n.title,
                             style: TextStyle(
                               fontSize: 15,
-                              fontWeight: FontWeight.bold,
+                              fontWeight: FontWeight.w600,
                               color: p.text,
                             ),
                           ),
@@ -582,7 +582,7 @@ class _ActionPill extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   fontSize: 12,
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w600,
                   color: Colors.white,
                 ),
               ),

@@ -100,6 +100,22 @@ Future<void> _attachFamilySync(AppStore store, ApiClient api) async {
   }
 }
 
+/// Bouncing, momentum scrolling everywhere (iOS feel), without the Android overscroll glow.
+class _SmoothScroll extends MaterialScrollBehavior {
+  const _SmoothScroll();
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) =>
+      const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics());
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) => child;
+}
+
 /// `MediRoutineApp` (MediRoutineApp.swift): splash, then `MainTabView`; colour scheme forced by
 /// `store.isDarkMode` (`.preferredColorScheme`, :19).
 class MediRoutineApp extends StatefulWidget {
@@ -180,6 +196,12 @@ class _MediRoutineAppState extends State<MediRoutineApp> {
       scaffoldBackgroundColor: dark
           ? AppColors.screenBackgroundDark
           : AppColors.screenBackgroundLight,
+      // Smooth page pushes: the package's fade-forwards transition (verified in material_ui 1.9.0).
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
+        },
+      ),
     );
   }
 
@@ -199,6 +221,7 @@ class _MediRoutineAppState extends State<MediRoutineApp> {
           theme: _theme(Brightness.light),
           darkTheme: _theme(Brightness.dark),
           themeMode: isDark ? ThemeMode.dark : ThemeMode.light,
+          scrollBehavior: const _SmoothScroll(),
           home: AnimatedSwitcher(
             duration: const Duration(
               milliseconds: 500,

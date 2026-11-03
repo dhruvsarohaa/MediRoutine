@@ -410,7 +410,7 @@ void main() {
     expect(
       text,
       contains(
-        '• Paracetamol 500 mg (Tablet)\n  Directions: Take 1 tablet after food for body ache | Timing: After food\n  Batch: PCM-9421 | Expires in 7 days!',
+        '• Paracetamol 500 mg (Tablet)\n  Directions: Take 1 tablet after food for body ache | Timing: After food\n  Batch: PCM-9421 | Expires in 7 days',
       ),
     );
     expect(text, contains('• Heart Rate: 72 bpm (Normal)'));

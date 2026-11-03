@@ -156,7 +156,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                         store.tr('Medicine Schedule'),
                         style: TextStyle(
                           fontSize: 22,
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w600,
                           color: _p.text,
                           height: 1.15,
                         ),
@@ -324,7 +324,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                   days[i],
                   style: TextStyle(
                     fontSize: 14,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w600,
                     color: _selectedDayIndex == i ? Colors.white : _p.text,
                   ),
                 ),
@@ -384,7 +384,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
               member,
               style: TextStyle(
                 fontSize: 12,
-                fontWeight: FontWeight.bold,
+                fontWeight: FontWeight.w600,
                 color: fg,
               ),
             ),
@@ -412,14 +412,14 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
               key: const Key('schedule-date'),
               style: TextStyle(
                 fontSize: 16,
-                fontWeight: FontWeight.w900,
+                fontWeight: FontWeight.w600,
                 color: _p.text,
               ),
             ),
           ),
           Text(
             '$count scheduled',
-            style: mono(12, FontWeight.bold, _p.secondary),
+            style: mono(12, FontWeight.w600, _p.secondary),
           ),
         ],
       ),
@@ -455,7 +455,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                 store.tr('+ Add Medicine'),
                 style: const TextStyle(
                   fontSize: 17,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                   color: Colors.white,
                 ),
               ),
@@ -503,7 +503,7 @@ class _PillButton extends StatelessWidget {
               label,
               style: TextStyle(
                 fontSize: fontSize,
-                fontWeight: FontWeight.bold,
+                fontWeight: FontWeight.w600,
                 color: color,
               ),
             ),
@@ -584,7 +584,7 @@ class _ReminderPromoCard extends StatelessWidget {
                   title,
                   style: TextStyle(
                     fontSize: 14,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w600,
                     color: p.text,
                   ),
                 ),

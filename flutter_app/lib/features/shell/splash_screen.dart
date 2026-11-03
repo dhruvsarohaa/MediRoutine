@@ -137,7 +137,7 @@ class _SplashScreenState extends State<SplashScreen>
                       ),
                       style: TextStyle(
                         fontSize: 34,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                     SizedBox(height: 8),

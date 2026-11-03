@@ -183,14 +183,14 @@ class _PulseScannerSheetState extends State<PulseScannerSheet>
                 children: [
                   Text(
                     'BIOMETRIC OPTICAL TELEMETRY',
-                    style: mono(11, FontWeight.bold, AppColors.cyberCyan),
+                    style: mono(11, FontWeight.w600, AppColors.cyberCyan),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     'Bio-Pulse Radar',
                     style: TextStyle(
                       fontSize: 26,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                       color: p.text,
                     ),
                   ),
@@ -221,7 +221,7 @@ class _PulseScannerSheetState extends State<PulseScannerSheet>
                     _isScanning ? 'SIMULATING' : 'STANDBY',
                     style: mono(
                       11,
-                      FontWeight.w800,
+                      FontWeight.w600,
                       _isScanning ? AppColors.neonGreen : p.secondary,
                     ),
                   ),
@@ -318,7 +318,7 @@ class _PulseScannerSheetState extends State<PulseScannerSheet>
             key: const Key('pulse-bpm'),
             style: TextStyle(
               fontSize: 48,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
               color: p.text,
             ),
           ),
@@ -327,7 +327,7 @@ class _PulseScannerSheetState extends State<PulseScannerSheet>
             'BPM • Demo value',
             style: TextStyle(
               fontSize: 14,
-              fontWeight: FontWeight.bold,
+              fontWeight: FontWeight.w600,
               color: AppColors.neonGreen,
             ),
           ),
@@ -353,7 +353,7 @@ class _PulseScannerSheetState extends State<PulseScannerSheet>
           Text(
             '${(_progress * 100).toInt()}%',
             key: const Key('pulse-percent'),
-            style: mono(28, FontWeight.w800, p.text),
+            style: mono(28, FontWeight.w600, p.text),
           ),
           const SizedBox(height: 10),
           Text(
@@ -376,7 +376,7 @@ class _PulseScannerSheetState extends State<PulseScannerSheet>
           'Touch & Scan',
           style: TextStyle(
             fontSize: 15,
-            fontWeight: FontWeight.bold,
+            fontWeight: FontWeight.w600,
             color: p.text,
           ),
         ),
@@ -411,7 +411,7 @@ class _PulseScannerSheetState extends State<PulseScannerSheet>
                 'Run Demo Again',
                 style: TextStyle(
                   fontSize: 16,
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w600,
                   color: Colors.white,
                 ),
               ),
@@ -453,7 +453,7 @@ class _PulseScannerSheetState extends State<PulseScannerSheet>
                     _isScanning ? 'Cancel Demo' : 'Start Demo Scan',
                     style: const TextStyle(
                       fontSize: 17,
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w600,
                       color: Colors.white,
                     ),
                   ),

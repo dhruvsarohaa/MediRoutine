@@ -110,7 +110,7 @@ class _InsuranceVaultSheetState extends State<InsuranceVaultSheet> {
                       'Saved Cover & Cards',
                       style: TextStyle(
                         fontSize: 22,
-                        fontWeight: FontWeight.w900,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ],
@@ -274,7 +274,7 @@ class _InsuranceVaultSheetState extends State<InsuranceVaultSheet> {
                             member,
                             style: const TextStyle(
                               fontSize: 11,
-                              fontWeight: FontWeight.bold,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ),
@@ -298,7 +298,7 @@ class _InsuranceVaultSheetState extends State<InsuranceVaultSheet> {
               children: [
                 Text(
                   'Source cashless claim guide',
-                  style: TextStyle(fontWeight: FontWeight.bold),
+                  style: TextStyle(fontWeight: FontWeight.w600),
                 ),
                 SizedBox(height: 8),
                 ReviewText(
@@ -374,7 +374,7 @@ class InsuranceReferenceCard extends StatelessWidget {
                             style: const TextStyle(
                               fontSize: 12,
                               height: 1.2,
-                              fontWeight: FontWeight.w900,
+                              fontWeight: FontWeight.w600,
                               color: AppColors.onAccent,
                             ),
                           ),
@@ -412,7 +412,7 @@ class InsuranceReferenceCard extends StatelessWidget {
                   policy.policyNumber,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: mono(16, FontWeight.bold, AppColors.onAccent),
+                  style: mono(16, FontWeight.w600, AppColors.onAccent),
                 ),
                 const Spacer(),
                 Row(
@@ -424,13 +424,13 @@ class InsuranceReferenceCard extends StatelessWidget {
                         children: [
                           Text(
                             'INSURED MEMBER',
-                            style: mono(8, FontWeight.bold, AppColors.onAccent),
+                            style: mono(8, FontWeight.w600, AppColors.onAccent),
                           ),
                           Text(
                             policy.policyHolderName,
                             style: const TextStyle(
                               fontSize: 12,
-                              fontWeight: FontWeight.bold,
+                              fontWeight: FontWeight.w600,
                               color: AppColors.onAccent,
                             ),
                           ),
@@ -442,13 +442,13 @@ class InsuranceReferenceCard extends StatelessWidget {
                       children: [
                         Text(
                           'SUM INSURED (entered)',
-                          style: mono(8, FontWeight.bold, AppColors.onAccent),
+                          style: mono(8, FontWeight.w600, AppColors.onAccent),
                         ),
                         Text(
                           policy.sumInsured,
                           style: const TextStyle(
                             fontSize: 13,
-                            fontWeight: FontWeight.bold,
+                            fontWeight: FontWeight.w600,
                             color: AppColors.onAccent,
                           ),
                         ),

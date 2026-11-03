@@ -103,7 +103,7 @@ class Medicine {
   String expiryStatusString([DateTime? now]) {
     final days = daysUntilExpiry(now);
     if (isExpired(now)) return 'Expired ${days.abs()} days ago';
-    if (days <= 7) return 'Expires in $days days!';
+    if (days <= 7) return 'Expires in $days days';
     if (days <= 30) return 'Expires in $days days';
     return 'Exp: ${DateFormat('MMM yyyy').format(expiryDate)}';
   }

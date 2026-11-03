@@ -130,7 +130,7 @@ class _WristbandSheetState extends State<WristbandSheet>
                   store.isWristbandSyncing ? 'Simulating...' : 'Simulate',
                   style: const TextStyle(
                     fontSize: 14,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w600,
                     color: AppColors.cyberCyan,
                   ),
                 ),
@@ -275,7 +275,7 @@ class _WristbandSheetState extends State<WristbandSheet>
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 20,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w600,
                     color: p.text,
                   ),
                 ),
@@ -318,7 +318,7 @@ class _WristbandSheetState extends State<WristbandSheet>
                       key: const Key('wb-status'),
                       style: TextStyle(
                         fontSize: 11,
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w600,
                         color: connectedColor,
                       ),
                     ),
@@ -342,7 +342,7 @@ class _WristbandSheetState extends State<WristbandSheet>
                     const SizedBox(width: 4),
                     Text(
                       '${w.batteryLevel}%',
-                      style: mono(11, FontWeight.bold, p.text),
+                      style: mono(11, FontWeight.w600, p.text),
                     ),
                   ],
                 ),
@@ -426,7 +426,7 @@ class _WristbandSheetState extends State<WristbandSheet>
                                       : 'Simulate Sync',
                                   style: const TextStyle(
                                     fontSize: 14,
-                                    fontWeight: FontWeight.bold,
+                                    fontWeight: FontWeight.w600,
                                     color: Colors.white,
                                   ),
                                 ),
@@ -480,7 +480,7 @@ class _WristbandSheetState extends State<WristbandSheet>
               'Simulated Wearable Telemetry',
               style: TextStyle(
                 fontSize: 15,
-                fontWeight: FontWeight.bold,
+                fontWeight: FontWeight.w600,
                 color: p.text,
               ),
             ),
@@ -597,7 +597,7 @@ class _WristbandSheetState extends State<WristbandSheet>
           'Wearable Settings (demo)',
           style: TextStyle(
             fontSize: 15,
-            fontWeight: FontWeight.bold,
+            fontWeight: FontWeight.w600,
             color: p.text,
           ),
         ),
@@ -669,7 +669,7 @@ class _WristbandSheetState extends State<WristbandSheet>
         'Other Wearables & Devices',
         style: TextStyle(
           fontSize: 15,
-          fontWeight: FontWeight.bold,
+          fontWeight: FontWeight.w600,
           color: p.text,
         ),
       ),
@@ -761,7 +761,7 @@ class _WristbandSheetState extends State<WristbandSheet>
                           d.isAppleWatch ? 'Connect Watch' : 'Connect',
                           style: const TextStyle(
                             fontSize: 12,
-                            fontWeight: FontWeight.bold,
+                            fontWeight: FontWeight.w600,
                             color: Colors.white,
                           ),
                         ),
@@ -830,7 +830,7 @@ class _Tile extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 9.5,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w600,
                     color: color,
                   ),
                 ),
@@ -848,7 +848,7 @@ class _Tile extends StatelessWidget {
                     value,
                     style: TextStyle(
                       fontSize: 22,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                       color: p.text,
                     ),
                   ),

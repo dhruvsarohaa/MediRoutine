@@ -26,7 +26,7 @@ class PreferencesCard extends StatelessWidget {
               'Preferences',
               style: TextStyle(
                 fontSize: 15,
-                fontWeight: FontWeight.bold,
+                fontWeight: FontWeight.w600,
                 color: p.secondary,
               ),
             ),

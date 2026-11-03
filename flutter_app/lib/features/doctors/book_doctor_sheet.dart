@@ -117,7 +117,7 @@ class _BookDoctorSheetState extends State<BookDoctorSheet> {
                           d.name,
                           style: TextStyle(
                             fontSize: 16,
-                            fontWeight: FontWeight.bold,
+                            fontWeight: FontWeight.w600,
                             color: p.text,
                           ),
                         ),
@@ -300,7 +300,7 @@ class _BookDoctorSheetState extends State<BookDoctorSheet> {
           label,
           style: TextStyle(
             fontSize: 8,
-            fontWeight: FontWeight.bold,
+            fontWeight: FontWeight.w600,
             color: labelColor,
           ),
         ),
@@ -326,7 +326,7 @@ class _BookDoctorSheetState extends State<BookDoctorSheet> {
               '🔴 Booked • 🟢 Open',
               style: TextStyle(
                 fontSize: 11,
-                fontWeight: FontWeight.bold,
+                fontWeight: FontWeight.w600,
                 color: p.secondary,
               ),
             ),
@@ -381,7 +381,7 @@ class _BookDoctorSheetState extends State<BookDoctorSheet> {
                               slot,
                               style: TextStyle(
                                 fontSize: 11,
-                                fontWeight: FontWeight.bold,
+                                fontWeight: FontWeight.w600,
                                 color: _slot == slot
                                     ? Colors.white
                                     : AppColors.neonGreen,

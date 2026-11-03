@@ -111,7 +111,7 @@ class FamilyScreen extends StatelessWidget {
                   store.tr('Family Members'),
                   style: const TextStyle(
                     fontSize: 28,
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
@@ -191,7 +191,7 @@ class FamilyScreen extends StatelessWidget {
                               store.memberLabel(member),
                               style: const TextStyle(
                                 fontSize: 17,
-                                fontWeight: FontWeight.bold,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                             Text(
@@ -231,7 +231,7 @@ class FamilyScreen extends StatelessWidget {
                           '${member.medicationsCount} meds',
                           style: const TextStyle(
                             color: AppColors.neonGreen,
-                            fontWeight: FontWeight.bold,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ),
@@ -268,7 +268,7 @@ class FamilyScreen extends StatelessWidget {
                       const Text(
                         'Family members',
                         style: TextStyle(
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w600,
                           fontSize: 16,
                         ),
                       ),
@@ -344,7 +344,7 @@ class _MemberProfileState extends State<_MemberProfile> {
           Text(
             context.read<AppStore>().memberLabel(m),
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900),
+            style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w600),
           ),
           Text(m.subtitle, textAlign: TextAlign.center),
           Text(m.phoneNumber, textAlign: TextAlign.center),
@@ -466,7 +466,7 @@ class _ProfileRow extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+              Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
               Text(subtitle),
             ],
           ),
@@ -579,7 +579,7 @@ class _MemberSheetState extends State<_MemberSheet> {
             radius: 24,
             headerStyle: mono(
               12,
-              FontWeight.bold,
+              FontWeight.w600,
               Palette.of(context).secondary,
             ),
             children: [
@@ -633,7 +633,7 @@ class _MemberSheetState extends State<_MemberSheet> {
             radius: 24,
             headerStyle: mono(
               12,
-              FontWeight.bold,
+              FontWeight.w600,
               Palette.of(context).secondary,
             ),
             children: [
@@ -672,7 +672,7 @@ class _OtpSheetState extends State<_OtpSheet> {
 
   Widget _label(String text) => Text(
     text,
-    style: mono(10, FontWeight.bold, Palette.of(context).secondary),
+    style: mono(10, FontWeight.w600, Palette.of(context).secondary),
   );
   Widget _greyBox(Widget child) => Container(
     padding: const EdgeInsets.all(12),
@@ -728,7 +728,7 @@ class _OtpSheetState extends State<_OtpSheet> {
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: sharing == item.$1
-                                    ? FontWeight.bold
+                                    ? FontWeight.w600
                                     : FontWeight.w500,
                                 color: p.text,
                               ),
@@ -752,7 +752,7 @@ class _OtpSheetState extends State<_OtpSheet> {
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 18,
-                fontWeight: FontWeight.w900,
+                fontWeight: FontWeight.w600,
                 color: p.text,
               ),
             ),
@@ -767,7 +767,7 @@ class _OtpSheetState extends State<_OtpSheet> {
               const Text(
                 '841-209',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+                style: TextStyle(fontSize: 28, fontWeight: FontWeight.w600),
               )
             else
               Row(
@@ -795,7 +795,7 @@ class _OtpSheetState extends State<_OtpSheet> {
                           maxLength: 1,
                           textAlign: TextAlign.center,
                           decoration: _plainInput('').copyWith(counterText: ''),
-                          style: mono(22, FontWeight.bold, p.text),
+                          style: mono(22, FontWeight.w600, p.text),
                         ),
                       ),
                     ),
@@ -871,7 +871,7 @@ class _OtpSheetState extends State<_OtpSheet> {
                           'Family link demonstration',
                           style: TextStyle(
                             fontSize: 14,
-                            fontWeight: FontWeight.bold,
+                            fontWeight: FontWeight.w600,
                             color: p.text,
                           ),
                         ),

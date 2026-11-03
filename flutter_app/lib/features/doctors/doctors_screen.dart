@@ -78,7 +78,7 @@ class _DoctorsScreenState extends State<DoctorsScreen> {
                           'Doctor Consultations',
                           style: TextStyle(
                             fontSize: 26,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w600,
                             color: p.text,
                             height: 1.15,
                           ),
@@ -124,7 +124,7 @@ class _DoctorsScreenState extends State<DoctorsScreen> {
                             'Book',
                             style: TextStyle(
                               fontSize: 13,
-                              fontWeight: FontWeight.bold,
+                              fontWeight: FontWeight.w600,
                               color: Colors.white,
                             ),
                           ),
@@ -209,7 +209,7 @@ class _DoctorsScreenState extends State<DoctorsScreen> {
                               'No Appointments Booked Yet',
                               style: TextStyle(
                                 fontSize: 16,
-                                fontWeight: FontWeight.bold,
+                                fontWeight: FontWeight.w600,
                                 color: p.text,
                               ),
                             ),
@@ -255,7 +255,7 @@ class _DoctorsScreenState extends State<DoctorsScreen> {
             margin: const EdgeInsets.symmetric(horizontal: 20),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
             decoration: BoxDecoration(
-              color: p.isDark ? const Color(0xFF161C2C) : Colors.white,
+              color: p.isDark ? const Color(0xFF18191C) : Colors.white,
               borderRadius: BorderRadius.circular(14),
             ),
             child: Row(
@@ -382,7 +382,7 @@ class _TabPill extends StatelessWidget {
                   title,
                   style: TextStyle(
                     fontSize: 13,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w600,
                     color: fg,
                   ),
                 ),
@@ -414,7 +414,7 @@ class DoctorCard extends StatelessWidget {
       Color color,
       String text, {
       double fs = 10,
-      FontWeight w = FontWeight.bold,
+      FontWeight w = FontWeight.w600,
       Color? textColor,
       double pad = 6,
     }) => Container(
@@ -482,7 +482,7 @@ class DoctorCard extends StatelessWidget {
                             d.name,
                             style: TextStyle(
                               fontSize: 17,
-                              fontWeight: FontWeight.bold,
+                              fontWeight: FontWeight.w600,
                               color: p.text,
                             ),
                           ),
@@ -525,7 +525,7 @@ class DoctorCard extends StatelessWidget {
                             const SizedBox(width: 3),
                             Text(
                               d.rating.toStringAsFixed(1),
-                              style: mono(12, FontWeight.bold, p.text),
+                              style: mono(12, FontWeight.w600, p.text),
                             ),
                           ],
                         ),
@@ -613,7 +613,7 @@ class DoctorCard extends StatelessWidget {
               const SizedBox(width: 8),
               Text(
                 'Next: ${d.availableSlots.isEmpty ? 'Tomorrow' : d.availableSlots.first}',
-                style: mono(11, FontWeight.bold, AppColors.primaryRed),
+                style: mono(11, FontWeight.w600, AppColors.primaryRed),
               ),
             ],
           ),
@@ -628,14 +628,14 @@ class DoctorCard extends StatelessWidget {
                   children: [
                     Text(
                       'CONSULTATION FEE',
-                      style: mono(9, FontWeight.w800, p.secondary),
+                      style: mono(9, FontWeight.w600, p.secondary),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       d.consultationFee,
                       style: TextStyle(
                         fontSize: 16,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w600,
                         color: p.text,
                       ),
                     ),
@@ -673,7 +673,7 @@ class DoctorCard extends StatelessWidget {
                         'Book Slot',
                         style: TextStyle(
                           fontSize: 14,
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w600,
                           color: Colors.white,
                         ),
                       ),
@@ -739,7 +739,7 @@ class AppointmentPassCard extends StatelessWidget {
                       const SizedBox(width: 6),
                       Text(
                         a.status.value.toUpperCase(),
-                        style: mono(10, FontWeight.w800, AppColors.neonGreen),
+                        style: mono(10, FontWeight.w600, AppColors.neonGreen),
                       ),
                     ],
                   ),
@@ -760,7 +760,7 @@ class AppointmentPassCard extends StatelessWidget {
                     fit: BoxFit.scaleDown,
                     child: Text(
                       a.tokenNumber,
-                      style: mono(13, FontWeight.w800, AppColors.primaryRed),
+                      style: mono(13, FontWeight.w600, AppColors.primaryRed),
                     ),
                   ),
                 ),
@@ -792,7 +792,7 @@ class AppointmentPassCard extends StatelessWidget {
                       a.doctor.name,
                       style: TextStyle(
                         fontSize: 16,
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w600,
                         color: p.text,
                       ),
                     ),
@@ -829,13 +829,13 @@ class AppointmentPassCard extends StatelessWidget {
               Flexible(
                 child: Text(
                   a.formattedDate,
-                  style: mono(12, FontWeight.bold, p.text),
+                  style: mono(12, FontWeight.w600, p.text),
                 ),
               ),
               const Spacer(),
               Icon(Icons.schedule, size: 14, color: p.secondary),
               const SizedBox(width: 6),
-              Text(a.timeSlot, style: mono(12, FontWeight.bold, p.text)),
+              Text(a.timeSlot, style: mono(12, FontWeight.w600, p.text)),
             ],
           ),
           const SizedBox(height: 14),
@@ -861,7 +861,7 @@ class AppointmentPassCard extends StatelessWidget {
                         'View Digital Clinic Pass',
                         style: TextStyle(
                           fontSize: 13,
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w600,
                           color: Colors.white,
                         ),
                       ),

@@ -247,7 +247,7 @@ class _EmergencySheetState extends State<EmergencySheet>
                 Center(
                   child: Text(
                     '● EMERGENCY HELP',
-                    style: mono(11, FontWeight.w900, AppColors.primaryRed),
+                    style: mono(11, FontWeight.w600, AppColors.primaryRed),
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -256,7 +256,7 @@ class _EmergencySheetState extends State<EmergencySheet>
                     store.tr('When every second counts'),
                     style: TextStyle(
                       fontSize: 15,
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w600,
                       color: p.secondary,
                     ),
                   ),
@@ -324,7 +324,7 @@ class _EmergencySheetState extends State<EmergencySheet>
                                       'SOS',
                                       style: TextStyle(
                                         fontSize: 38,
-                                        fontWeight: FontWeight.w900,
+                                        fontWeight: FontWeight.w600,
                                         color: Colors.white,
                                       ),
                                     ),
@@ -341,7 +341,7 @@ class _EmergencySheetState extends State<EmergencySheet>
                 const Center(
                   child: Text(
                     'Tap to open emergency dialer',
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -417,13 +417,13 @@ class _EmergencySheetState extends State<EmergencySheet>
                         'Emergency Contacts',
                         style: TextStyle(
                           fontSize: 19,
-                          fontWeight: FontWeight.w900,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
                     Text(
                       '${store.emergencyContacts.length} saved',
-                      style: mono(12, FontWeight.bold, AppColors.neonGreen),
+                      style: mono(12, FontWeight.w600, AppColors.neonGreen),
                     ),
                   ],
                 ),
@@ -479,7 +479,7 @@ class _EmergencySheetState extends State<EmergencySheet>
                           textAlign: TextAlign.center,
                           style: mono(
                             14,
-                            FontWeight.bold,
+                            FontWeight.w600,
                             AppColors.primaryRed,
                           ),
                         ),
@@ -504,7 +504,7 @@ class _EmergencySheetState extends State<EmergencySheet>
                                 key: const Key('sos-seconds'),
                                 style: TextStyle(
                                   fontSize: 72,
-                                  fontWeight: FontWeight.w900,
+                                  fontWeight: FontWeight.w600,
                                   color: Palette.dark.text,
                                 ),
                               ),
@@ -647,7 +647,7 @@ class _GlassRow extends StatelessWidget {
                       title,
                       style: TextStyle(
                         fontSize: detail == null ? 17 : 10,
-                        fontWeight: FontWeight.w900,
+                        fontWeight: FontWeight.w600,
                         color: detail == null ? p.text : color,
                       ),
                     ),
@@ -737,7 +737,7 @@ class MedicalInfoSheet extends StatelessWidget {
                             Text(
                               med.name,
                               style: const TextStyle(
-                                fontWeight: FontWeight.bold,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                             Text(
@@ -752,7 +752,7 @@ class MedicalInfoSheet extends StatelessWidget {
                       ),
                       Text(
                         med.dosage,
-                        style: mono(14, FontWeight.bold, AppColors.primaryRed),
+                        style: mono(14, FontWeight.w600, AppColors.primaryRed),
                       ),
                     ],
                   ),
