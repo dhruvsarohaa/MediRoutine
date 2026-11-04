@@ -23,3 +23,7 @@ MediRoutine/Services/SamplePrescriptions.swift
 # Python caches
 __pycache__/
 *.pyc
+
+# Firebase config with the app's API key: generate locally with `flutterfire configure`, never commit
+flutter_app/lib/firebase_options.dart
+flutter_app/android/app/google-services.json

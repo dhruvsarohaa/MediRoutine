@@ -177,6 +177,7 @@ curl http://127.0.0.1:8000/health
 
 ```bash
 cd flutter_app
+flutterfire configure        # creates firebase_options.dart and google-services.json (git-ignored)
 flutter pub get
 flutter analyze
 flutter test
@@ -242,7 +243,7 @@ Copy `.env.example`; `.env` is git-ignored. Keys are read once at startup, so re
 | Setting | How |
 |---|---|
 | Backend URL | `--dart-define API_BASE_URL=...` at build time; overridden by the family's tunnel address once a phone joins a family |
-| Firebase | `flutter_app/lib/firebase_options.dart` and `android/app/google-services.json`. The API key in them ships inside every APK; it is restricted in Google Cloud to this Android app (package + signing SHA-1) and to the Firebase APIs |
+| Firebase | `flutter_app/lib/firebase_options.dart` and `android/app/google-services.json` are **not in the repository**. Create your own Firebase project and generate both with `dart pub global activate flutterfire_cli` then `flutterfire configure` in `flutter_app/`. Restrict the generated API key in Google Cloud to your Android app (package + signing SHA-1) and the Firebase APIs |
 | Firestore rules | `flutter_app/firestore.rules` (only family members can read or write a family) |
 
 ## API
