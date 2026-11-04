@@ -236,14 +236,14 @@ Copy `.env.example`; `.env` is git-ignored. Keys are read once at startup, so re
 | `LLM_MODEL`, `LLM_SMALL_MODEL`, `EMBEDDING_MODEL` | Optional model overrides |
 | `CORS_ORIGINS`, `CORS_ORIGIN_REGEX` | Allowed origins for the web build |
 | `FIREBASE_AUTH_PROJECT` | When set, only signed-in users of this Firebase project may call the API (set by `backend_tunnel.py`) |
-| `FIREBASE_LAPTOP_API_KEY` | Firebase key used by `tools/backend_tunnel.py` on the laptop. Restrict it to the Firebase APIs (and to the laptop's IP if it is fixed); never ship it. The app's own key is restricted to the Android app |
+| `FIREBASE_LAPTOP_API_KEY` | Optional. A separate classic `AIza…` key for `tools/backend_tunnel.py`; only needed if the app's key is restricted to the Android app. By default the script uses the app's key |
 
 ### App
 
 | Setting | How |
 |---|---|
 | Backend URL | `--dart-define API_BASE_URL=...` at build time; overridden by the family's tunnel address once a phone joins a family |
-| Firebase | `flutter_app/lib/firebase_options.dart` and `android/app/google-services.json` are **not in the repository**. Create your own Firebase project and generate both with `dart pub global activate flutterfire_cli` then `flutterfire configure` in `flutter_app/`. Restrict the generated API key in Google Cloud to your Android app (package + signing SHA-1) and the Firebase APIs |
+| Firebase | `flutter_app/lib/firebase_options.dart` and `android/app/google-services.json` are **not in the repository**. Create your own Firebase project and generate both with `dart pub global activate flutterfire_cli` then `flutterfire configure` in `flutter_app/`. This key ships inside every APK, so it is not secret: in Google Cloud, restrict it to the Firebase APIs (Identity Toolkit, Token Service, Cloud Firestore, Firebase Installations), and rely on `firestore.rules` to protect data |
 | Firestore rules | `flutter_app/firestore.rules` (only family members can read or write a family) |
 
 ## API

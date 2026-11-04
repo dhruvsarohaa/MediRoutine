@@ -14,8 +14,8 @@ What it does:
 
 Run it with the backend's Python (the one that has Backend/requirements.txt installed), e.g.
     %LOCALAPPDATA%\\MediRoutine\\venv\\Scripts\\python.exe tools\\backend_tunnel.py
-Firebase key: set FIREBASE_LAPTOP_API_KEY in Backend/.env to a key restricted to the
-Firebase APIs (the app's own key is restricted to the Android app and is used only as a fallback).
+Firebase key: the app's key from google-services.json (restrict it to the Firebase APIs). If that key is
+restricted to the Android app, set FIREBASE_LAPTOP_API_KEY in Backend/.env to a separate classic AIza... key.
 Stop with Ctrl+C. Nothing secret is printed. The laptop's Firebase sign-in is kept in
 %LOCALAPPDATA%\\MediRoutine\\tunnel.json (outside the repository).
 """
@@ -58,8 +58,7 @@ def env_value(name: str) -> str | None:
 
 
 def firebase_config() -> tuple[str, str]:
-    """(API key, project id). The app's key is restricted to the Android app, so the laptop uses its own
-    key from FIREBASE_LAPTOP_API_KEY when set, and falls back to the app's key otherwise."""
+    """(API key, project id): FIREBASE_LAPTOP_API_KEY when set, otherwise the app's own key."""
     g = json.loads(GOOGLE_SERVICES.read_text(encoding="utf-8"))
     app_key = g["client"][0]["api_key"][0]["current_key"]
     return env_value("FIREBASE_LAPTOP_API_KEY") or app_key, g["project_info"]["project_id"]
