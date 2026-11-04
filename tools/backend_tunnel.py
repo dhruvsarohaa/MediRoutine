@@ -14,6 +14,8 @@ What it does:
 
 Run it with the backend's Python (the one that has Backend/requirements.txt installed), e.g.
     %LOCALAPPDATA%\\MediRoutine\\venv\\Scripts\\python.exe tools\\backend_tunnel.py
+Firebase key: set FIREBASE_LAPTOP_API_KEY in Backend/.env to a key restricted to the
+Firebase APIs (the app's own key is restricted to the Android app and is used only as a fallback).
 Stop with Ctrl+C. Nothing secret is printed. The laptop's Firebase sign-in is kept in
 %LOCALAPPDATA%\\MediRoutine\\tunnel.json (outside the repository).
 """
@@ -41,9 +43,26 @@ STATE = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "MediRoutine" / "tun
 TUNNEL_RE = re.compile(r"https://[a-z0-9-]+\.trycloudflare\.com")
 
 
+def env_value(name: str) -> str | None:
+    """`name` from the environment or Backend/.env (git-ignored), without printing it."""
+    if os.environ.get(name):
+        return os.environ[name].strip()
+    try:
+        for line in (BACKEND / ".env").read_text(encoding="utf-8").splitlines():
+            key, sep, value = line.partition("=")
+            if sep and key.strip() == name:
+                return value.strip().strip("\"'") or None
+    except OSError:
+        pass
+    return None
+
+
 def firebase_config() -> tuple[str, str]:
+    """(API key, project id). The app's key is restricted to the Android app, so the laptop uses its own
+    key from FIREBASE_LAPTOP_API_KEY when set, and falls back to the app's key otherwise."""
     g = json.loads(GOOGLE_SERVICES.read_text(encoding="utf-8"))
-    return g["client"][0]["api_key"][0]["current_key"], g["project_info"]["project_id"]
+    app_key = g["client"][0]["api_key"][0]["current_key"]
+    return env_value("FIREBASE_LAPTOP_API_KEY") or app_key, g["project_info"]["project_id"]
 
 
 def http_json(method: str, url: str, body: dict | None = None, token: str | None = None, form: bool = False) -> dict:

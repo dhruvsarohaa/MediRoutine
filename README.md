@@ -235,13 +235,14 @@ Copy `.env.example`; `.env` is git-ignored. Keys are read once at startup, so re
 | `LLM_MODEL`, `LLM_SMALL_MODEL`, `EMBEDDING_MODEL` | Optional model overrides |
 | `CORS_ORIGINS`, `CORS_ORIGIN_REGEX` | Allowed origins for the web build |
 | `FIREBASE_AUTH_PROJECT` | When set, only signed-in users of this Firebase project may call the API (set by `backend_tunnel.py`) |
+| `FIREBASE_LAPTOP_API_KEY` | Firebase key used by `tools/backend_tunnel.py` on the laptop. Restrict it to the Firebase APIs (and to the laptop's IP if it is fixed); never ship it. The app's own key is restricted to the Android app |
 
 ### App
 
 | Setting | How |
 |---|---|
 | Backend URL | `--dart-define API_BASE_URL=...` at build time; overridden by the family's tunnel address once a phone joins a family |
-| Firebase | `flutter_app/lib/firebase_options.dart` and `android/app/google-services.json` |
+| Firebase | `flutter_app/lib/firebase_options.dart` and `android/app/google-services.json`. The API key in them ships inside every APK; it is restricted in Google Cloud to this Android app (package + signing SHA-1) and to the Firebase APIs |
 | Firestore rules | `flutter_app/firestore.rules` (only family members can read or write a family) |
 
 ## API
