@@ -1,0 +1,668 @@
+--- a/Backend/ai.py
++++ b/Backend/ai.py
+@@ -20,6 +20,7 @@
+ import json
+ import logging
+ import os
++import time
+ from typing import Any, Literal
+ 
+ import httpx
+@@ -49,8 +50,67 @@
+     return _clean_key(os.getenv("GROQ_API_KEY"))
+ 
+ 
++def gemini_keys() -> list[str]:
++    """Every configured Gemini key: GEMINI_API_KEYS (comma separated, one per team member's own
++    project, so each has its own quota) and GEMINI_API_KEY, without duplicates."""
++    keys: list[str] = []
++    for raw in [*os.getenv("GEMINI_API_KEYS", "").split(","), os.getenv("GEMINI_API_KEY") or ""]:
++        key = _clean_key(raw)
++        if key and key not in keys:
++            keys.append(key)
++    return keys
++
++
+ def gemini_key() -> str | None:
+-    return _clean_key(os.getenv("GEMINI_API_KEY"))
++    keys = gemini_keys()
++    return keys[0] if keys else None
++
++
++def mistral_key() -> str | None:
++    return _clean_key(os.getenv("MISTRAL_API_KEY"))
++
++
++# A key whose quota ran out (429) for a model is tried last for a minute, so the next key answers at
++# once instead of every request waiting for the empty one to fail first.
++QUOTA_COOLDOWN_SECONDS = 60.0
++_quota_until: dict[tuple[int, str], float] = {}
++
++
++def _key_id(key: str) -> int:
++    return hash(key)  # never store or log the key itself
++
++
++def gemini_keys_for(model: str) -> list[str]:
++    now = time.monotonic()
++    keys = gemini_keys()
++    fresh = [k for k in keys if _quota_until.get((_key_id(k), model), 0) <= now]
++    return fresh + [k for k in keys if k not in fresh]
++
++
++def mark_quota_exhausted(key: str, model: str) -> None:
++    _quota_until[(_key_id(key), model)] = time.monotonic() + QUOTA_COOLDOWN_SECONDS
++
++
++def _key_problem(error: Exception) -> bool:
++    """Errors that belong to one key (quota, invalid, not allowed): another key may still work."""
++    text = str(error)
++    return "(429)" in text or "(401)" in text or "(403)" in text or ("(400)" in text and "key" in text.lower())
++
++
++async def with_gemini_keys(model: str, call):
++    """Runs `call(key)` with each Gemini key in turn until one is not out of quota or invalid."""
++    last: Exception | None = None
++    for key in gemini_keys_for(model):
++        try:
++            return await call(key)
++        except ProviderError as error:
++            last = error
++            if not _key_problem(error):
++                raise
++            if "(429)" in str(error):
++                mark_quota_exhausted(key, model)
++            log.warning("gemini %s: one key failed (%s), trying the next key", model, str(error)[:80])
++    raise last or ProviderError("Gemini API key is missing.")
+ 
+ 
+ def _clean_key(value: str | None) -> str | None:
+@@ -258,9 +318,13 @@
+         return gemini_key() is not None
+ 
+     async def _generate(self, client: httpx.AsyncClient, payload: dict[str, Any], timeout: float) -> str:
+-        key = gemini_key()
+-        if key is None:
++        if not gemini_keys():
+             raise ProviderError("Gemini API key is missing.")
++        return await with_gemini_keys(self.model, lambda key: self._generate_with(client, payload, timeout, key))
++
++    async def _generate_with(
++        self, client: httpx.AsyncClient, payload: dict[str, Any], timeout: float, key: str
++    ) -> str:
+         # The key goes in a header (not the URL) so it never ends up in logs or error messages.
+         data = await _post(
+             client,
+--- a/Backend/agent.py
++++ b/Backend/agent.py
+@@ -28,6 +28,7 @@
+     gemini_key,
+     groq_key,
+     strip_markdown,
++    with_gemini_keys,
+ )
+ 
+ log = logging.getLogger("mediroutine.agent")
+@@ -136,8 +137,10 @@
+     def extra(self) -> dict[str, Any]:
+         return {}
+ 
+-    async def step(self, client: httpx.AsyncClient, messages: list[dict[str, Any]]) -> dict[str, Any]:
+-        key = self.key()
++    async def step(
++        self, client: httpx.AsyncClient, messages: list[dict[str, Any]], key: str | None = None
++    ) -> dict[str, Any]:
++        key = key or self.key()
+         if key is None:
+             raise ProviderError(f"{self.name} API key is missing.")
+         data = await _post(
+@@ -194,7 +197,7 @@
+         for model in self.models:
+             self.model = model
+             try:
+-                return await super().step(client, messages)
++                return await with_gemini_keys(model, lambda key: super(GeminiAgent, self).step(client, messages, key))
+             except ProviderError as error:
+                 last = error
+                 if not any(f"({code})" in str(error) for code in (429, 404, 503, 500)):
+--- a/Backend/vision.py
++++ b/Backend/vision.py
+@@ -33,7 +33,7 @@
+ from fastapi import APIRouter, HTTPException
+ from pydantic import BaseModel, Field
+ 
+-from ai import ProviderError, _post, gemini_key, groq_key
++from ai import ProviderError, _post, gemini_key, gemini_keys, groq_key, mistral_key, with_gemini_keys
+ 
+ log = logging.getLogger("mediroutine.vision")
+ 
+@@ -47,6 +47,14 @@
+     if m.strip()
+ ]
+ GROQ_VISION_MODEL = os.getenv("VISION_GROQ_MODEL", "qwen/qwen3.8-27b")
++# Third reader, asked only when Gemini and Groq disagree or one of them fails. Verified on the owner's
++# Mistral plan on 2026-11-03: both accept images; mistral-large-4 allows 50 requests/minute and
++# ministral-14b 30 (mistral-medium and mistral-small are 0 on this plan).
++MISTRAL_MODELS = [
++    m.strip()
++    for m in os.getenv("VISION_MISTRAL_MODELS", "mistral-large-4,ministral-14b-latest").split(",")
++    if m.strip()
++]
+ 
+ FORMS = ["tablet", "capsule", "syrup", "injection", "drops", "inhaler", "other"]
+ TIMINGS = ["After food", "Before food", "With food", "Empty stomach", "Before sleep", "Anytime"]
+@@ -115,15 +123,23 @@
+     return f"{SHARED_RULES}\n\n{task} Return JSON with exactly this shape:\n{fields}"
+ 
+ 
+-def reconcile_prompt(mode: str, a: dict[str, Any], b: dict[str, Any]) -> str:
++def reconcile_prompt(
++    mode: str, a: dict[str, Any] | None, b: dict[str, Any] | None, c: dict[str, Any] | None = None
++) -> str:
++    readers = [(n, r) for n, r in (("A (Gemini)", a), ("B (Groq)", b), ("C (Mistral)", c)) if r]
++    count = {2: "Two", 3: "Three"}.get(len(readers), "Independent")
++    majority = (
++        " When two of the three readers agree and the image does not clearly show otherwise, prefer them."
++        if len(readers) == 3
++        else ""
++    )
+     return (
+-        f"{read_prompt(mode)}\n\nTwo independent readers already read this same image. "
++        f"{read_prompt(mode)}\n\n{count} independent readers already read this same image. "
+         "Look at the image again yourself, line by line, and decide for each field which reading is right "
+         "(or give a better one). Where the readers disagree and you cannot be sure from the image, "
+-        "set needs_check to true and mention both readings in check_reason. Do not drop a medicine that either "
+-        "reader found unless you can clearly see it is not on the page.\n\n"
+-        f"READER A (Gemini):\n{json.dumps(a, ensure_ascii=False)}\n\n"
+-        f"READER B (Groq):\n{json.dumps(b, ensure_ascii=False)}"
++        "set needs_check to true and mention the readings in check_reason. Do not drop a medicine that any "
++        f"reader found unless you can clearly see it is not on the page.{majority}\n\n"
++        + "\n\n".join(f"READER {n}:\n{json.dumps(r, ensure_ascii=False)}" for n, r in readers)
+     )
+ 
+ 
+@@ -144,8 +160,10 @@
+     return data
+ 
+ 
+-async def gemini_read(client: httpx.AsyncClient, image: bytes, mime: str, prompt: str, model: str) -> dict[str, Any]:
+-    key = gemini_key()
++async def gemini_read(
++    client: httpx.AsyncClient, image: bytes, mime: str, prompt: str, model: str, key: str | None = None
++) -> dict[str, Any]:
++    key = key or gemini_key()
+     if key is None:
+         raise ProviderError("Gemini API key is missing.")
+     payload = {
+@@ -181,17 +199,20 @@
+ 
+ 
+ async def gemini_read_any(client: httpx.AsyncClient, image: bytes, mime: str, prompt: str) -> dict[str, Any]:
+-    """Try each configured Gemini model (one retry each) until one answers."""
++    """Try each configured Gemini model with every key (a key out of quota hands over to the next one
++    at once); a busy model is retried once, then the next model is used."""
+     last: Exception | None = None
+     for model in GEMINI_MODELS:
+         for attempt in range(2):
+             try:
+-                return await gemini_read(client, image, mime, prompt, model)
++                return await with_gemini_keys(
++                    model, lambda key: gemini_read(client, image, mime, prompt, model, key)
++                )
+             except ProviderError as error:
+                 last = error
+                 log.warning("gemini %s attempt %d failed: %s", model, attempt + 1, error)
+-                if not any(tag in str(error) for tag in _RETRYABLE):
+-                    break  # not a capacity problem (bad key, 404...): go straight to the next model
++                if "(429)" in str(error) or not any(tag in str(error) for tag in _RETRYABLE):
++                    break  # every key is out of quota for this model, or not a capacity problem
+                 await asyncio.sleep(1.5)
+     raise ProviderError(str(last) if last else "No Gemini model is configured.")
+ 
+@@ -237,6 +258,65 @@
+     return _loads(text)
+ 
+ 
++def _mistral_body(model: str, prompt: str, image: bytes, mime: str) -> dict[str, Any]:
++    return {
++        "model": model,
++        "temperature": 0,
++        "max_tokens": 4000,
++        "response_format": {"type": "json_object"},
++        "messages": [
++            {
++                "role": "user",
++                "content": [
++                    {"type": "text", "text": prompt},
++                    {"type": "image_url", "image_url": f"data:{mime};base64,{base64.b64encode(image).decode()}"},
++                ],
++            }
++        ],
++    }
++
++
++async def mistral_read(client: httpx.AsyncClient, image: bytes, mime: str, prompt: str) -> dict[str, Any]:
++    """The third reader (Mistral chat with an image, JSON answer); tries each Mistral model in turn.
++    The free tier allows about one request per second, so a rate limit is waited out once."""
++    key = mistral_key()
++    if key is None:
++        raise ProviderError("Mistral API key is missing.")
++    last: Exception | None = None
++    for model in MISTRAL_MODELS:
++        data = None
++        for attempt in range(2):
++            try:
++                data = await _post(
++                    client,
++                    "Mistral",
++                    "https://api.mistral.ai/v1/chat/completions",
++                    headers={"Authorization": f"Bearer {key}"},
++                    json=_mistral_body(model, prompt, image, mime),
++                    timeout=90,
++                )
++                break
++            except ProviderError as error:
++                last = error
++                log.warning("mistral %s attempt %d failed: %s", model, attempt + 1, error)
++                if attempt == 0 and "(429)" in str(error):
++                    await asyncio.sleep(2)
++                    continue
++                break
++        if data is None:
++            continue
++        try:
++            content = data["choices"][0]["message"]["content"]
++        except (KeyError, IndexError, TypeError):
++            content = ""
++        if isinstance(content, list):  # content chunks
++            content = "".join(str(c.get("text", "")) for c in content if isinstance(c, dict))
++        if str(content).strip():
++            return _loads(str(content))
++        last = ProviderError("Mistral returned an empty response.")
++    raise last or ProviderError("No Mistral model is configured.")
++
++
+ def _groq_body(prompt: str, image: bytes, mime: str) -> dict[str, Any]:
+     return {
+             "model": GROQ_VISION_MODEL,
+@@ -368,26 +448,54 @@
+     return out
+ 
+ 
+-def apply_disagreements(final: dict[str, Any], a: dict[str, Any] | None, b: dict[str, Any] | None) -> None:
+-    """Mark medicines where the two independent readers disagree with each other or with the result."""
+-    if not a or not b:
++def _agrees(reading: dict[str, Any], med: dict[str, Any]) -> tuple[bool, str | None]:
++    """Whether one reader read [med] the same way (name and strength); otherwise what it read."""
++    match = next((x for x in reading["medicines"] if _same_name(x["name"], med["name"], 0.7)), None)
++    if match is None:
++        return False, "did not find this medicine"
++    if not _same_name(match["name"], med["name"], 0.9):
++        return False, f"read the name as '{match['name']}'"
++    if match["dosage"] and med["dosage"] and not _dose_same(match["dosage"], med["dosage"]):
++        return False, f"read the strength as '{match['dosage']}'"
++    return True, None
++
++
++def readings_disagree(a: dict[str, Any], b: dict[str, Any]) -> bool:
++    """True when the two readers found different medicines, names or strengths."""
++    if len(a["medicines"]) != len(b["medicines"]):
++        return True
++    return any(not _agrees(b, m)[0] for m in a["medicines"]) or any(not _agrees(a, m)[0] for m in b["medicines"])
++
++
++def apply_disagreements(
++    final: dict[str, Any],
++    a: dict[str, Any] | None,
++    b: dict[str, Any] | None,
++    c: dict[str, Any] | None = None,
++) -> None:
++    """Mark medicines the independent readers do not agree on. With two readers any disagreement is
++    marked; with three, a medicine that at least two readers read the same way is accepted (the other
++    reading is still noted)."""
++    readers = [(n, r) for n, r in (("Gemini", a), ("Groq", b), ("Mistral", c)) if r]
++    if len(readers) < 2:
+         return
+     for med in final["medicines"]:
+         notes: list[str] = []
+-        for label, reading in (("Gemini", a), ("Groq", b)):
+-            match = next((x for x in reading["medicines"] if _same_name(x["name"], med["name"], 0.7)), None)
+-            if match is None:
+-                notes.append(f"{label} did not find this medicine")
+-                continue
+-            if not _same_name(match["name"], med["name"], 0.9):
+-                notes.append(f"{label} read the name as '{match['name']}'")
+-            if match["dosage"] and med["dosage"] and not _dose_same(match["dosage"], med["dosage"]):
+-                notes.append(f"{label} read the strength as '{match['dosage']}'")
+-        if notes:
++        agree = 0
++        for label, reading in readers:
++            ok, note = _agrees(reading, med)
++            if ok:
++                agree += 1
++            else:
++                notes.append(f"{label} {note}")
++        if not notes:
++            continue
++        settled = len(readers) == 3 and agree >= 2
++        if not settled:
+             med["needs_check"] = True
+-            med["check_reason"] = (med["check_reason"] + " " + "; ".join(notes) + ".").strip()
++        med["check_reason"] = (med["check_reason"] + " " + "; ".join(notes) + ".").strip()
+     finals = final["medicines"]
+-    for label, reading in (("Gemini", a), ("Groq", b)):
++    for label, reading in readers:
+         for x in reading["medicines"]:
+             if not any(_same_name(x["name"], f["name"], 0.7) for f in finals):
+                 final["warnings"].append(f"{label} also read a medicine '{x['name']}' that is not in the final list. Check the picture.")
+@@ -408,30 +516,47 @@
+             errors.append(str(error))
+             log.warning("vision reader %s failed: %s", name, error)
+ 
++    # 1. Two independent readers at the same time (the wait is the slower of the two).
+     await asyncio.gather(
+-        run("gemini", gemini_read_any(client, image, mime, prompt)) if gemini_key() else asyncio.sleep(0),
++        run("gemini", gemini_read_any(client, image, mime, prompt)) if gemini_keys() else asyncio.sleep(0),
+         run("groq", groq_read(client, image, mime, prompt)) if groq_key() else asyncio.sleep(0),
+     )
+     a, b = results.get("gemini"), results.get("groq")
+-    if a is None and b is None:
++    # 2. Mistral only when needed: a reader failed, or the two disagree.
++    if mistral_key() and (a is None or b is None or readings_disagree(a, b)):
++        await run("mistral", mistral_read(client, image, mime, prompt))
++    c = results.get("mistral")
++    readers = [r for r in (a, b, c) if r]
++    if not readers:
+         raise ProviderError(errors[0] if errors else "No AI provider is configured.")
+ 
+     warnings: list[str] = []
+-    if a and b and gemini_key():
+-        try:
+-            final = clean_reading(
+-                await gemini_read_any(client, image, mime, reconcile_prompt(mode, a, b))
+-            )
+-            method = "two readers + reconciliation"
+-        except ProviderError as error:
+-            log.warning("reconcile failed: %s", error)
+-            final, method = a, "gemini only (reconciliation failed)"
+-            warnings.append("The two readers could not be reconciled; showing Gemini's reading.")
++    if a and b and c is None and not readings_disagree(a, b):
++        # They agree: no extra pass needed (Gemini's reading carries the transcript and details).
++        final, method = a, "two readers agree"
++    elif len(readers) >= 2:
++        # 3. One more look at the image with every reading, by Gemini, or Mistral if Gemini is out.
++        final = None
++        for name, reader in (("gemini", gemini_read_any), ("mistral", mistral_read)):
++            if (name == "gemini" and not gemini_keys()) or (name == "mistral" and not mistral_key()):
++                continue
++            try:
++                final = clean_reading(await reader(client, image, mime, reconcile_prompt(mode, a, b, c)))
++                break
++            except ProviderError as error:
++                log.warning("reconcile via %s failed: %s", name, error)
++        n = "three" if len(readers) == 3 else "two"
++        if final is not None:
++            method = f"{n} readers + reconciliation"
++        else:
++            final = readers[0]
++            method = f"{n} readers (reconciliation failed)"
++            warnings.append("The readings could not be reconciled; showing the first reader's reading.")
+     else:
+-        final = a or b
+-        method = "gemini only" if a else "groq only"
++        final = readers[0]
++        method = "gemini only" if a else ("groq only" if b else "mistral only")
+         warnings.append("Only one AI reader was available for this picture, so there was no second opinion.")
+-    apply_disagreements(final, a, b)
++    apply_disagreements(final, a, b, c)
+     final["warnings"] = list(dict.fromkeys(final["warnings"] + warnings))
+     final["method"] = method
+     return final
+@@ -481,7 +606,7 @@
+ 
+ @router.post("/prescription", response_model=PrescriptionResponse)
+ async def prescription(request: PrescriptionRequest) -> PrescriptionResponse:
+-    if not (gemini_key() or groq_key()):
++    if not (gemini_keys() or groq_key() or mistral_key()):
+         raise HTTPException(status_code=503, detail="No AI provider is configured on the server.")
+     try:
+         image = base64.b64decode(request.image_base64, validate=True)
+--- a/Backend/tests/test_vision.py
++++ b/Backend/tests/test_vision.py
+@@ -15,6 +15,7 @@
+ 
+ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+ 
++import ai as vision_ai  # noqa: E402
+ import vision  # noqa: E402
+ 
+ IMG = b"\xff\xd8\xff" + b"0" * 2000  # not a real photo: the providers are mocked
+@@ -24,6 +25,9 @@
+ def env(monkeypatch):
+     monkeypatch.setenv("GEMINI_API_KEY", "FAKE_GEMINI_KEY_FOR_TESTS")
+     monkeypatch.setenv("GROQ_API_KEY", "FAKE_GROQ_KEY_FOR_TESTS")
++    monkeypatch.delenv("GEMINI_API_KEYS", raising=False)
++    monkeypatch.delenv("MISTRAL_API_KEY", raising=False)
++    vision_ai._quota_until.clear()
+     monkeypatch.setattr(vision, "GEMINI_MODELS", ["m1", "m2"])
+ 
+     async def no_sleep(_):
+@@ -157,11 +161,31 @@
+             return await vision.read_image(c, IMG, "image/jpeg", "prescription")
+ 
+     r = run(go())
+-    assert r["method"] == "two readers + reconciliation"
+-    assert calls.count("generativelanguage.googleapis.com") == 2 and calls.count("api.groq.com") == 1
++    # They agree, so there is no extra reconciliation pass (faster).
++    assert r["method"] == "two readers agree"
++    assert calls.count("generativelanguage.googleapis.com") == 1 and calls.count("api.groq.com") == 1
+     assert r["medicines"][0]["slots"] == ["morning", "night"]
+ 
+ 
++def test_disagreement_is_reconciled_with_gemini():
++    calls = []
++
++    def handler(request: httpx.Request) -> httpx.Response:
++        calls.append(request.url.host)
++        if request.url.host == "api.groq.com":
++            return groq_resp(reading(med("Metformin", dosage="850 mg")))
++        return gemini_resp(reading(med("Metformin")))
++
++    async def go():
++        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as c:
++            return await vision.read_image(c, IMG, "image/jpeg", "prescription")
++
++    r = run(go())
++    assert r["method"] == "two readers + reconciliation"
++    assert calls.count("generativelanguage.googleapis.com") == 2
++    assert r["medicines"][0]["needs_check"] is True  # Groq read 850 mg
++
++
+ def test_gemini_model_fallback_on_503():
+     seen = []
+ 
+@@ -234,7 +258,7 @@
+ 
+     def handler(request: httpx.Request) -> httpx.Response:
+         if request.url.host == "api.groq.com":
+-            return groq_resp(reading(med("Metformin")))
++            return groq_resp(reading(med("Metformin", dosage="850 mg")))
+         n["gemini"] += 1
+         if n["gemini"] == 1:
+             return gemini_resp(reading(med("Metformin")))
+--- /dev/null
++++ b/Backend/tests/test_keys_mistral.py
+@@ -0,0 +1,173 @@
++"""Several Gemini keys (rotation on quota) and Mistral as the third prescription reader. No network."""
++
++from __future__ import annotations
++
++import asyncio
++import json
++import os
++import sys
++
++import httpx
++import pytest
++
++sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
++
++import ai  # noqa: E402
++import vision  # noqa: E402
++from test_vision import IMG, gemini_resp, groq_resp, med, reading  # noqa: E402
++
++K1, K2, K3 = "FAKE_KEY_ONE_FOR_TESTS", "FAKE_KEY_TWO_FOR_TESTS", "FAKE_KEY_THREE_FOR_TESTS"
++
++
++@pytest.fixture(autouse=True)
++def env(monkeypatch):
++    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
++    monkeypatch.setenv("GEMINI_API_KEYS", f"{K1}, {K2},{K3},{K1}")
++    monkeypatch.setenv("GROQ_API_KEY", "FAKE_GROQ_KEY_FOR_TESTS")
++    monkeypatch.setenv("MISTRAL_API_KEY", "FAKE_MISTRAL_KEY_FOR_TESTS")
++    monkeypatch.setattr(vision, "GEMINI_MODELS", ["m1"])
++    monkeypatch.setattr(vision, "MISTRAL_MODELS", ["mm"])
++    ai._quota_until.clear()
++
++    async def no_sleep(_):
++        return None
++
++    monkeypatch.setattr(vision.asyncio, "sleep", no_sleep)
++
++
++def run(coro):
++    return asyncio.run(coro)
++
++
++def mistral_resp(d):
++    return httpx.Response(200, json={"choices": [{"message": {"content": json.dumps(d)}}]})
++
++
++def read(handler):
++    async def go():
++        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as c:
++            return await vision.read_image(c, IMG, "image/jpeg", "prescription")
++
++    return run(go())
++
++
++def test_keys_are_collected_without_duplicates(monkeypatch):
++    assert ai.gemini_keys() == [K1, K2, K3]
++    monkeypatch.setenv("GEMINI_API_KEY", "FAKE_SINGLE_KEY_FOR_TESTS")
++    assert ai.gemini_keys() == [K1, K2, K3, "FAKE_SINGLE_KEY_FOR_TESTS"]
++    monkeypatch.setenv("GEMINI_API_KEYS", "YOUR_KEY_HERE, ,")
++    assert ai.gemini_keys() == ["FAKE_SINGLE_KEY_FOR_TESTS"]
++
++
++def test_a_key_out_of_quota_hands_over_and_is_skipped_next_time():
++    used = []
++
++    def handler(request: httpx.Request) -> httpx.Response:
++        if request.url.host == "api.groq.com":
++            return groq_resp(reading(med("Metformin")))
++        key = request.headers["x-goog-api-key"]
++        used.append(key)
++        if key == K1:
++            return httpx.Response(429, json={"error": {"message": "quota exceeded"}})
++        return gemini_resp(reading(med("Metformin")))
++
++    r = read(handler)
++    assert used == [K1, K2]
++    assert r["method"] == "two readers agree"
++    used.clear()
++    read(handler)
++    assert used == [K2]  # the empty key is tried last for a minute
++
++
++def test_an_invalid_key_is_passed_over():
++    used = []
++
++    def handler(request: httpx.Request) -> httpx.Response:
++        if request.url.host == "api.groq.com":
++            return groq_resp(reading(med("A")))
++        key = request.headers["x-goog-api-key"]
++        used.append(key)
++        if key in (K1, K2):
++            return httpx.Response(400, json={"error": {"message": "API key not valid"}})
++        return gemini_resp(reading(med("A")))
++
++    read(handler)
++    assert used == [K1, K2, K3]
++
++
++def test_mistral_is_not_asked_when_the_two_agree():
++    hosts = []
++
++    def handler(request: httpx.Request) -> httpx.Response:
++        hosts.append(request.url.host)
++        if request.url.host == "api.groq.com":
++            return groq_resp(reading(med("Metformin")))
++        return gemini_resp(reading(med("Metformin")))
++
++    read(handler)
++    assert "api.mistral.ai" not in hosts
++
++
++def test_three_readers_majority_settles_a_disagreement():
++    hosts = []
++
++    def handler(request: httpx.Request) -> httpx.Response:
++        hosts.append(request.url.host)
++        if request.url.host == "api.groq.com":
++            return groq_resp(reading(med("Metformin", dosage="850 mg")))
++        if request.url.host == "api.mistral.ai":
++            body = json.loads(request.content)
++            assert body["messages"][0]["content"][1]["image_url"].startswith("data:image/jpeg;base64,")
++            return mistral_resp(reading(med("Metformin")))
++        prompt = json.loads(request.content)["contents"][0]["parts"][0]["text"]
++        if "READER C (Mistral)" in prompt:
++            assert "prefer them" in prompt
++        return gemini_resp(reading(med("Metformin")))
++
++    r = read(handler)
++    assert r["method"] == "three readers + reconciliation"
++    assert hosts.count("api.mistral.ai") == 1
++    m = r["medicines"][0]
++    assert m["needs_check"] is False  # Gemini and Mistral agree on 500 mg
++    assert "Groq read the strength as '850 mg'" in m["check_reason"]
++
++
++def test_mistral_steps_in_when_gemini_is_out_and_reconciles():
++    def handler(request: httpx.Request) -> httpx.Response:
++        if request.url.host == "api.groq.com":
++            return groq_resp(reading(med("Metformin")))
++        if request.url.host == "api.mistral.ai":
++            return mistral_resp(reading(med("Metformin")))
++        return httpx.Response(429, json={"error": {"message": "quota exceeded"}})
++
++    r = read(handler)
++    assert r["method"] == "two readers + reconciliation"
++    assert r["medicines"][0]["name"] == "Metformin"
++
++
++def test_only_mistral_left():
++    def handler(request: httpx.Request) -> httpx.Response:
++        if request.url.host == "api.mistral.ai":
++            return mistral_resp(reading(med("Metformin")))
++        return httpx.Response(500, json={"error": {"message": "down"}})
++
++    r = read(handler)
++    assert r["method"] == "mistral only"
++
++
++def test_chat_uses_the_next_key_on_quota():
++    used = []
++
++    def handler(request: httpx.Request) -> httpx.Response:
++        key = request.headers["x-goog-api-key"]
++        used.append(key)
++        if key == K1:
++            return httpx.Response(429, json={"error": {"message": "quota exceeded"}})
++        return httpx.Response(200, json={"candidates": [{"content": {"parts": [{"text": "hello"}]}}]})
++
++    async def go():
++        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as c:
++            return await ai.GeminiProvider()._generate(c, {"contents": []}, 10)
++
++    assert run(go()) == "hello"
++    assert used == [K1, K2]

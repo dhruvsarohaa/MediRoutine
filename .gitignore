@@ -16,3 +16,10 @@ migration/screenshots/ios-video/*.mp4
 migration/screenshots/ios-video/*.mov
 migration/screenshots/ios-video/*.m4v
 migration/screenshots/ios-video/*.webm
+
+# Contains real patients' prescriptions: kept only on the owner's machine, never published
+MediRoutine/Services/SamplePrescriptions.swift
+
+# Python caches
+__pycache__/
+*.pyc

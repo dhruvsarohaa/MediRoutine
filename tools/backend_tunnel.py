@@ -1,7 +1,8 @@
 """Run the MediRoutine backend on this laptop and make it reachable from the family's phones anywhere.
 
     python tools/backend_tunnel.py --code WZE7M9LP      (first time: the family code from the app)
-    python tools/backend_tunnel.py                      (later runs remember the code)
+    python tools/backend_tunnel.py --code WZE7M9LP,T77K6GN4   (several families, comma separated)
+    python tools/backend_tunnel.py                      (later runs remember the codes)
 
 What it does:
 1. Starts the backend (Backend/server.py) on http://127.0.0.1:8000 with Firebase login checks on.
@@ -160,16 +161,21 @@ def wait_healthy(port: int, seconds: int = 120) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--code", help="family code shown in the app (ABCD-EFGH); remembered for later runs")
+    parser.add_argument(
+        "--code",
+        help="family code(s) shown in the app (ABCD-EFGH, comma separated for several families); remembered for later runs",
+    )
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--no-backend", action="store_true", help="the backend is already running on --port")
     args = parser.parse_args()
 
     state = load_state()
-    code = (args.code or state.get("code") or "").upper().replace("-", "").strip()
-    if len(code) != 8:
+    raw = args.code or ",".join(state.get("codes") or [state.get("code") or ""])
+    codes = [c.upper().replace("-", "").strip() for c in raw.split(",") if c.strip()]
+    if not codes or any(len(c) != 8 for c in codes):
         sys.exit("Give the family code once: --code ABCD-EFGH (Family tab -> Family sync in the app).")
-    state["code"] = code
+    state["codes"] = codes
+    state.pop("code", None)
     save_state(state)
     api_key, project = firebase_config()
 
@@ -234,8 +240,12 @@ def main() -> None:
             time.sleep(2)
 
     token, uid = sign_in(api_key, state)
-    publish(project, code, token, uid, url)
-    print(f"Published to family {code[:4]}-{code[4:]}. Phones switch to it automatically (open the app).")
+    for code in codes:
+        try:
+            publish(project, code, token, uid, url)
+            print(f"Published to family {code[:4]}-{code[4:]}. Phones switch to it automatically (open the app).")
+        except RuntimeError as e:
+            print(f"Could not publish to family {code[:4]}-{code[4:]}: {e}")
     print("Keep this window open. Ctrl+C to stop.")
 
     while True:

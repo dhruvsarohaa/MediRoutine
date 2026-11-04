@@ -1,0 +1,451 @@
+--- a/Backend/vision.py
++++ b/Backend/vision.py
+@@ -27,6 +27,7 @@
+ import logging
+ import os
+ import re
++import time
+ from typing import Any, Literal
+ 
+ import httpx
+@@ -245,7 +246,7 @@
+         except ProviderError as error:
+             # The free tier allows very few output tokens per minute: wait once and retry.
+             wait = re.search(r"try again in ([0-9.]+)s", str(error))
+-            if attempt == 0 and "(429)" in str(error) and wait and float(wait.group(1)) <= 30:
++            if attempt == 0 and "(429)" in str(error) and wait and float(wait.group(1)) <= 5:
+                 await asyncio.sleep(float(wait.group(1)) + 1)
+                 continue
+             raise
+@@ -262,6 +263,8 @@
+     return {
+         "model": model,
+         "temperature": 0,
++        # mistral-large-4 refuses greedy sampling unless top_p is exactly 1 (live error 3054, 2026-11-03).
++        "top_p": 1,
+         "max_tokens": 4000,
+         "response_format": {"type": "json_object"},
+         "messages": [
+@@ -504,61 +507,120 @@
+ # MARK: - Orchestration
+ 
+ 
++def majority_merge(
++    a: dict[str, Any] | None, b: dict[str, Any] | None, c: dict[str, Any] | None
++) -> dict[str, Any] | None:
++    """With three readings: Gemini's (or Mistral's) reading when at least two readers agree on every
++    medicine it lists and no medicine found by the other two is missing from it. None when some
++    medicine has no majority, so an extra look at the image is needed."""
++    readers = [r for r in (a, b, c) if r]
++    if len(readers) < 3:
++        return None
++    base = a or c  # Groq's compact reading has no transcript or details
++    if base is None:
++        return None
++    for med in base["medicines"]:
++        if sum(1 for r in readers if _agrees(r, med)[0]) < 2:
++            return None
++    others = [r for r in readers if r is not base]
++    for x in others[0]["medicines"]:
++        if _agrees(others[1], x)[0] and not _agrees(base, x)[0]:
++            return None  # the other two both found a medicine the base reading lacks
++    return {**base, "medicines": [dict(m) for m in base["medicines"]], "warnings": list(base["warnings"])}
++
++
++# How long one scan may wait (seconds), measured live on 2026-11-03: Gemini answers in about 7-9 s,
++# Groq in 1-2 s (much longer when its per-minute limit is hit), Mistral in 17-29 s.
++PRIMARY_DEADLINE = float(os.getenv("VISION_PRIMARY_DEADLINE", "40"))  # the main (Gemini) reading
++SECOND_OPINION_GRACE = float(os.getenv("VISION_SECOND_OPINION_GRACE", "6"))  # extra wait after it
++ALONE_DEADLINE = float(os.getenv("VISION_ALONE_DEADLINE", "30"))  # Gemini unavailable
++
++
+ async def read_image(client: httpx.AsyncClient, image: bytes, mime: str, mode: str) -> dict[str, Any]:
++    """Gemini, Groq and Mistral read at the same time. Gemini's detailed reading leads; the first other
++    reader that agrees with it is the second opinion, so a slow or rate-limited reader never holds the
++    scan up. When they disagree, the third reading (if it arrives in time) settles it by majority;
++    anything still unsure is marked for the user to check. No extra re-read pass."""
+     prompt = read_prompt(mode)
+     results = {}
+     errors: list[str] = []
++    started = time.monotonic()
+ 
+     async def run(name: str, coro):
++        t0 = time.monotonic()
+         try:
+             results[name] = clean_reading(await coro)
++            log.info("vision reader %s answered in %.1fs", name, time.monotonic() - t0)
+         except ProviderError as error:
+             errors.append(str(error))
+-            log.warning("vision reader %s failed: %s", name, error)
++            log.warning("vision reader %s failed after %.1fs: %s", name, time.monotonic() - t0, error)
+ 
+-    # 1. Two independent readers at the same time (the wait is the slower of the two).
+-    await asyncio.gather(
+-        run("gemini", gemini_read_any(client, image, mime, prompt)) if gemini_keys() else asyncio.sleep(0),
+-        run("groq", groq_read(client, image, mime, prompt)) if groq_key() else asyncio.sleep(0),
+-    )
+-    a, b = results.get("gemini"), results.get("groq")
+-    # 2. Mistral only when needed: a reader failed, or the two disagree.
+-    if mistral_key() and (a is None or b is None or readings_disagree(a, b)):
+-        await run("mistral", mistral_read(client, image, mime, prompt))
+-    c = results.get("mistral")
++    tasks: dict[str, asyncio.Task] = {}
++    if gemini_keys():
++        tasks["gemini"] = asyncio.create_task(run("gemini", gemini_read_any(client, image, mime, prompt)))
++    if groq_key():
++        tasks["groq"] = asyncio.create_task(run("groq", groq_read(client, image, mime, prompt)))
++    if mistral_key():
++        tasks["mistral"] = asyncio.create_task(run("mistral", mistral_read(client, image, mime, prompt)))
++
++    def agreeing_pair() -> tuple[str, str] | None:
++        names = [n for n in ("gemini", "mistral", "groq") if n in results]
++        for i, x in enumerate(names):
++            for y in names[i + 1 :]:
++                if not readings_disagree(results[x], results[y]):
++                    return x, y
++        return None
++
++    try:
++        # 1. Wait for the main reading (others keep running meanwhile).
++        if "gemini" in tasks:
++            await asyncio.wait([tasks["gemini"]], timeout=PRIMARY_DEADLINE)
++        lead_ok = "gemini" in results
++        # 2. Then only a short wait for a second opinion, stopping at the first one that agrees.
++        until = time.monotonic() + (SECOND_OPINION_GRACE if lead_ok else ALONE_DEADLINE)
++        while agreeing_pair() is None:
++            others = [t for n, t in tasks.items() if n != "gemini" and not t.done()]
++            left = until - time.monotonic()
++            if not others or left <= 0:
++                break
++            await asyncio.wait(others, timeout=left, return_when=asyncio.FIRST_COMPLETED)
++    finally:
++        pending = [t for t in tasks.values() if not t.done()]
++        for t in pending:
++            t.cancel()
++        if pending:
++            await asyncio.gather(*pending, return_exceptions=True)
++
++    pair = agreeing_pair()
++    a, b, c = results.get("gemini"), results.get("groq"), results.get("mistral")
+     readers = [r for r in (a, b, c) if r]
+     if not readers:
+-        raise ProviderError(errors[0] if errors else "No AI provider is configured.")
++        raise ProviderError(errors[0] if errors else "No AI reader answered in time. Please try again.")
+ 
+     warnings: list[str] = []
+-    if a and b and c is None and not readings_disagree(a, b):
+-        # They agree: no extra pass needed (Gemini's reading carries the transcript and details).
+-        final, method = a, "two readers agree"
+-    elif len(readers) >= 2:
+-        # 3. One more look at the image with every reading, by Gemini, or Mistral if Gemini is out.
+-        final = None
+-        for name, reader in (("gemini", gemini_read_any), ("mistral", mistral_read)):
+-            if (name == "gemini" and not gemini_keys()) or (name == "mistral" and not mistral_key()):
+-                continue
+-            try:
+-                final = clean_reading(await reader(client, image, mime, reconcile_prompt(mode, a, b, c)))
+-                break
+-            except ProviderError as error:
+-                log.warning("reconcile via %s failed: %s", name, error)
+-        n = "three" if len(readers) == 3 else "two"
+-        if final is not None:
+-            method = f"{n} readers + reconciliation"
+-        else:
+-            final = readers[0]
+-            method = f"{n} readers (reconciliation failed)"
+-            warnings.append("The readings could not be reconciled; showing the first reader's reading.")
+-    else:
++    final = None
++    if pair is not None and "gemini" in pair:
++        # The usual case: Gemini's detailed reading, confirmed by a second reader.
++        final, method = a, f"two readers agree ({' + '.join(pair)})"
++    elif len(readers) == 3:
++        final = majority_merge(a, b, c)
++        method = "three readers, majority"
++    elif pair is not None:
++        # Gemini unavailable: the two other readers agree.
++        final = c or b
++        method = f"two readers agree ({' + '.join(pair)})"
++    if final is None and len(readers) >= 2:
++        final = a or c or b
++        method = f"{len(readers)} readers disagree (marked for checking)"
++        warnings.append("The AI readers did not agree on everything. Check the marked medicines against the paper.")
++    if final is None:
+         final = readers[0]
+         method = "gemini only" if a else ("groq only" if b else "mistral only")
+-        warnings.append("Only one AI reader was available for this picture, so there was no second opinion.")
++        warnings.append("Only one AI reader answered in time, so there was no second opinion. Check the medicines.")
+     apply_disagreements(final, a, b, c)
+     final["warnings"] = list(dict.fromkeys(final["warnings"] + warnings))
+     final["method"] = method
++    log.info("prescription read in %.1fs (%s)", time.monotonic() - started, method)
+     return final
+ 
+ 
+--- a/Backend/tests/test_vision.py
++++ b/Backend/tests/test_vision.py
+@@ -162,12 +162,12 @@
+ 
+     r = run(go())
+     # They agree, so there is no extra reconciliation pass (faster).
+-    assert r["method"] == "two readers agree"
++    assert r["method"].startswith("two readers agree")
+     assert calls.count("generativelanguage.googleapis.com") == 1 and calls.count("api.groq.com") == 1
+     assert r["medicines"][0]["slots"] == ["morning", "night"]
+ 
+ 
+-def test_disagreement_is_reconciled_with_gemini():
++def test_disagreement_is_marked_without_an_extra_call():
+     calls = []
+ 
+     def handler(request: httpx.Request) -> httpx.Response:
+@@ -181,8 +181,8 @@
+             return await vision.read_image(c, IMG, "image/jpeg", "prescription")
+ 
+     r = run(go())
+-    assert r["method"] == "two readers + reconciliation"
+-    assert calls.count("generativelanguage.googleapis.com") == 2
++    assert r["method"] == "2 readers disagree (marked for checking)"
++    assert calls.count("generativelanguage.googleapis.com") == 1  # fast: no second Gemini pass
+     assert r["medicines"][0]["needs_check"] is True  # Groq read 850 mg
+ 
+ 
+@@ -253,26 +253,6 @@
+         run(go())
+ 
+ 
+-def test_reconciliation_failure_falls_back_to_gemini_reading():
+-    n = {"gemini": 0}
+-
+-    def handler(request: httpx.Request) -> httpx.Response:
+-        if request.url.host == "api.groq.com":
+-            return groq_resp(reading(med("Metformin", dosage="850 mg")))
+-        n["gemini"] += 1
+-        if n["gemini"] == 1:
+-            return gemini_resp(reading(med("Metformin")))
+-        return httpx.Response(400, json={"error": {"message": "bad"}})
+-
+-    async def go():
+-        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as c:
+-            return await vision.read_image(c, IMG, "image/jpeg", "prescription")
+-
+-    r = run(go())
+-    assert "reconciliation failed" in r["method"]
+-    assert any("could not be reconciled" in w for w in r["warnings"])
+-
+-
+ def test_invalid_json_from_a_reader_is_an_error_not_a_crash():
+     with pytest.raises(vision.ProviderError):
+         vision._loads("no json here")
+--- a/Backend/tests/test_keys_mistral.py
++++ b/Backend/tests/test_keys_mistral.py
+@@ -6,6 +6,7 @@
+ import json
+ import os
+ import sys
++import time
+ 
+ import httpx
+ import pytest
+@@ -59,99 +60,151 @@
+     assert ai.gemini_keys() == ["FAKE_SINGLE_KEY_FOR_TESTS"]
+ 
+ 
++def route(gemini=None, groq=None, mistral=None):
++    """Mock handler: each host answers with its reading, or an error response."""
++    def handler(request: httpx.Request) -> httpx.Response:
++        host = request.url.host
++        if host == "api.groq.com":
++            return groq_resp(groq) if isinstance(groq, dict) else (groq or httpx.Response(500, json={"error": {"message": "down"}}))
++        if host == "api.mistral.ai":
++            return mistral_resp(mistral) if isinstance(mistral, dict) else (mistral or httpx.Response(500, json={"error": {"message": "down"}}))
++        g = gemini(request) if callable(gemini) else gemini
++        return gemini_resp(g) if isinstance(g, dict) else (g or httpx.Response(500, json={"error": {"message": "down"}}))
++    return handler
++
++
+ def test_a_key_out_of_quota_hands_over_and_is_skipped_next_time():
+     used = []
+ 
+-    def handler(request: httpx.Request) -> httpx.Response:
+-        if request.url.host == "api.groq.com":
+-            return groq_resp(reading(med("Metformin")))
++    def gem(request):
+         key = request.headers["x-goog-api-key"]
+         used.append(key)
+         if key == K1:
+             return httpx.Response(429, json={"error": {"message": "quota exceeded"}})
+-        return gemini_resp(reading(med("Metformin")))
++        return reading(med("Metformin"))
+ 
+-    r = read(handler)
++    h = route(gem, reading(med("Metformin")), reading(med("Metformin")))
++    r = read(h)
+     assert used == [K1, K2]
+-    assert r["method"] == "two readers agree"
++    assert r["method"].startswith("two readers agree")
+     used.clear()
+-    read(handler)
++    read(h)
+     assert used == [K2]  # the empty key is tried last for a minute
+ 
+ 
+ def test_an_invalid_key_is_passed_over():
+     used = []
+ 
+-    def handler(request: httpx.Request) -> httpx.Response:
+-        if request.url.host == "api.groq.com":
+-            return groq_resp(reading(med("A")))
++    def gem(request):
+         key = request.headers["x-goog-api-key"]
+         used.append(key)
+         if key in (K1, K2):
+             return httpx.Response(400, json={"error": {"message": "API key not valid"}})
+-        return gemini_resp(reading(med("A")))
++        return reading(med("A"))
+ 
+-    read(handler)
++    read(route(gem, reading(med("A")), reading(med("A"))))
+     assert used == [K1, K2, K3]
+ 
+ 
+-def test_mistral_is_not_asked_when_the_two_agree():
++def test_all_three_read_at_once_and_agreement_needs_no_extra_call():
+     hosts = []
++    inner = route(reading(med("Metformin")), reading(med("Metformin")), reading(med("Metformin")))
+ 
+-    def handler(request: httpx.Request) -> httpx.Response:
++    def h(request):
+         hosts.append(request.url.host)
+-        if request.url.host == "api.groq.com":
+-            return groq_resp(reading(med("Metformin")))
+-        return gemini_resp(reading(med("Metformin")))
++        return inner(request)
+ 
+-    read(handler)
+-    assert "api.mistral.ai" not in hosts
++    r = read(h)
++    assert hosts.count("generativelanguage.googleapis.com") == 1  # no extra pass
++    assert r["method"].startswith("two readers agree")
+ 
+ 
+-def test_three_readers_majority_settles_a_disagreement():
++def test_two_of_three_settle_a_disagreement_without_an_extra_call():
+     hosts = []
+ 
+-    def handler(request: httpx.Request) -> httpx.Response:
+-        hosts.append(request.url.host)
+-        if request.url.host == "api.groq.com":
+-            return groq_resp(reading(med("Metformin", dosage="850 mg")))
+-        if request.url.host == "api.mistral.ai":
+-            body = json.loads(request.content)
+-            assert body["messages"][0]["content"][1]["image_url"].startswith("data:image/jpeg;base64,")
+-            return mistral_resp(reading(med("Metformin")))
+-        prompt = json.loads(request.content)["contents"][0]["parts"][0]["text"]
+-        if "READER C (Mistral)" in prompt:
+-            assert "prefer them" in prompt
+-        return gemini_resp(reading(med("Metformin")))
+-
+-    r = read(handler)
+-    assert r["method"] == "three readers + reconciliation"
+-    assert hosts.count("api.mistral.ai") == 1
++    def gem(request):
++        hosts.append("gemini")
++        return reading(med("Metformin"))
++
++    r = read(route(gem, reading(med("Metformin", dosage="850 mg")), reading(med("Metformin"))))
++    assert hosts == ["gemini"]  # no reconciliation pass
++    assert r["method"] == "two readers agree (gemini + mistral)"
+     m = r["medicines"][0]
+     assert m["needs_check"] is False  # Gemini and Mistral agree on 500 mg
+     assert "Groq read the strength as '850 mg'" in m["check_reason"]
+ 
+ 
+-def test_mistral_steps_in_when_gemini_is_out_and_reconciles():
+-    def handler(request: httpx.Request) -> httpx.Response:
+-        if request.url.host == "api.groq.com":
+-            return groq_resp(reading(med("Metformin")))
++def test_no_majority_is_marked_for_checking_without_an_extra_call():
++    calls = []
++
++    def gem(request):
++        calls.append(1)
++        return reading(med("Metformin"))
++
++    r = read(route(gem, reading(med("Metformin", dosage="850 mg")), reading(med("Metformin", dosage="1000 mg"))))
++    assert len(calls) == 1
++    assert r["method"] == "3 readers disagree (marked for checking)"
++    assert r["medicines"][0]["needs_check"] is True
++    assert any("did not agree" in w for w in r["warnings"])
++
++
++def test_a_medicine_only_the_other_two_found_is_reported():
++    r = read(route(reading(med("Metformin")), reading(med("Metformin"), med("Aspirin", dosage="75 mg")), reading(med("Metformin"), med("Aspirin", dosage="75 mg"))))
++    assert r["method"] == "3 readers disagree (marked for checking)"
++    assert any("Aspirin" in w for w in r["warnings"])
++
++
++def _slow_mistral(gemini, groq):
++    """Mistral never answers: proves the scan does not wait for it beyond its deadline."""
++    forever = asyncio.Event()
++
++    async def h(request):
+         if request.url.host == "api.mistral.ai":
+-            return mistral_resp(reading(med("Metformin")))
+-        return httpx.Response(429, json={"error": {"message": "quota exceeded"}})
++            await forever.wait()
++        return route(gemini, groq)(request)
+ 
+-    r = read(handler)
+-    assert r["method"] == "two readers + reconciliation"
+-    assert r["medicines"][0]["name"] == "Metformin"
++    return h
+ 
+ 
+-def test_only_mistral_left():
+-    def handler(request: httpx.Request) -> httpx.Response:
++def test_a_slow_mistral_never_delays_an_agreeing_scan(monkeypatch):
++    monkeypatch.setattr(vision, "SECOND_OPINION_GRACE", 30.0)
++    t = time.monotonic()
++    r = read(_slow_mistral(reading(med("Metformin")), reading(med("Metformin"))))
++    assert r["method"].startswith("two readers agree")
++    assert time.monotonic() - t < 2
++
++
++def test_the_tie_break_wait_is_capped(monkeypatch):
++    monkeypatch.setattr(vision, "SECOND_OPINION_GRACE", 0.3)
++    t = time.monotonic()
++    r = read(_slow_mistral(reading(med("Metformin")), reading(med("Metformin", dosage="850 mg"))))
++    assert time.monotonic() - t < 2
++    assert r["method"] == "2 readers disagree (marked for checking)"
++    assert r["medicines"][0]["needs_check"] is True
++
++
++def test_mistral_payload_has_image_and_greedy_settings():
++    seen = {}
++
++    def h(request):
+         if request.url.host == "api.mistral.ai":
+-            return mistral_resp(reading(med("Metformin")))
+-        return httpx.Response(500, json={"error": {"message": "down"}})
++            seen.update(json.loads(request.content))
++            return mistral_resp(reading(med("A")))
++        return route(reading(med("A")), reading(med("A")))(request)
++
++    read(h)
++    assert seen["top_p"] == 1 and seen["temperature"] == 0
++    assert seen["messages"][0]["content"][1]["image_url"].startswith("data:image/jpeg;base64,")
+ 
+-    r = read(handler)
++
++def test_gemini_out_leaves_two_readers_that_agree():
++    r = read(route(httpx.Response(429, json={"error": {"message": "quota exceeded"}}), reading(med("Metformin")), reading(med("Metformin"))))
++    assert r["method"].startswith("two readers agree")
++    assert r["medicines"][0]["name"] == "Metformin"
++
++
++def test_only_mistral_left():
++    r = read(route(None, None, reading(med("Metformin"))))
+     assert r["method"] == "mistral only"
+ 
+ 

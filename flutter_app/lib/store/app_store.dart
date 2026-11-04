@@ -488,9 +488,9 @@ class AppStore extends ChangeNotifier {
     addFamilyMember(
       name: userName.trim(),
       relation: 'Family',
-      age: 0,
-      condition: 'General',
-      phone: '',
+      age: userAge ?? 0,
+      condition: userConditions.isEmpty ? 'General' : userConditions.join(', '),
+      phone: userPhone,
     );
   }
 
