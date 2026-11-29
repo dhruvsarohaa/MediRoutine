@@ -1,3 +1,13 @@
+import java.io.FileInputStream
+import java.util.Properties
+
+// The release signing key lives in android/key.properties and android/mediroutine-release.jks (both
+// git-ignored, back them up: without them a new release cannot update an installed one).
+val keystoreProperties = Properties().apply {
+    val file = rootProject.file("key.properties")
+    if (file.exists()) load(FileInputStream(file))
+}
+
 plugins {
     id("com.android.application")
     // START: FlutterFire Configuration
@@ -33,11 +43,20 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        create("release") {
+            keyAlias = keystoreProperties["keyAlias"] as String?
+            keyPassword = keystoreProperties["keyPassword"] as String?
+            storeFile = (keystoreProperties["storeFile"] as String?)?.let { file(it) }
+            storePassword = keystoreProperties["storePassword"] as String?
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // The release key when android/key.properties exists, else the debug key (`flutter run --release`).
+            signingConfig = if (keystoreProperties.isEmpty) signingConfigs.getByName("debug")
+                else signingConfigs.getByName("release")
         }
     }
 }

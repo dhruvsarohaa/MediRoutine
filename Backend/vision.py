@@ -6,7 +6,7 @@ then reconciles them. API keys stay on the server.
 
   POST /ai/prescription -> structured prescription (see ReadResponse)
 
-Pipeline
+Pipeline (with the Codex CLI enabled, Codex reads the photo alone and the steps below are its fallback)
   1. Reader A: Gemini (image -> JSON).
   2. Reader B: Groq vision model (image -> JSON), independent of A.
   3. If both worked: Gemini sees the image plus both readings and produces the reconciled result.
@@ -23,6 +23,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import difflib
+import io
 import json
 import logging
 import os
@@ -34,6 +35,8 @@ import httpx
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
+from agent import codex_read_image, codex_vision_enabled
+from claude_cli import claude_read_image, claude_vision_enabled, setup_scans
 from ai import ProviderError, _post, gemini_key, gemini_keys, groq_key, mistral_key, with_gemini_keys
 
 log = logging.getLogger("mediroutine.vision")
@@ -544,11 +547,255 @@ SECOND_OPINION_GRACE = float(os.getenv("VISION_SECOND_OPINION_GRACE", "3"))  # e
 ALONE_DEADLINE = float(os.getenv("VISION_ALONE_DEADLINE", "30"))  # Gemini unavailable
 
 
+# The Codex CLI on the server machine (the owner's ChatGPT login, newer vision models) reads alone when it
+# is enabled: it handles difficult handwriting better than the keyed readers, which often disagreed on it.
+CODEX_VISION_TIMEOUT = float(os.getenv("CODEX_VISION_TIMEOUT", "70"))  # + the keyed fallback stays under the app's 150 s
+
+
+async def codex_read(image: bytes, mime: str, mode: str) -> dict[str, Any]:
+    started = time.monotonic()
+    final = clean_reading(_loads(await asyncio.to_thread(codex_read_image, image, mime, read_prompt(mode), CODEX_VISION_TIMEOUT)))
+    final["method"] = "codex"
+    log.info("prescription read in %.1fs (codex)", time.monotonic() - started)
+    return final
+
+
+# The Claude CLI reads with two processes at once (the medicines, and the transcript) in a compact line
+# format: the reply length is what takes the time (2026-11-04, warm Sonnet: 8.6 s as JSON with the
+# transcript, 5.7 s as lines without it), and the transcript then costs no extra wait.
+CLAUDE_READ_RULES = """You read photos of Indian medical prescriptions and medicine packs, including difficult doctor handwriting.
+Read like an experienced Indian pharmacist: first make out the letters, then name the medicine sold in India that
+they spell, using the rest of the prescription (the form, a dose in ml, the other medicines, the complaint) to decide.
+For example 'Augmentn 625' is Augmentin 625, 'Azithrl' is Azithral, 'Pan 4o' is Pan 40. Write the brand as it is
+sold, and what the handwriting literally shows in the "as written" field.
+Never add what is not written: the strength field holds the strength or dose written (650 mg, 3 ml, 1 tab), else
+the brand's strength only if it has just one. A dose in ml is a syrup, often for a child: never assume an adult
+tablet strength.
+Several medicines can share one line (for example 'Dolo / Meftal-Spas SOS'): give each its own MED line.
+Confidence is your honest chance that you named the right medicine and read what is written for it correctly: 0.9
+or more when the letters and the rest of the prescription point to one real brand, lower when two brands could
+fit or a written number is unclear. Something the doctor did not write does not lower it: leave that field empty.
+When below 0.9, give the reason (at most 10 words) in the last field and name the other brand
+that could fit; leave it empty otherwise. Completely unreadable: [illegible]. Abbreviations: Tab=tablet, Cap=capsule, Syp=syrup, Inj=injection, gtt=drops;
+OD, BD, TDS, QID, HS, SOS and 1-0-1 are frequencies; pc=After food, ac=Before food, HS=Before sleep.
+Output only the requested lines, no markdown, no other text."""
+
+CLAUDE_TEXT_RULES = """You transcribe photos of medical prescriptions and medicine packs. Copy every line of text exactly as
+written, top to bottom, one per line, including printed headers. Write [illegible] for an unreadable word.
+Output only the lines, no markdown, no other text."""
+
+_CLAUDE_MED_LINE = """MED: medicine | as written | strength | form | timing | frequency as written | duration | notes | confidence 0-1 | reason to check
+(one MED line per medicine; notes at most 6 words, only what the doctor wrote for it; form: tablet/capsule/syrup/injection/drops/inhaler/other; timing: After food/Before food/
+With food/Empty stomach/Before sleep/Anytime)"""
+
+
+def claude_read_task(mode: str) -> str:
+    if mode == "medicine_box":
+        return f"""Read this medicine box / strip / bottle label. Reply with exactly these lines:
+RX: yes or no (no if this is not a medicine pack)
+LEGIBILITY: clear or partly_unclear or poor
+{_CLAUDE_MED_LINE}
+Put manufacturer, batch, expiry date and MRP in notes; timing Anytime; leave frequency and duration empty."""
+    return f"""Read this doctor's prescription. Reply with exactly these lines (leave a field empty if it is absent):
+RX: yes or no (no if the picture is not a prescription)
+LEGIBILITY: clear or partly_unclear or poor
+DOCTOR: name | clinic | date
+PATIENT: name | diagnosis or complaint | vitals
+ADVICE: advice as written
+{_CLAUDE_MED_LINE}"""
+
+
+CLAUDE_TEXT_TASK = "Write every line of text in this photo."
+CLAUDE_VISION_TIMEOUT = float(os.getenv("CLAUDE_VISION_TIMEOUT", "45"))
+setup_scans(CLAUDE_READ_RULES, CLAUDE_TEXT_RULES)
+
+
+def _letters(text: str) -> str:
+    return "".join(c for c in text.lower() if c.isalnum())
+
+
+def parse_claude_reading(text: str, transcript: str) -> dict[str, Any]:
+    """The compact lines as the same dict the other readers return (before clean_reading)."""
+    out: dict[str, Any] = {"medicines": [], "warnings": [], "transcript": transcript.strip()}
+    seen_any = False
+    for raw in text.splitlines():
+        line = raw.strip().lstrip("-* ").strip()
+        tag, _, rest = line.partition(":")
+        tag = tag.strip().upper()
+        fields = [f.strip() for f in rest.split("|")]
+        if tag == "RX":
+            out["is_prescription"] = not rest.strip().lower().startswith("no")
+        elif tag == "LEGIBILITY":
+            out["legibility"] = rest.strip().lower()
+        elif tag == "DOCTOR":
+            out["doctor_name"], out["clinic"], out["date"] = (fields + ["", "", ""])[:3]
+        elif tag == "PATIENT":
+            out["patient_name"], out["diagnosis"], out["vitals"] = (fields + ["", "", ""])[:3]
+        elif tag == "ADVICE":
+            out["advice"] = rest.strip()
+        elif tag == "MED":
+            name, written, dosage, form, timing, freq, duration, notes, confidence, reason = (fields + [""] * 10)[:10]
+            if written and _letters(written) != _letters(name):  # the brand differs from the letters: show both
+                notes = f"Written: {written}" + (f"; {notes}" if notes else "")
+            try:
+                sure = float(confidence)
+            except ValueError:
+                sure = 0.5
+            out["medicines"].append({
+                "name": name, "dosage": dosage, "form": form.lower(), "timing": timing, "frequency_text": freq,
+                "slots": [], "as_needed": False, "duration": duration, "notes": notes, "confidence": sure,
+                "needs_check": bool(reason), "check_reason": reason,
+            })  # fmt: skip
+        else:
+            continue
+        seen_any = True
+    if not seen_any:
+        raise ProviderError("The Claude reader returned no readable lines.")
+    return out
+
+
+def _closest(meds: list[dict[str, Any]], name: str) -> tuple[dict[str, Any] | None, float]:
+    """The medicine whose name is most like [name], and how alike they are (0-1)."""
+    key = _name_key(name) or _norm(name)
+    scored = [(m, difflib.SequenceMatcher(None, key, _name_key(m["name"]) or _norm(m["name"])).ratio()) for m in meds]
+    return max(scored, key=lambda x: x[1], default=(None, 0.0))
+
+
+def apply_second_reading(final: dict[str, Any], second: dict[str, Any]) -> None:
+    """The second reader read the photo on its own. Where it read the same medicine and dose, half of the
+    remaining doubt goes (two different models rarely make the same misreading); where it read something
+    else, that is noted and the medicine stays to be checked. A medicine only it found becomes a warning."""
+    paired: list[int] = []
+    for med in final["medicines"]:
+        other, alike = _closest([m for m in second["medicines"] if id(m) not in paired], med["name"])
+        if other is not None and alike >= 0.6:
+            paired.append(id(other))
+        if other is not None and alike >= 0.9 and (not other["dosage"] or not med["dosage"] or _dose_same(other["dosage"], med["dosage"])):
+            sure = max(med["confidence"], other["confidence"])
+            med["confidence"] = round(sure + (1 - sure) / 2, 2)
+            med["needs_check"] = med["confidence"] < 0.9
+            continue
+        med["needs_check"] = True
+        if other is None or alike < 0.6:
+            note = "did not find this medicine"
+        elif alike < 0.9:
+            note = f"read the name as '{other['name']}'"
+        else:
+            note = f"read the strength as '{other['dosage']}'"
+        med["check_reason"] = f"{med['check_reason']} Second reader {note}.".strip()
+    for other in second["medicines"]:
+        if id(other) not in paired:
+            final["warnings"].append(f"The second reader also read a medicine '{other['name']}'. Check that none is missing.")
+
+
+def _ink_blobs(ink: list[list[bool]], w: int, h: int) -> list[tuple[int, list[int], bool]]:
+    """Groups of touching ink pixels: (pixel count, [left, top, right, bottom], touches the photo's edge)."""
+    seen = [[False] * w for _ in range(h)]
+    out = []
+    for sy in range(h):
+        for sx in range(w):
+            if not ink[sy][sx] or seen[sy][sx]:
+                continue
+            stack, count, edge, box = [(sx, sy)], 0, False, [sx, sy, sx, sy]
+            seen[sy][sx] = True
+            while stack:
+                x, y = stack.pop()
+                count += 1
+                box = [min(box[0], x), min(box[1], y), max(box[2], x), max(box[3], y)]
+                edge = edge or x in (0, w - 1) or y in (0, h - 1)
+                for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                    if 0 <= nx < w and 0 <= ny < h and ink[ny][nx] and not seen[ny][nx]:
+                        seen[ny][nx] = True
+                        stack.append((nx, ny))
+            out.append((count, box, edge))
+    return out
+
+
+def _box_gap(a: list[int], b: list[int]) -> int:
+    return max(max(0, max(a[0], b[0]) - min(a[2], b[2])), max(0, max(a[1], b[1]) - min(a[3], b[3])))
+
+
+def crop_to_writing(image: bytes, long_side: int = 1400) -> bytes | None:
+    """The part of the photo with the writing, enlarged, as JPEG; None when cropping would not help.
+    On a hard handwritten prescription (2026-11-04) the letters came out twice as big, Sonnet then read a
+    name it had misread, and Opus answered 1-2 s sooner (the empty paper is not sent)."""
+    from PIL import Image, ImageChops, ImageFilter, ImageOps
+
+    try:
+        photo = ImageOps.exif_transpose(Image.open(io.BytesIO(image))).convert("RGB")
+    except Exception:  # not a picture PIL can open: send it as it is
+        return None
+    gray = ImageOps.grayscale(photo)
+    step = max(1, max(gray.size) // 320)  # found on a ~320 px copy
+    small = gray.resize((max(1, gray.width // step), max(1, gray.height // step)))
+    # Ink is darker than the paper around it; thickened so a word's strokes join up.
+    dark = ImageChops.subtract(small.filter(ImageFilter.GaussianBlur(12)), small).filter(ImageFilter.MaxFilter(5))
+    w, h = small.size
+    pixels = dark.load()
+    ink = [[pixels[x, y] > 22 for x in range(w)] for y in range(h)]
+    # Blobs touching the photo's edge (keyboard, table, a hand's shadow) are not writing. Blobs lying close
+    # together form groups; groups much smaller than the biggest (specks, a shadow piece) are dropped.
+    blobs = [(n, box) for n, box, edge in _ink_blobs(ink, w, h) if not edge and n >= 3]
+    near = max(4, max(w, h) // 10)
+    groups: list[list[tuple[int, list[int]]]] = []
+    for blob in sorted(blobs, key=lambda b: (b[1][1], b[1][0])):
+        joined = [g for g in groups if any(_box_gap(blob[1], other[1]) <= near for other in g)]
+        groups = [g for g in groups if all(g is not j for j in joined)] + [[blob] + [b for g in joined for b in g]]
+    if not groups:
+        return None
+    biggest = max(sum(n for n, _ in g) for g in groups)
+    kept = [box for g in groups if sum(n for n, _ in g) >= 0.15 * biggest for _, box in g]
+    pad = max(2, max(w, h) // 30)
+    left, top = max(0, min(b[0] for b in kept) - pad) * step, max(0, min(b[1] for b in kept) - pad) * step
+    right = min(w, max(b[2] for b in kept) + pad + 1) * step
+    bottom = min(h, max(b[3] for b in kept) + pad + 1) * step
+    if (right - left) * (bottom - top) > 0.8 * photo.width * photo.height:
+        return None
+    part = photo.crop((left, top, right, bottom))
+    scale = min(2.5, long_side / max(part.size))
+    if scale > 1:
+        part = part.resize((round(part.width * scale), round(part.height * scale)), Image.Resampling.LANCZOS)
+    out = io.BytesIO()
+    ImageOps.autocontrast(part, cutoff=1).save(out, "JPEG", quality=90)
+    return out.getvalue()
+
+
+async def claude_read(image: bytes, mime: str, mode: str) -> dict[str, Any]:
+    started = time.monotonic()
+    crop = await asyncio.to_thread(crop_to_writing, image) if mode == "prescription" else None
+    read, second, transcript = await asyncio.to_thread(
+        claude_read_image, crop or image, "image/jpeg" if crop else mime, claude_read_task(mode), CLAUDE_TEXT_TASK,
+        CLAUDE_VISION_TIMEOUT, (image, mime) if crop else None,
+    )  # fmt: skip
+    final = clean_reading(parse_claude_reading(read, transcript))
+    if second:
+        try:
+            apply_second_reading(final, clean_reading(parse_claude_reading(second, "")))
+        except ProviderError as error:
+            log.warning("Claude second reading unusable (the first reading is used alone): %s", error)
+    final["method"] = "claude"
+    log.info("prescription read in %.1fs (claude%s)", time.monotonic() - started, ", cropped" if crop else "")
+    return final
+
+
 async def read_image(client: httpx.AsyncClient, image: bytes, mime: str, mode: str) -> dict[str, Any]:
-    """Gemini, Groq and Mistral read at the same time. Gemini's detailed reading leads; the first other
+    """The Claude CLI alone when enabled (see claude_read), else Codex alone (codex_read); if the CLI
+    readers fail, the keyed readers below.
+
+    Gemini, Groq and Mistral read at the same time. Gemini's detailed reading leads; the first other
     reader that agrees with it is the second opinion, so a slow or rate-limited reader never holds the
     scan up. When they disagree, the third reading (if it arrives in time) settles it by majority;
     anything still unsure is marked for the user to check. No extra re-read pass."""
+    if claude_vision_enabled():
+        try:
+            return await claude_read(image, mime, mode)
+        except ProviderError as error:
+            log.warning("Claude reader failed, trying the next reader: %s", error)
+    if codex_vision_enabled():
+        try:
+            return await codex_read(image, mime, mode)
+        except ProviderError as error:
+            log.warning("Codex reader failed, using the keyed readers: %s", error)
     prompt = read_prompt(mode)
     results = {}
     errors: list[str] = []
@@ -676,7 +923,7 @@ class PrescriptionResponse(BaseModel):
 
 @router.post("/prescription", response_model=PrescriptionResponse)
 async def prescription(request: PrescriptionRequest) -> PrescriptionResponse:
-    if not (gemini_keys() or groq_key() or mistral_key()):
+    if not (claude_vision_enabled() or codex_vision_enabled() or gemini_keys() or groq_key() or mistral_key()):
         raise HTTPException(status_code=503, detail="No AI provider is configured on the server.")
     try:
         image = base64.b64decode(request.image_base64, validate=True)

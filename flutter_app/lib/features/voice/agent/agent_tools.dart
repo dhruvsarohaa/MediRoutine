@@ -182,6 +182,13 @@ class AgentTools {
       if ('$s'.trim().isNotEmpty) '$s'.trim(),
   ];
 
+  /// Today's doses and the medicine list, sent with every question so the assistant can answer the
+  /// most common questions without a tool round trip (`snapshot` in Backend/agent.py).
+  Map<String, dynamic> snapshot() => {
+    'today_schedule': run('get_today_schedule', const {}),
+    'medicines': run('get_medicines', const {}),
+  };
+
   /// Runs [name] and returns a JSON-able result for the model.
   Object? run(String name, Map<String, dynamic> a) {
     switch (name) {

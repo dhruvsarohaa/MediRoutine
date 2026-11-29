@@ -85,6 +85,28 @@ void main() {
         userName: 'Ayush',
       );
 
+  test('sends a fresh snapshot of today and the medicines each round', () async {
+    final dose = store.todaySchedule.firstWhere((d) => !d.isTaken);
+    final backend = ScriptedBackend([
+      calls([
+        ('mark_dose', {'dose_id': dose.id, 'taken': true}),
+      ]),
+      answer('Done.'),
+    ]);
+    await ask(backend);
+
+    Map<dynamic, dynamic> doseIn(Map<String, dynamic> sent) =>
+        ((sent['snapshot'] as Map)['today_schedule'] as List)
+            .cast<Map<dynamic, dynamic>>()
+            .firstWhere((d) => d['id'] == dose.id);
+    expect(doseIn(backend.sent[0])['taken'], isFalse);
+    expect(doseIn(backend.sent[1])['taken'], isTrue); // after the confirmed change
+    expect(
+      (backend.sent[0]['snapshot'] as Map)['medicines'],
+      hasLength(store.medicines.length),
+    );
+  });
+
   test('reads, asks to confirm a change, runs it and answers', () async {
     final dose = store.todaySchedule.firstWhere((d) => !d.isTaken);
     final backend = ScriptedBackend([

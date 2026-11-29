@@ -11,4 +11,10 @@ class AppConfig {
     'API_BASE_URL',
     defaultValue: 'http://localhost:8000',
   );
+
+  /// USB development builds can keep [apiBaseUrl] while family data still syncs.
+  static const bool useFamilyBackend = bool.fromEnvironment(
+    'USE_FAMILY_BACKEND',
+    defaultValue: true,
+  );
 }

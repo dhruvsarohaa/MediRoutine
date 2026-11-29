@@ -4,9 +4,9 @@
 
 ## Now
 - **Builder:** Codex (took over from Claude after S7)
-- **Current slice:** S13 Notifications / reminders (owner review follow-up)
-- **Current step:** Fresh current-source web build succeeded. Chrome first pass reports zero console/network errors and Backend Health Check OK; completing missed Family/Savings/Voice interactions and repeating the screen pass in Edge. Android reminder follow-up remains installed, app not launched on phone.
-- **State of the repo:** VERIFIED branch `flutter-port`, follow-up started from clean HEAD `e5b5fae`.
+- **Last recorded approval gate:** S13 Android reminders, awaiting a scheduled reminder check on the phone and owner approval.
+- **Current step:** VERIFIED The wireless Ask by Voice request reached the backend and returned HTTP 200. The laptop backend and HTTPS tunnel were offline at the follow-up check. Live prescription scanning remains pending.
+- **State of the repo:** VERIFIED `flutter-port` at `7c1f0a3`, with uncommitted AI provider, voice context, Android signing, and backup changes.
 
 ## Slice board
 | Slice | Scope | Status | Commit | Tests | Phone | Owner approval |
@@ -33,9 +33,15 @@
 3. The owner's video `migration/screenshots/ios-video/01_whatsapp_2026-11-02_19-21-14.mp4` is not reviewed: what flow does it show?
 
 ## Blockers
-- None currently identified.
+- **VERIFIED** Importing `server` with only the files listed in `Backend/Dockerfile:6` raises `ModuleNotFoundError` for `claude_cli`, which `Backend/server.py:34` imports. Full Docker image build NOT RUN.
 
 ## Log (newest first)
+- 2026-11-29 (Codex) - VERIFIED Reviewed the pending backend, Android, Flutter routing, and migration changes for GitHub. Flutter analysis and tests passed. The private configuration and credential scan passed. Local flutter-port and GitHub main both started at 7c1f0a3. Backend pytest passed.
+- 2026-11-28 (Codex) — VERIFIED The owner reported wireless Ask by Voice reached the backend. The log showed one Groq call and HTTP 200 for the app request. An isolated check measured fresh Firebase token verification at 1.756 s, cached verification and validation at a 0.012 s median, and a Groq-backed short reply at 1.31 s with cached authentication (`Backend/auth.py:25`, `Backend/agent.py:1032`). Exact phone and tunnel timing for the original turn UNVERIFIED. At the follow-up check, loopback port 8000 refused connections and the tunnel returned Cloudflare HTTP 530. Cause of the shutdown UNVERIFIED.
+- 2026-11-28 (Codex) — VERIFIED Switched the connected phone from USB-only to the authenticated HTTPS family tunnel. Published the active URL to its paired family (`tools/backend_tunnel.py:263`). Public `/health` returned HTTP 200, unsigned `/ai/agent` returned HTTP 401, and a signed-in synthetic assistant request returned HTTP 200 and an answer (`Backend/auth.py:41`). The phone reached the tunnel on mobile data. ARM64 build with `USE_FAMILY_BACKEND=true` and `adb install -r` succeeded. In-app retry after unplugging NOT RUN.
+- 2026-11-28 (Codex) — VERIFIED The screenshot showed a failed DNS lookup for a saved Cloudflare quick-tunnel address. After a USB reconnect, restored `adb reverse tcp:8000 tcp:8000`. The USB launch profile and installed debug APK use `USE_FAMILY_BACKEND=false` (`.vscode/launch.json:35`, `flutter_app/lib/main.dart:91`). The original local `/ai/agent` call timed out. Restarted the local backend with Groq for voice in this process, preserving the Kuzu files in the local runtime folder outside the checkout. A synthetic `/ai/agent` request from the phone returned HTTP 200 and an answer. VERIFIED analyzer clean, 310 Flutter tests passed with 1 skipped, ARM64 build succeeded, and `adb install -r` succeeded. In-app voice retry NOT RUN.
+- 2026-11-28 (Codex) — VERIFIED Built and installed the current ARM64 debug APK with `adb install -r`. Android Package Manager reports MediRoutine 1.0.0. The native backend started with the existing configuration. Host and phone requests to `/health` both returned HTTP 200 using `adb reverse tcp:8000 tcp:8000` for the phone (`Backend/server.py:197`). In-app checks and live provider calls NOT RUN.
+- 2026-11-28 (Codex) — VERIFIED 134 backend tests passed under Python 3.12 with mocked providers. A temporary Kuzu database and fake Gemini key supported startup, `/health` returned 200, and the configured Firebase middleware returned 401 for `/ai/agent` without a token (`Backend/server.py:104`, `Backend/server.py:197`, `Backend/auth.py:41`). VERIFIED `flutter analyze --no-pub` reported no issues and `flutter test --no-pub` passed 310 with 1 skipped. Live provider requests, family tunnel, Android build, and device checks NOT RUN.
 - 2026-11-03 (Codex): Owner requested Docker Compose check. Docker Desktop 4.97.0 is installed per-user; started its previously stopped engine. Compose check will use isolated project/ports because port 8000 already serves the native backend. Source inspection found Dockerfile copies `server.py` but not `ai.py` or `vision.py`, which it imports; runtime verification pending.
 - 2026-11-03 (Codex): VERIFIED Chrome first pass: Home, SOS, language, Notification Center, schemes, Vault/filter, Family list/OTP, insurance/e-card, diet, Schedule/Test Push prompt/Add Medicine, Doctors/booking, scanner, Profile/Log Vital/wearable/pulse/health check rendered; console/page errors, failed requests and HTTP errors = 0. Browser `fetch` to `http://localhost:8000/health` returned 200 and Backend Health Check displayed Backend OK. Refined clicks still needed for Family Add/Profile, savings and Voice before completing Chrome and repeating in Edge.
 - 2026-11-03 (Codex): Owner authorized Chrome/Edge runtime review. Starting a fresh web build because `main.dart` changed after the previous web compile; will serve `build/web`, navigate tabs and app flows from HANDOFF §11.5, collect console/network errors, and check CORS against the local backend. No phone interaction.

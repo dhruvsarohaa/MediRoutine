@@ -30,7 +30,10 @@
       "cwd": "flutter_app",
       "program": "lib/main.dart",
       "preLaunchTask": "adb reverse backend port",
-      "toolArgs": ["--dart-define", "API_BASE_URL=http://localhost:8000"]
+      "toolArgs": [
+        "--dart-define", "API_BASE_URL=http://localhost:8000",
+        "--dart-define", "USE_FAMILY_BACKEND=false"
+      ]
     },
     {
       // Phone on the same Wi-Fi. Start the backend with --host 0.0.0.0 and allow port 8000 in Windows Firewall.

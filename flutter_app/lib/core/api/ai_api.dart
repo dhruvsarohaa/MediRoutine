@@ -123,12 +123,14 @@ class AiApi {
     required String languageCode,
     required DateTime now,
     required String userName,
+    Map<String, dynamic>? snapshot,
   }) async {
     final json = await _client.postJson('/ai/agent', {
       'messages': messages,
       'language_code': languageCode,
       'now': DateFormat('EEEE d MMM yyyy, HH:mm').format(now),
       'user_name': userName,
+      'snapshot': ?snapshot,
     }, timeout: const Duration(seconds: 60));
     return AgentStep.fromJson(json);
   }

@@ -202,7 +202,7 @@ adb install -r build/app/outputs/flutter-apk/app-debug.apk
 
 Repeat `adb install` for each phone. The APK can also be shared directly (Drive, WhatsApp) and installed by tapping it.
 
-> When testing one phone over USB without the tunnel, `adb reverse tcp:8000 tcp:8000` lets the phone reach the laptop's backend at `localhost:8000`.
+> For the USB backend, use the **Android phone (USB)** launch configuration or run `adb reverse tcp:8000 tcp:8000` and build a debug APK with `--dart-define USE_FAMILY_BACKEND=false`. This keeps requests on `localhost:8000` after the phone joins a family.
 
 ### 4. Family sync and the public backend address
 
@@ -242,7 +242,7 @@ Copy `.env.example`; `.env` is git-ignored. Keys are read once at startup, so re
 
 | Setting | How |
 |---|---|
-| Backend URL | `--dart-define API_BASE_URL=...` at build time; overridden by the family's tunnel address once a phone joins a family |
+| Backend URL | Set `--dart-define API_BASE_URL=...` at build time. The family's tunnel address takes precedence by default. Set `USE_FAMILY_BACKEND=false` for a build that always uses the configured URL. |
 | Firebase | `flutter_app/lib/firebase_options.dart` and `android/app/google-services.json` are **not in the repository**. Create your own Firebase project and generate both with `dart pub global activate flutterfire_cli` then `flutterfire configure` in `flutter_app/`. This key ships inside every APK, so it is not secret: in Google Cloud, restrict it to the Firebase APIs (Identity Toolkit, Token Service, Cloud Firestore, Firebase Installations), and rely on `firestore.rules` to protect data |
 | Firestore rules | `flutter_app/firestore.rules` (only family members can read or write a family) |
 

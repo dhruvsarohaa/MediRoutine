@@ -29,6 +29,7 @@ def env(monkeypatch):
     monkeypatch.delenv("MISTRAL_API_KEY", raising=False)
     vision_ai._quota_until.clear()
     monkeypatch.setattr(vision, "GEMINI_MODELS", ["m1", "m2"])
+    monkeypatch.setenv("CODEX_VISION", "false")  # the keyed readers, unless a test turns Codex on
 
     async def no_sleep(_):
         return None
@@ -327,3 +328,66 @@ def test_gemini_reads_with_thinking_off_by_default():
     run(go())
     assert seen["thinkingConfig"] == {"thinkingBudget": 0}
 
+
+
+# MARK: Codex as the reader
+
+
+def codex_on(monkeypatch, reply):
+    seen = []
+
+    def fake(image, mime, prompt, timeout):
+        seen.append((mime, prompt))
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
+
+    monkeypatch.setattr(vision, "codex_vision_enabled", lambda: True)
+    monkeypatch.setattr(vision, "codex_read_image", fake)
+    return seen
+
+
+def test_codex_reads_alone_when_enabled(monkeypatch):
+    seen = codex_on(monkeypatch, "Here it is: " + json.dumps(reading(med("Metformin"), med("Telma 40", "40 mg", "OD"))))
+
+    def no_network(request):
+        raise AssertionError("the keyed readers must not run")
+
+    async def go():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(no_network)) as c:
+            return await vision.read_image(c, IMG, "image/png", "prescription")
+
+    out = run(go())
+    assert out["method"] == "codex"
+    assert [m["name"] for m in out["medicines"]] == ["Metformin", "Telma 40"]
+    assert out["medicines"][1]["slots"] == ["morning"]  # the written frequency is still parsed in code
+    assert seen[0][0] == "image/png" and "difficult doctor handwriting" in seen[0][1]
+
+
+def test_codex_failure_falls_back_to_the_keyed_readers(monkeypatch):
+    codex_on(monkeypatch, vision.ProviderError("Codex CLI timed out after 75 s."))
+    r = reading(med("Metformin"))
+
+    def handler(request):
+        return gemini_resp(r) if "generativelanguage" in str(request.url) else groq_resp(r)
+
+    async def go():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as c:
+            return await vision.read_image(c, IMG, "image/jpeg", "prescription")
+
+    out = run(go())
+    assert out["method"] != "codex" and out["medicines"][0]["name"] == "Metformin"
+
+
+def test_codex_reply_without_json_falls_back(monkeypatch):
+    codex_on(monkeypatch, "I cannot read this.")
+    r = reading(med("Metformin"))
+
+    def handler(request):
+        return gemini_resp(r) if "generativelanguage" in str(request.url) else groq_resp(r)
+
+    async def go():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as c:
+            return await vision.read_image(c, IMG, "image/jpeg", "prescription")
+
+    assert run(go())["method"] != "codex"

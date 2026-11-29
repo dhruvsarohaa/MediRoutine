@@ -155,3 +155,29 @@ def test_gemini_signature_is_kept_in_the_message_sent_back(client, monkeypatch):
     sent_back = r.json()["assistant_message"]["tool_calls"][0]
     assert sent_back["extra_content"] == {"google": {"thought_signature": "sig"}}
 
+
+
+def test_the_app_snapshot_reaches_the_system_prompt(client, monkeypatch):
+    fake = FakeProvider([{"content": "Amlodipine at 9 pm is still due."}])
+    use(monkeypatch, fake)
+    snapshot = {"today_schedule": [{"id": "d1", "time": "21:00", "medicine": "Amlodipine 5 mg", "taken": False}], "medicines": []}
+    r = client.post(
+        "/ai/agent",
+        json={"messages": [{"role": "user", "content": "what is left today?"}], "now": "Wed 4 Nov 2026, 18:00", "snapshot": snapshot},
+    )
+    assert r.status_code == 200
+    system = fake.seen[0][0]["content"]
+    assert agent.SNAPSHOT_MARKER in system and "Amlodipine 5 mg" in system and "without calling" in system
+
+
+def test_without_a_snapshot_the_prompt_is_unchanged(client, monkeypatch):
+    fake = FakeProvider([{"content": "ok"}])
+    use(monkeypatch, fake)
+    client.post("/ai/agent", json={"messages": [{"role": "user", "content": "hi"}]})
+    assert agent.SNAPSHOT_MARKER not in fake.seen[0][0]["content"]
+
+
+def test_a_huge_snapshot_is_left_out():
+    big = {"medicines": [{"name": "x" * 100}] * 500}
+    assert agent.snapshot_text(big, "now") == ""
+    assert agent.snapshot_text({"medicines": []}, "now").startswith(agent.SNAPSHOT_MARKER)

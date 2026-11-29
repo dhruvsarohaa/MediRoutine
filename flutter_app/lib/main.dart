@@ -87,8 +87,9 @@ Future<void> _attachFamilySync(AppStore store, ApiClient api) async {
       await SharedPreferences.getInstance(),
     );
     await store.attachSync(sync);
-    // Backend over the laptop's tunnel: use the address the family publishes, and prove who we are.
     api.authToken = () async => FirebaseAuth.instance.currentUser?.getIdToken();
+    if (!AppConfig.useFamilyBackend) return;
+
     void useBackend() {
       final url = sync.backendUrl;
       if (url != null) api.baseUrl = url;

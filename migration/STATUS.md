@@ -126,3 +126,14 @@ You confirmed that prescriptions 2 and 3 in `MediRoutine/Services/SamplePrescrip
   - Install the Flutter SDK + JDK 21 + Android cmdline-tools (`setup_prereqs.md`)
   - Install Docker
   - Add `GEMINI_API_KEY` to `Backend/.env` and say "key added"
+
+## Codex verification of S1-S7 before USB backend recovery (2026-11-28)
+
+| Check | Result | Evidence |
+|---|---|---|
+| History and protected files at the S7 baseline | VERIFIED | On `flutter-port`. S1–S7 commits present. `git diff --stat efa663b f96b687 -- Backend MediRoutine MediRoutineTests MediRoutineUITests` shows the three approved Backend files only, +25/-5. The current checkout includes later slices and pre-existing local changes. |
+| Dependencies, analyzer, and tests | VERIFIED | `flutter pub get --offline` succeeded. Before the USB change, `flutter analyze --no-pub` found no issues and `flutter test --no-pub` passed 310 with 1 golden test skipped on the same app source. |
+| Phase 3 and S1–S3 | VERIFIED | Profile backend check (`profile_screen.dart:1260`), four launch profiles (`.vscode/launch.json:7`), Android Internet permission and debug cleartext, Q5 store fixes and persistence tests (`app_store.dart:353,382,1170`, `app_store_test.dart:102,194,209`), Repeat picker state (`add_medicine_sheet.dart:330`), dark-mode persistence (`app_store.dart:305,322`), language fallback and launch flags (`i18n_test.dart:35`, `launch_options.dart:23`). |
+| S4–S7 | VERIFIED | Greeting, next dose, and motion gates (`app_store.dart:343,1028`, `heartbeat_card.dart:85`), badge and refill (`notification_center_sheet.dart:97,258`, `app_store.dart:1193`), booking, cancelled import, and summary text (`app_store.dart:1234,1245,1290`, `vault_screen.dart:141`), vital boundaries, simulation labels, and reset (`vital_test.dart:11`, `pulse_scanner_sheet.dart:251`, `wristband_sheet.dart:172`, `profile_screen.dart:1230`). Pulse and wristband code do not call `addVital`. |
+| Cross-cutting scans | VERIFIED | One `http` client (`api_client.dart:4,40`), Provider/AppStore, no Flutter Material imports in app code. No tracked secret filenames or matching key patterns in Backend, Flutter, or migration. Old claim matches in app code are comments. |
+| Optional runtime checks | VERIFIED / NOT RUN | Laptop and Android USB `/health` returned HTTP 200. Full browser, parity-render, phone feature, and Graphiti write/search checks NOT RUN in this pass. |

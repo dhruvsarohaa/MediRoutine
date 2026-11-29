@@ -56,6 +56,8 @@ class VoiceAgent {
         languageCode: languageCode,
         now: now,
         userName: userName,
+        // Read again each round: a confirmed change (a dose marked as taken) shows up at once.
+        snapshot: tools.snapshot(),
       );
       if (step.answer != null) {
         return AgentOutcome(

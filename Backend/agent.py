@@ -6,16 +6,27 @@ fixed menu in TOOLS. The app runs those actions (asking the user first for anyth
 sends the results back as `tool` messages, and calls again, at most a few rounds per question.
 
 Both providers are called through their OpenAI-compatible chat API so the tool format is the same:
-Groq first, then Gemini (same order and keys as /ai/chat).
+Gemini first, then Groq; the Codex CLI goes first when CODEX_CLI_ENABLED is set (see CodexAgent).
 """
 
 from __future__ import annotations
 
 import asyncio
+import atexit
+import hashlib
+import itertools
 import json
 import logging
 import os
+import queue
 import re
+import shutil
+import subprocess
+import tempfile
+import threading
+import time
+import uuid
+from pathlib import Path
 from typing import Any, Literal
 
 import httpx
@@ -181,6 +192,27 @@ Rules:
 - Your final answer is read aloud: reply in the language the user spoke (else {language_code}), plain text, no markdown, no lists or symbols. Keep it short (2 to 5 sentences)."""
 
 
+# The app sends today's doses and its medicine list with each question, so the most common questions
+# ("what is due today?", "how many pills are left?") need one model step instead of a tool round trip.
+SNAPSHOT_MARKER = "\n\nApp data right now"
+MAX_SNAPSHOT_CHARS = 12000
+
+
+def snapshot_text(snapshot: dict[str, Any] | None, now: str) -> str:
+    """The snapshot as a system-prompt section, or "" when there is none or it is too large to send."""
+    if not snapshot:
+        return ""
+    data = json.dumps(snapshot, ensure_ascii=False, separators=(",", ":"))
+    if len(data) > MAX_SNAPSHOT_CHARS:
+        return ""
+    return (
+        f"{SNAPSHOT_MARKER} (from the app at {now or 'this moment'}; today_schedule and medicines are what "
+        "get_today_schedule and get_medicines would return): "
+        f"{data}\nAnswer questions about today's doses and the medicine list from this data without calling "
+        "those two tools. Use the tools for anything else and for every change."
+    )
+
+
 # MARK: - Providers (OpenAI-compatible chat completions)
 
 
@@ -286,6 +318,590 @@ class GeminiAgent(_Provider):
         raise last or ProviderError("Gemini has no model configured.")
 
 
+# MARK: - Codex CLI (optional, runs on the machine hosting this server)
+
+# Set CODEX_CLI_ENABLED=true to answer with the `codex` command-line agent (the owner's own ChatGPT login,
+# newer models than the API keys) before Groq/Gemini. It is only a text model here: it runs in an empty
+# scratch folder with a read-only sandbox and is told to run nothing, and anything it fails at (not
+# installed, not logged in, too slow, busy) falls through to the keyed providers.
+
+_CODEX_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "answer": {"type": "string"},
+        "tool_calls": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {"name": {"type": "string"}, "arguments_json": {"type": "string"}},
+                "required": ["name", "arguments_json"],
+                "additionalProperties": False,
+            },
+        },
+    },
+    "required": ["answer", "tool_calls"],
+    "additionalProperties": False,
+}
+_codex_slots = threading.BoundedSemaphore(max(1, int(os.getenv("CODEX_CLI_MAX_PARALLEL", "2"))))
+# Prescription photos have their own slot, so a long scan never holds up the voice assistant.
+_codex_vision_slots = threading.BoundedSemaphore(max(1, int(os.getenv("CODEX_VISION_MAX_PARALLEL", "1"))))
+
+
+def codex_executable() -> str | None:
+    if os.getenv("CODEX_CLI_ENABLED", "").strip().lower() not in ("1", "true", "yes", "on"):
+        return None
+    explicit = os.getenv("CODEX_CLI_PATH", "").strip()
+    if explicit:
+        return explicit if Path(explicit).exists() else None
+    found = shutil.which("codex")
+    if found:
+        return found
+    npm = Path(os.getenv("APPDATA", "")) / "npm" / "codex.cmd"
+    return str(npm) if npm.exists() else None
+
+
+def _run_codex_exec(prompt: str, timeout: float) -> str:
+    """Runs `codex exec` once (a fresh process, 10 s or more of startup) and returns the last message. Blocking."""
+    exe = codex_executable()
+    if exe is None:
+        raise ProviderError("Codex CLI is not enabled or not installed.")
+    if not _codex_slots.acquire(timeout=2):
+        raise ProviderError("Codex CLI is busy.")
+    try:
+        with tempfile.TemporaryDirectory(prefix="mr-codex-") as scratch:
+            work = Path(scratch)
+            (work / "cwd").mkdir()
+            (work / "schema.json").write_text(json.dumps(_CODEX_SCHEMA), encoding="utf-8")
+            command = [
+                exe, "exec", "--ephemeral", "--skip-git-repo-check", "-s", "read-only",
+                "-C", str(work / "cwd"),
+                "-c", f"model_reasoning_effort={os.getenv('CODEX_CLI_EFFORT', 'low')}",
+                "--output-schema", str(work / "schema.json"),
+                "-o", str(work / "out.json"),
+            ]  # fmt: skip
+            model = os.getenv("CODEX_CLI_MODEL", "").strip()
+            if model:
+                command += ["-m", model]
+            command.append("-")  # the prompt comes from stdin
+            try:
+                done = subprocess.run(
+                    command, input=prompt, capture_output=True, text=True, encoding="utf-8",
+                    errors="replace", timeout=timeout, cwd=str(work / "cwd"),
+                )  # fmt: skip
+            except subprocess.TimeoutExpired as error:
+                raise ProviderError(f"Codex CLI timed out after {timeout:.0f} s.") from error
+            except OSError as error:
+                raise ProviderError(f"Codex CLI could not start: {error}") from error
+            out = work / "out.json"
+            if done.returncode != 0 or not out.exists():
+                raise ProviderError(f"Codex CLI failed (exit {done.returncode}): {(done.stderr or '')[-200:]}")
+            return out.read_text(encoding="utf-8")
+    finally:
+        _codex_slots.release()
+
+
+_CODEX_BASE = (
+    "You answer with one short JSON object that follows the output schema. You cannot run commands; "
+    "you use the app's actions by listing them in tool_calls, and the app runs them."
+)
+_CODEX_REMINDER = "Reply with JSON only, as described at the start."
+
+
+def _codex_mode() -> str:
+    return "exec" if os.getenv("CODEX_CLI_MODE", "server").strip().lower() == "exec" else "server"
+
+
+def _codex_rules() -> str:
+    tools = "\n".join(
+        f"- {t['function']['name']}: {t['function'].get('description', '')} "
+        f"Arguments (JSON schema): {json.dumps(t['function'].get('parameters', {}), separators=(',', ':'))}"
+        for t in TOOLS
+    )
+    return f"""You are only a text model in this conversation. Do not run commands, open files or browse. You act through the app actions below: request them in tool_calls and the app runs them (it asks the user to confirm any change), so never say you cannot do something an action does.
+
+The app actions you can request (tools):
+{tools}
+
+Reply with JSON only. To request app actions, put them in tool_calls (name, and arguments_json holding the arguments as a JSON object string) and set answer to an empty string. Otherwise leave tool_calls empty and put your final answer for the user in answer."""
+
+
+def _codex_lines(messages: list[dict[str, Any]]) -> list[str]:
+    lines: list[str] = []
+    for m in messages:
+        role, content = m.get("role"), m.get("content")
+        if role == "user" and content:
+            lines.append(f"User: {content}")
+        elif role == "assistant":
+            if content:
+                lines.append(f"Assistant: {content}")
+            for c in m.get("tool_calls") or []:
+                fn = c.get("function") or {}
+                lines.append(f"Assistant used the app action {fn.get('name')} with {fn.get('arguments')} (id {c.get('id')})")
+        elif role == "tool":
+            lines.append(f"App result for id {m.get('tool_call_id')}: {content}")
+    return lines
+
+
+def _codex_system(messages: list[dict[str, Any]]) -> str:
+    return next((m.get("content") or "" for m in messages if m.get("role") == "system"), "")
+
+
+def _codex_prompt(messages: list[dict[str, Any]]) -> str:
+    """The whole conversation as one prompt, for a thread that has seen nothing yet."""
+    return f"""{_codex_system(messages)}
+
+{_codex_rules()}
+
+Conversation so far:
+{chr(10).join(_codex_lines(messages))}
+
+{_CODEX_REMINDER}"""
+
+
+def _codex_message(raw: str) -> dict[str, Any]:
+    """The model's JSON reply as an OpenAI-style assistant message."""
+    try:
+        data = json.loads(raw)
+        calls = data.get("tool_calls") or []
+        answer = str(data.get("answer") or "")
+    except (ValueError, AttributeError) as error:
+        raise ProviderError("Codex CLI returned text that is not JSON.") from error
+    if calls:
+        return {
+            "role": "assistant",
+            "content": answer or None,
+            "tool_calls": [
+                {
+                    "id": f"codex_{uuid.uuid4().hex[:8]}",
+                    "type": "function",
+                    "function": {"name": str(c.get("name")), "arguments": str(c.get("arguments_json") or "{}")},
+                }
+                for c in calls
+                if isinstance(c, dict)
+            ],
+        }
+    if not answer.strip():
+        raise ProviderError("Codex CLI returned an empty answer.")
+    return {"role": "assistant", "content": answer}
+
+
+# A conversation stays on one Codex thread: the first turn on a new thread costs about 5 s, later turns
+# on the same thread about 2 s (measured 2026-11-04 with gpt-6-luna). Threads are matched by keys that
+# only that conversation can produce, so families never share a thread.
+
+
+def _calls_key(message: dict[str, Any]) -> str:
+    return "calls:" + ",".join(sorted(str(c.get("id")) for c in message.get("tool_calls") or []))
+
+
+def _history_key(messages: list[dict[str, Any]]) -> str:
+    """The spoken history (user questions and final answers) plus the system prompt without its clock.
+    Between questions the app keeps only those turns, so this is what the next question arrives with."""
+    system = re.sub(r"Now: .*?\. (The user's name:)", r"\1", _codex_system(messages).split(SNAPSHOT_MARKER)[0])
+    parts = [system] + [
+        f"{m.get('role')}:{' '.join(str(m.get('content')).split())}"
+        for m in messages
+        if m.get("role") in ("user", "assistant") and not m.get("tool_calls") and m.get("content")
+    ]
+    return "history:" + hashlib.sha256("\x1f".join(parts).encode("utf-8")).hexdigest()
+
+
+def _now_line(messages: list[dict[str, Any]]) -> str:
+    """The clock and the app's fresh snapshot, for a new question on a thread that saw older ones."""
+    system = _codex_system(messages)
+    found = re.search(r"Now: (.*?)\. The user's name:", system)
+    now = f"(Now: {found.group(1)})\n" if found else ""
+    _, marker, rest = system.partition(SNAPSHOT_MARKER)
+    return f"{now}{marker.strip()}{rest}\n\n" if marker else now
+
+
+class _CodexServer:
+    """One long-lived `codex app-server` (JSON-RPC lines over stdio) that stays up between questions.
+
+    Each conversation keeps its own ephemeral thread, and a few threads are primed in advance with the
+    app's rules so a new conversation starts on a warm one. Anything that goes wrong raises
+    ProviderError (the process is restarted on the next question), so the keyed providers keep working
+    as the fallback.
+    """
+
+    def __init__(self) -> None:
+        self._proc: subprocess.Popen[str] | None = None
+        self._scratch: str | None = None
+        self._ids = itertools.count(1)
+        self._waiting: dict[int, queue.Queue[Any]] = {}
+        self._events: dict[str, queue.Queue[Any]] = {}
+        self._start_lock = threading.Lock()
+        self._write_lock = threading.Lock()
+        self._state_lock = threading.Lock()
+        self._pool: list[tuple[str, float]] = []  # primed threads nobody uses yet
+        self._conversations: dict[str, tuple[str, float]] = {}  # key -> (thread, last used)
+        self._refilling = False
+
+    # MARK: process and JSON-RPC
+
+    def _send(self, message: dict[str, Any]) -> None:
+        proc = self._proc
+        if proc is None or proc.stdin is None or proc.poll() is not None:
+            raise ProviderError("Codex app-server is not running.")
+        try:
+            with self._write_lock:
+                proc.stdin.write(json.dumps({"jsonrpc": "2.0", **message}) + "\n")
+                proc.stdin.flush()
+        except OSError as error:
+            if self._proc is proc:
+                self.close()
+            raise ProviderError(f"Codex app-server write failed: {error}") from error
+
+    def _read(self, proc: subprocess.Popen[str]) -> None:
+        assert proc.stdout is not None
+        for line in proc.stdout:
+            try:
+                message = json.loads(line)
+            except ValueError:
+                continue
+            if not isinstance(message, dict):
+                continue
+            if "method" in message and "id" in message:  # the server asks us for an approval: always no
+                try:
+                    self._send({"id": message["id"], "error": {"code": -32601, "message": "not supported"}})
+                except ProviderError:
+                    pass
+            elif "method" in message:
+                target = self._events.get(str((message.get("params") or {}).get("threadId")))
+                if target is not None:
+                    target.put(message)
+            elif message.get("id") in self._waiting:
+                self._waiting[message["id"]].put(message)
+        if self._proc is proc:  # the process ended: forget it and its threads, and wake the waiters
+            self._proc = None
+            self._forget_threads()
+            for waiter in [*self._waiting.values(), *self._events.values()]:
+                waiter.put(None)
+
+    def _call(self, method: str, params: dict[str, Any], timeout: float) -> dict[str, Any]:
+        number = next(self._ids)
+        reply: queue.Queue[Any] = queue.Queue()
+        self._waiting[number] = reply
+        try:
+            self._send({"id": number, "method": method, "params": params})
+            message = reply.get(timeout=max(timeout, 0.1))
+        except queue.Empty as error:
+            raise ProviderError(f"Codex app-server did not answer {method}.") from error
+        finally:
+            self._waiting.pop(number, None)
+        if message is None:
+            raise ProviderError("Codex app-server stopped.")
+        if "error" in message:
+            raise ProviderError(f"Codex app-server {method}: {(message['error'] or {}).get('message')}")
+        return message.get("result") or {}
+
+    def _ensure(self) -> None:
+        with self._start_lock:
+            if self._proc is not None and self._proc.poll() is None:
+                return
+            exe = codex_executable()
+            if exe is None:
+                raise ProviderError("Codex CLI is not enabled or not installed.")
+            if self._scratch is None:
+                self._scratch = tempfile.mkdtemp(prefix="mr-codex-")
+            self._forget_threads()
+            try:
+                proc = subprocess.Popen(
+                    [exe, "app-server"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                    text=True, encoding="utf-8", errors="replace", cwd=self._scratch, bufsize=1,
+                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                )  # fmt: skip
+            except OSError as error:
+                raise ProviderError(f"Codex app-server could not start: {error}") from error
+            self._proc = proc
+            threading.Thread(target=self._read, args=(proc,), daemon=True, name="codex-reader").start()
+            try:
+                self._call("initialize", {"clientInfo": {"name": "mediroutine-backend", "version": "1"}}, 20)
+                self._send({"method": "initialized"})
+            except ProviderError:
+                self.close()
+                raise
+
+    def close(self) -> None:
+        proc, self._proc = self._proc, None
+        self._forget_threads()
+        if proc is not None and proc.poll() is None:
+            proc.terminate()
+
+    # MARK: threads and turns
+
+    def _new_thread(self, model: str | None = None, base: str = _CODEX_BASE) -> str:
+        self._ensure()
+        params: dict[str, Any] = {
+            "cwd": self._scratch, "ephemeral": True, "sandbox": "read-only", "approvalPolicy": "never",
+            "baseInstructions": base, "config": {"web_search": "disabled"},
+        }  # fmt: skip
+        model = os.getenv("CODEX_CLI_MODEL", "").strip() if model is None else model
+        if model:
+            params["model"] = model
+        tier = os.getenv("CODEX_CLI_SERVICE_TIER", "").strip()  # "priority" = Codex's Fast tier (uses more of the plan)
+        if tier:
+            params["serviceTier"] = tier
+        return str(self._call("thread/start", params, 20).get("thread", {}).get("id"))
+
+    def _drop(self, thread: str) -> None:
+        try:  # free the thread; the answer does not matter
+            self._send({"id": next(self._ids), "method": "thread/unsubscribe", "params": {"threadId": thread}})
+        except ProviderError:
+            pass
+
+    def _forget_threads(self) -> None:
+        with self._state_lock:
+            self._pool.clear()
+            self._conversations.clear()
+
+    def _turn(
+        self,
+        thread: str,
+        text: str,
+        timeout: float,
+        *,
+        images: tuple[str, ...] = (),
+        model: str | None = None,
+        effort: str | None = None,
+        schema: dict[str, Any] | None = _CODEX_SCHEMA,
+    ) -> str:
+        """Sends one turn on a thread and returns the model's last message (JSON text). Blocking."""
+        deadline = time.monotonic() + timeout
+        params: dict[str, Any] = {
+            "threadId": thread,
+            "input": [{"type": "text", "text": text}, *({"type": "localImage", "path": p} for p in images)],
+            "effort": effort or os.getenv("CODEX_CLI_EFFORT", "low"),
+        }
+        if schema is not None:
+            params["outputSchema"] = schema
+        model = os.getenv("CODEX_CLI_MODEL", "").strip() if model is None else model
+        if model:
+            params["model"] = model
+        tier = os.getenv("CODEX_CLI_SERVICE_TIER", "").strip()  # "priority" = Codex's Fast tier (uses more of the plan)
+        if tier:
+            params["serviceTier"] = tier
+        events: queue.Queue[Any] = queue.Queue()
+        self._events[thread] = events
+        last: str | None = None
+        try:
+            self._call("turn/start", params, 20)
+            while True:
+                try:
+                    message = events.get(timeout=max(deadline - time.monotonic(), 0.1))
+                except queue.Empty as error:
+                    try:
+                        self._send({"id": next(self._ids), "method": "turn/interrupt", "params": {"threadId": thread}})
+                    except ProviderError:
+                        pass
+                    raise ProviderError(f"Codex CLI timed out after {timeout:.0f} s.") from error
+                if message is None:
+                    raise ProviderError("Codex app-server stopped.")
+                params = message.get("params") or {}
+                if message.get("method") == "item/completed":
+                    item = params.get("item") or {}
+                    if item.get("type") == "agentMessage" and item.get("text"):
+                        last = str(item["text"])
+                elif message.get("method") == "turn/completed":
+                    turn = params.get("turn") or {}
+                    if turn.get("status") == "failed" or turn.get("error"):
+                        raise ProviderError(f"Codex CLI turn failed: {str(turn.get('error'))[:200]}")
+                    break
+        finally:
+            self._events.pop(thread, None)
+        if last is None:
+            raise ProviderError("Codex CLI returned no message.")
+        return last
+
+    def ask(self, prompt: str, timeout: float) -> str:
+        """One self-contained prompt on a thread of its own. Blocking."""
+        thread = self._new_thread()
+        try:
+            return self._turn(thread, prompt, timeout)
+        finally:
+            self._drop(thread)
+
+    def read_image(self, image: bytes, suffix: str, prompt: str, timeout: float) -> str:
+        """Shows one photo to Codex on a thread of its own and returns its reply. Blocking.
+        The photo is written to the scratch folder only for this turn and deleted afterwards."""
+        model = os.getenv("CODEX_VISION_MODEL", "").strip()
+        thread = self._new_thread(model, "You read photos and reply with exactly the JSON the user asks for. Never run commands or tools.")
+        path = Path(self._scratch or tempfile.gettempdir()) / f"scan-{uuid.uuid4().hex}{suffix}"
+        try:
+            path.write_bytes(image)
+            effort = os.getenv("CODEX_VISION_EFFORT", "medium")
+            return self._turn(thread, prompt, timeout, images=(str(path),), model=model, effort=effort, schema=None)
+        finally:
+            path.unlink(missing_ok=True)
+            self._drop(thread)
+
+    # MARK: warm threads and conversations
+
+    def _pool_target(self) -> int:
+        return max(0, int(os.getenv("CODEX_CLI_WARM_THREADS", "2")))
+
+    def _max_idle(self) -> float:
+        return float(os.getenv("CODEX_CLI_THREAD_IDLE", "1200"))
+
+    def refill(self) -> None:
+        """Primes threads with the app's rules in the background until the pool is full."""
+        with self._state_lock:
+            if self._refilling or len(self._pool) >= self._pool_target():
+                return
+            self._refilling = True
+
+        def run() -> None:
+            try:
+                while True:
+                    with self._state_lock:
+                        if len(self._pool) >= self._pool_target():
+                            return
+                    thread = self._new_thread()
+                    self._turn(thread, f"{_codex_rules()}\n\nThe conversation comes in the next message. For now reply with answer \"ready\" and no tool_calls.", 90)
+                    with self._state_lock:
+                        self._pool.append((thread, time.monotonic()))
+            except ProviderError as error:
+                log.warning("Codex CLI could not prime a thread: %s", error)
+            finally:
+                with self._state_lock:
+                    self._refilling = False
+
+        threading.Thread(target=run, daemon=True, name="codex-prime").start()
+
+    def _expire(self) -> None:
+        cutoff = time.monotonic() - self._max_idle()
+        with self._state_lock:
+            old = [k for k, (_, used) in self._conversations.items() if used < cutoff]
+            stale = [self._conversations.pop(k)[0] for k in old]
+            stale += [t for t, made in self._pool if made < cutoff]
+            self._pool = [(t, made) for t, made in self._pool if made >= cutoff]
+        for thread in stale:
+            self._drop(thread)
+
+    def _place(self, messages: list[dict[str, Any]]) -> tuple[str, str]:
+        """Picks the thread for this step (claimed, so nobody else uses it meanwhile) and the text to send."""
+        self._expire()
+        last = messages[-1] if messages else {}
+        found: str | None = None
+        text = ""
+        if last.get("role") == "tool":
+            for index in range(len(messages) - 1, -1, -1):
+                if messages[index].get("role") == "assistant" and messages[index].get("tool_calls"):
+                    with self._state_lock:
+                        hit = self._conversations.pop(_calls_key(messages[index]), None)
+                    if hit:
+                        found = hit[0]
+                        text = "\n".join(_codex_lines(messages[index + 1 :]))
+                    break
+        elif last.get("role") == "user":
+            with self._state_lock:
+                hit = self._conversations.pop(_history_key(messages[:-1]), None)
+            if hit:
+                found = hit[0]
+                text = _now_line(messages) + "\n".join(_codex_lines([last]))
+        if found:
+            return found, f"{text}\n\n{_CODEX_REMINDER}"
+        with self._state_lock:
+            primed = self._pool.pop()[0] if self._pool else None
+        self.refill()
+        conversation = "\n".join(_codex_lines(messages))
+        if primed:
+            return primed, f"Instructions for this conversation:\n{_codex_system(messages)}\n\nConversation so far:\n{conversation}\n\n{_CODEX_REMINDER}"
+        return self._new_thread(), _codex_prompt(messages)
+
+    def reply(self, messages: list[dict[str, Any]], timeout: float) -> dict[str, Any]:
+        """The next assistant message of a conversation, on that conversation's thread. Blocking."""
+        thread, text = self._place(messages)
+        try:
+            message = _codex_message(self._turn(thread, text, timeout))
+        except ProviderError:
+            self._drop(thread)
+            raise
+        if message.get("tool_calls"):
+            key = _calls_key(message)
+        else:
+            spoken = strip_markdown(str(message.get("content") or "")).strip()
+            key = _history_key([*messages, {"role": "assistant", "content": spoken}])
+        with self._state_lock:
+            self._conversations[key] = (thread, time.monotonic())
+            extra = len(self._conversations) - 50
+            dropped = [self._conversations.pop(k)[0] for k in list(self._conversations)[: max(extra, 0)]]
+        for old in dropped:
+            self._drop(old)
+        return message
+
+
+_codex_server = _CodexServer()
+atexit.register(_codex_server.close)
+
+
+def warm_codex() -> None:
+    """Starts the app-server and primes a few threads in the background, so the first question is not a cold one."""
+    if codex_executable() is None or _codex_mode() == "exec":
+        return
+    _codex_server.refill()
+
+
+def _run_codex(prompt: str, timeout: float) -> str:
+    """The model's last message (JSON text) for one self-contained prompt."""
+    if _codex_mode() == "exec":
+        return _run_codex_exec(prompt, timeout)
+    if codex_executable() is None:
+        raise ProviderError("Codex CLI is not enabled or not installed.")
+    if not _codex_slots.acquire(timeout=2):
+        raise ProviderError("Codex CLI is busy.")
+    try:
+        return _codex_server.ask(prompt, timeout)
+    finally:
+        _codex_slots.release()
+
+
+def codex_vision_enabled() -> bool:
+    """Prescription photos go to Codex when it is enabled (CODEX_VISION=false keeps the keyed readers)."""
+    return (
+        codex_executable() is not None
+        and _codex_mode() == "server"
+        and os.getenv("CODEX_VISION", "true").strip().lower() not in ("0", "false", "no", "off")
+    )
+
+
+def codex_read_image(image: bytes, mime: str, prompt: str, timeout: float) -> str:
+    """Codex's reply (JSON text) for one photo. Blocking; raises ProviderError on any failure."""
+    if not codex_vision_enabled():
+        raise ProviderError("Codex CLI is not enabled for photos.")
+    if not _codex_vision_slots.acquire(timeout=2):
+        raise ProviderError("Codex CLI is busy reading another photo.")
+    suffix = {"image/png": ".png", "image/webp": ".webp"}.get(mime, ".jpg")
+    try:
+        return _codex_server.read_image(image, suffix, prompt, timeout)
+    finally:
+        _codex_vision_slots.release()
+
+
+def _codex_reply(messages: list[dict[str, Any]], timeout: float) -> dict[str, Any]:
+    if _codex_mode() == "exec":
+        return _codex_message(_run_codex(_codex_prompt(messages), timeout))
+    if codex_executable() is None:
+        raise ProviderError("Codex CLI is not enabled or not installed.")
+    if not _codex_slots.acquire(timeout=2):
+        raise ProviderError("Codex CLI is busy.")
+    try:
+        return _codex_server.reply(messages, timeout)
+    finally:
+        _codex_slots.release()
+
+
+class CodexAgent(_Provider):
+    name = "Codex CLI"
+    timeout = float(os.getenv("CODEX_CLI_TIMEOUT", "60"))
+
+    def key(self) -> str | None:
+        return "cli" if codex_executable() else None
+
+    async def step(self, client: httpx.AsyncClient, messages: list[dict[str, Any]], key: str | None = None) -> dict[str, Any]:
+        return await asyncio.to_thread(_codex_reply, messages, self.timeout)
+
+
 def _signed(call: dict[str, Any]) -> bool:
     return bool(((call.get("extra_content") or {}).get("google") or {}).get("thought_signature"))
 
@@ -314,7 +930,11 @@ def _without_unsigned_tool_calls(messages: list[dict[str, Any]]) -> list[dict[st
 def agent_providers() -> list[_Provider]:
     # Gemini first: fast with tool calls and several keys; Groq's free tier allows only 8,000 tokens a
     # minute, which a multi-step conversation (about 2,000 tokens per step) uses up quickly.
-    return [p for p in (GeminiAgent(), GroqAgent()) if p.key() is not None]
+    # The CLIs on this machine go first when enabled (CLAUDE_CLI_ENABLED, CODEX_CLI_ENABLED); the keyed
+    # providers stay as fallback.
+    from claude_cli import ClaudeAgent  # imported here: claude_cli builds on this module
+
+    return [p for p in (ClaudeAgent(), CodexAgent(), GeminiAgent(), GroqAgent()) if p.key() is not None]
 
 
 # MARK: - HTTP API
@@ -334,6 +954,8 @@ class AgentRequest(BaseModel):
     language_code: str = "en-IN"
     now: str = Field(default="", max_length=60)
     user_name: str = Field(default="", max_length=80)
+    # Today's doses and the medicine list (see snapshot_text); optional, older apps do not send it.
+    snapshot: dict[str, Any] | None = None
 
 
 class ToolCall(BaseModel):
@@ -398,7 +1020,11 @@ async def agent(request: AgentRequest) -> AgentResponse:
         raise HTTPException(status_code=503, detail="No AI provider is configured on the server.")
 
     messages: list[dict[str, Any]] = [
-        {"role": "system", "content": build_agent_prompt(language, request.now, request.user_name)},
+        {
+            "role": "system",
+            "content": build_agent_prompt(language, request.now, request.user_name)
+            + snapshot_text(request.snapshot, request.now),
+        },
         *[m.model_dump(exclude_none=True) for m in request.messages],
     ]
     message: dict[str, Any] | None = None

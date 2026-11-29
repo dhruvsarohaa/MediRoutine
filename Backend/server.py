@@ -30,7 +30,8 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from agent import router as agent_router
+from agent import router as agent_router, warm_codex
+from claude_cli import warm_claude
 from ai import router as ai_router
 from auth import firebase_auth_middleware
 from vision import router as vision_router
@@ -105,6 +106,8 @@ async def lifespan(app: FastAPI):
     await graphiti.build_indices_and_constraints()
     app.state.graphiti = graphiti
     log.info("Graphiti ready (db=%s, llm=%s)", os.getenv("GRAPH_DB", "kuzu"), LLM_MODEL)
+    warm_codex()
+    warm_claude()
     try:
         yield
     finally:
